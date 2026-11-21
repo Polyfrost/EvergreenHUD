@@ -10,7 +10,7 @@
 - Fixed the Shape and Custom Image HUDs not updating right away when their settings change
 - Fixed Keystrokes showing the old key names after rebinding a key
 - Fixed the global text color overwriting the Clock HUD's hand colors
-- Replaced the Potion Effects overrides with override groups. Existing configs are converted
+- Replaced the Potion Effects overrides with override groups and the sorting list with sort rules. Existing configs are converted
 - The Ambient Effects, Effect Categories and Permanent Effects filters are now override group conditions
 
 ## 3.10.4
