@@ -67,7 +67,5 @@ object EffectCatalog {
         return entries
     }
 
-    val titleToPath: Map<String, String> by lazy { ENTRIES.associate { it.title to it.path } }
-
     val byId: Map<String, Entry> by lazy { ENTRIES.associateBy { it.id } }
 }
