@@ -23,12 +23,38 @@ import java.util.concurrent.ConcurrentHashMap
 const val HOTBAR_SLOT = 20f
 const val HOTBAR_BORDER = 1f
 const val HOTBAR_ITEM_INSET = 3f
-const val HOTBAR_THICKNESS = HOTBAR_BORDER * 2f + HOTBAR_SLOT
 
-fun hotbarStripLength(slots: Int): Float = HOTBAR_BORDER * 2f + slots * HOTBAR_SLOT
+const val HOTBAR_THICKNESS = HOTBAR_BORDER * 2f + HOTBAR_SLOT
 
 private const val HOTBAR_TEXTURE_WIDTH = 182f
 private const val HOTBAR_TEXTURE_HEIGHT = 22f
+
+internal const val HOTBAR_LAST_PIXEL = HOTBAR_THICKNESS.toInt() - 1
+private const val HOTBAR_SOURCE_SEAM = (HOTBAR_BORDER + HOTBAR_SLOT / 2).toInt()
+private const val HOTBAR_SOURCE_GAP = HOTBAR_TEXTURE_WIDTH.toInt() - 2 * HOTBAR_SOURCE_SEAM
+private const val HOTBAR_HALF_WIDTH = HOTBAR_SOURCE_SEAM - 1
+private const val HOTBAR_INNER_FIRST = HOTBAR_BORDER.toInt()
+private const val HOTBAR_INNER_LAST_ROW = HOTBAR_LAST_PIXEL - 1
+private const val HOTBAR_TEXTURE_LAST_COLUMN = HOTBAR_TEXTURE_WIDTH.toInt() - 1
+private const val HOTBAR_INNER_LAST_COLUMN = HOTBAR_TEXTURE_LAST_COLUMN - 1
+
+private val HOTBAR_COLUMN_SEGMENTS = listOf(0 to 1, 1 to HOTBAR_SOURCE_SEAM, HOTBAR_SOURCE_SEAM to HOTBAR_LAST_PIXEL, HOTBAR_LAST_PIXEL to HOTBAR_LAST_PIXEL + 1)
+
+private fun hotbarColumn(pieceColumn: Int): Int =
+    if (pieceColumn < HOTBAR_SOURCE_SEAM) pieceColumn else pieceColumn + HOTBAR_SOURCE_GAP
+
+private inline fun forEachRun(mask: Int, from: Int, to: Int, run: (start: Int, end: Int, open: Boolean) -> Unit) {
+    var start = from
+    while (start < to) {
+        val open = mask shr start and 1 == 1
+        var end = start + 1
+        while (end < to && (mask shr end and 1 == 1) == open) end++
+        run(start, end, open)
+        start = end
+    }
+}
+
+fun hotbarStripLength(slots: Int): Float = HOTBAR_BORDER * 2f + slots * HOTBAR_SLOT
 
 const val CONTAINER_TITLED_TOP = 17f
 
@@ -46,6 +72,26 @@ private const val CONTAINER_TEXTURE_SIZE = 256f
 
 private const val GENERIC_54_GUI_HEIGHT = 222f
 private const val SHULKER_BOX_GUI_HEIGHT = 166f
+
+/**
+ * Which edge pixels of a hotbar slot touch a neighbouring slot and are drawn without the border.
+ *
+ * Bit `i` of a mask is the pixel at index `i` along that edge. A `cut` edge is covered along its whole length, so the slot skips that border and its box is one pixel smaller on that side.
+ */
+data class HotbarSeams(
+    val openTop: Int,
+    val openBottom: Int,
+    val openLeft: Int,
+    val openRight: Int,
+    val cutTop: Boolean = false,
+    val cutBottom: Boolean = false,
+    val cutLeft: Boolean = false,
+    val cutRight: Boolean = false,
+) {
+    companion object {
+        val NONE = HotbarSeams(0, 0, 0, 0)
+    }
+}
 
 class VanillaTexture internal constructor(
     private val image: PolyBitmap,
@@ -73,43 +119,46 @@ class VanillaTexture internal constructor(
         )
     }
 
-    private fun blitRotated(
-        ctx: RenderContext,
-        srcX: Float,
-        srcY: Float,
-        srcW: Float,
-        srcH: Float,
-        x: Float,
-        y: Float,
-        scale: Float,
-    ) {
-        val dst = ctx.snappedRect(x, y, srcH * scale, srcW * scale)
-        ctx.save()
-        ctx.translate(dst[0] + dst[2], dst[1])
-        ctx.renderer.rotate(90f)
-        ctx.image(
-            image,
-            0f, 0f, dst[3], dst[2],
-            srcX / baseWidth, srcY / baseHeight, (srcX + srcW) / baseWidth, (srcY + srcH) / baseHeight,
-            PolyColor.WHITE,
-            FilterQuality.None,
+    fun drawHotbarSlot(ctx: RenderContext, x: Float, y: Float, scale: Float, seams: HotbarSeams) {
+        val inner = HOTBAR_BORDER
+        blit(ctx, inner, inner, HOTBAR_HALF_WIDTH.toFloat(), HOTBAR_SLOT, x + inner * scale, y + inner * scale, scale)
+        blit(
+            ctx,
+            (HOTBAR_SOURCE_SEAM + HOTBAR_SOURCE_GAP).toFloat(), inner, HOTBAR_HALF_WIDTH.toFloat(), HOTBAR_SLOT,
+            x + HOTBAR_SOURCE_SEAM * scale, y + inner * scale, scale,
         )
-        ctx.restore()
-    }
-
-    fun drawHotbar(ctx: RenderContext, x: Float, y: Float, slots: Int, vertical: Boolean, scale: Float) {
-        if (slots <= 0) return
-        val length = hotbarStripLength(slots)
-        val near = if (slots == 1) length / 2f else HOTBAR_BORDER + (slots + 1) / 2 * HOTBAR_SLOT
-        val far = length - near
-        val farSrc = HOTBAR_TEXTURE_WIDTH - far
-
-        if (vertical) {
-            blitRotated(ctx, 0f, 0f, near, HOTBAR_THICKNESS, x, y, scale)
-            blitRotated(ctx, farSrc, 0f, far, HOTBAR_THICKNESS, x, y + near * scale, scale)
-        } else {
-            blit(ctx, 0f, 0f, near, HOTBAR_THICKNESS, x, y, scale)
-            blit(ctx, farSrc, 0f, far, HOTBAR_THICKNESS, x + near * scale, y, scale)
+        val firstColumn = if (seams.cutLeft) 1 else 0
+        val endColumn = if (seams.cutRight) HOTBAR_LAST_PIXEL else HOTBAR_LAST_PIXEL + 1
+        for ((segmentFrom, segmentTo) in HOTBAR_COLUMN_SEGMENTS) {
+            val from = maxOf(segmentFrom, firstColumn)
+            val to = minOf(segmentTo, endColumn)
+            if (from >= to) continue
+            if (!seams.cutTop) {
+                forEachRun(seams.openTop, from, to) { start, end, open ->
+                    val srcX = hotbarColumn(start).let { if (open) it.coerceIn(HOTBAR_INNER_FIRST, HOTBAR_INNER_LAST_COLUMN) else it }
+                    val srcY = if (open) HOTBAR_INNER_FIRST else 0
+                    blit(ctx, srcX.toFloat(), srcY.toFloat(), (end - start).toFloat(), 1f, x + start * scale, y, scale)
+                }
+            }
+            if (!seams.cutBottom) {
+                forEachRun(seams.openBottom, from, to) { start, end, open ->
+                    val srcX = hotbarColumn(start).let { if (open) it.coerceIn(HOTBAR_INNER_FIRST, HOTBAR_INNER_LAST_COLUMN) else it }
+                    val srcY = if (open) HOTBAR_INNER_LAST_ROW else HOTBAR_LAST_PIXEL
+                    blit(ctx, srcX.toFloat(), srcY.toFloat(), (end - start).toFloat(), 1f, x + start * scale, y + HOTBAR_LAST_PIXEL * scale, scale)
+                }
+            }
+        }
+        if (!seams.cutLeft) {
+            forEachRun(seams.openLeft, 1, HOTBAR_LAST_PIXEL) { start, end, open ->
+                val srcX = if (open) HOTBAR_INNER_FIRST else 0
+                blit(ctx, srcX.toFloat(), start.toFloat(), 1f, (end - start).toFloat(), x, y + start * scale, scale)
+            }
+        }
+        if (!seams.cutRight) {
+            forEachRun(seams.openRight, 1, HOTBAR_LAST_PIXEL) { start, end, open ->
+                val srcX = if (open) HOTBAR_INNER_LAST_COLUMN else HOTBAR_TEXTURE_LAST_COLUMN
+                blit(ctx, srcX.toFloat(), start.toFloat(), 1f, (end - start).toFloat(), x + HOTBAR_LAST_PIXEL * scale, y + start * scale, scale)
+            }
         }
     }
 
