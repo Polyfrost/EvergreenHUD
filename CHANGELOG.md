@@ -10,6 +10,12 @@
 - Fixed the Shape and Custom Image HUDs not updating right away when their settings change
 - Fixed Keystrokes showing the old key names after rebinding a key
 - Fixed the global text color overwriting the Clock HUD's hand colors
+- Split Armor Status into one HUD per slot, grouped by default so they move and resize together (#282)
+- Armor Status can be added from the HUD library as one card
+- Added Horizontal, Vertical and Reverse Order buttons for the armor HUDs to the HUD group settings
+- Empty armor slots take no space outside the editor, so anchored HUDs close up
+- Vanilla style armor slots join into one hotbar strip where their edges meet
+- Existing Armor Status settings and layout are migrated automatically
 
 ## 3.10.4
 - Fixed the media and lyrics HUD playhead drifting when the playback speed isn't 1x
