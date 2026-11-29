@@ -12,16 +12,16 @@ object VanillaHudCompat {
     val isPresent: Boolean by lazy { FabricLoader.getInstance().isModLoaded(MOD_ID) }
 
     //? if > 1.8.9 {
-    private val statusEffects: (() -> Hud?)? by lazy { hud("getStatusEffects") }
+    private val statusEffects: Hud? by lazy { hud("getStatusEffects") }
     //?} else
-    //private val statusEffects: (() -> Hud?)? = null
+    //private val statusEffects: Hud? = null
 
     val canHideStatusEffects: Boolean get() = statusEffects != null
 
     private var previousStatusEffectsHidden: Boolean? = null
 
     fun hideStatusEffects(hide: Boolean) {
-        val hud = statusEffects?.invoke() ?: return
+        val hud = statusEffects ?: return
         if (hide) {
             if (previousStatusEffectsHidden == null) previousStatusEffectsHidden = hud.hidden
             if (!hud.hidden) hud.hidden = true
@@ -32,14 +32,12 @@ object VanillaHudCompat {
         }
     }
 
-    private fun hud(getter: String): (() -> Hud?)? {
+    private fun hud(getter: String): Hud? {
         if (!isPresent) return null
         return try {
             val huds = Class.forName("org.polyfrost.vanillahud.hud.Huds")
             val instance = huds.getField("INSTANCE").get(null)
-            val method = huds.getMethod(getter)
-            val read: () -> Hud? = { method.invoke(instance) as? Hud }
-            read
+            huds.getMethod(getter).invoke(instance) as? Hud
         } catch (e: Throwable) {
             LOGGER.warn("Failed to find VanillaHUD's hud through {}, its compat option will do nothing", getter, e)
             null
