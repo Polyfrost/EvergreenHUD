@@ -369,9 +369,9 @@ class PotionEffectsHud : Hud(
     override fun setup() {
         super.setup()
         if (isReal) {
-            hideIf("hideVanillaEffects") { !VanillaHudCompat.isPresent }
+            hideIf("hideVanillaEffects") { !VanillaHudCompat.canHideStatusEffects }
             tickHandler = eventHandler { _: TickEvent.End ->
-                if (VanillaHudCompat.isPresent) VanillaHudCompat.hideStatusEffects(hideVanillaEffects && !hidden)
+                if (VanillaHudCompat.canHideStatusEffects) VanillaHudCompat.hideStatusEffects(hideVanillaEffects && !hidden)
                 if (!hidden || HudManager.isEditing) updateAndRecalculate()
             }
 
@@ -410,7 +410,7 @@ class PotionEffectsHud : Hud(
     override fun remove() {
         tickHandler?.unregister()
         tickHandler = null
-        if (VanillaHudCompat.isPresent) VanillaHudCompat.hideStatusEffects(false)
+        if (VanillaHudCompat.canHideStatusEffects) VanillaHudCompat.hideStatusEffects(false)
     }
 
     private fun claim(prop: Property<*>): Property<Any?> {
