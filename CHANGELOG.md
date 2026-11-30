@@ -1,4 +1,6 @@
-## Unreleased
+## 3.10.2
+- Fixed the player preview jittering on 1.8.9
+- Fixed the player preview nametag setting being overridden by other mods
 - Added a Style option to the Player Head HUD: Face, Flat (the default, same as before) or 3D
 - Needs PolyCompose 3.0.7
 
