@@ -83,6 +83,12 @@ class ItemCounterHud : Hud(
     )
     var item = arrayOf("minecraft:diamond")
 
+    @Switch(
+        title = "Count Held Item",
+        description = "Count whatever item is in your main hand, following it as you switch items.",
+    )
+    var countHeld = false
+
     @Dropdown(title = "Potion", description = "Which potion variant to count.", options = [ANY_POTION_LABEL])
     var potion = ANY_POTION
 
@@ -109,6 +115,7 @@ class ItemCounterHud : Hud(
 
     private var resolvedQuery: String? = null
     private var resolved: Item? = null
+    private var heldPotion: String? = null
 
     private class Display(val stack: ItemStack, val text: String, val showIcon: Boolean)
 
@@ -140,7 +147,10 @@ class ItemCounterHud : Hud(
         updateWhenChanged("item")
         updateWhenChanged("potion")
         updateWhenChanged("showIcon")
-        hideIf("potion") { currentItem()?.hasPotionContents != true }
+        updateWhenChanged("countHeld")
+        hideIf("item") { countHeld }
+        hideIf("useHeldItem") { countHeld }
+        hideIf("potion") { countHeld || currentItem()?.hasPotionContents != true }
         tickHandler = eventHandler { _: TickEvent.End -> if (!hidden || HudManager.isEditing) updateAndRecalculate() }
     }
 
@@ -179,6 +189,12 @@ class ItemCounterHud : Hud(
             resolved = query?.let(::resolve)
         }
         return resolved
+    }
+
+    private fun heldItem(): Item? {
+        val held = mc.player?.mainHandItem?.takeIf { !it.isEmpty }
+        heldPotion = held?.let(::potionIdOf)?.takeIf { potionVariant(it) != null }
+        return held?.item
     }
 
     private fun resolve(query: String): Item? {
@@ -237,7 +253,7 @@ class ItemCounterHud : Hud(
     }
 
     private fun potionFilter(target: Item): String? =
-        potion.takeIf { target.hasPotionContents && potionVariant(it) != null }
+        (if (countHeld) heldPotion else potion).takeIf { it != null && target.hasPotionContents && potionVariant(it) != null }
 
     private fun countText(count: Int, stack: ItemStack): String {
         if (format == TOTAL) return count.toString()
@@ -250,7 +266,7 @@ class ItemCounterHud : Hud(
 
     private fun recompute(): Display? {
         val editing = !isReal || HudManager.isEditing
-        val target = currentItem() ?: Items.DIAMOND.takeIf { editing } ?: return null
+        val target = (if (countHeld && isReal) heldItem() else currentItem()) ?: Items.DIAMOND.takeIf { editing } ?: return null
 
         val count = count(target)
         if (!editing && hideWhenEmpty && count <= 0) return null
