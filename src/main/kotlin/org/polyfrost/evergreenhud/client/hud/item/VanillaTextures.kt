@@ -144,17 +144,21 @@ object VanillaTextures {
     private val HOTBAR = ResourceLocation.withDefaultNamespace("textures/gui/sprites/hud/hotbar.png")
     private val GENERIC_54 = ResourceLocation.withDefaultNamespace("textures/gui/container/generic_54.png")
     private val SHULKER_BOX = ResourceLocation.withDefaultNamespace("textures/gui/container/shulker_box.png")
+    private val EMPTY_HAND = ResourceLocation.withDefaultNamespace("textures/gui/sprites/container/slot/sword.png")
     //?} else {
     /*private val HOTBAR = NamespacedIdentifiers.from("minecraft", "textures/gui/widgets.png")
     private val GENERIC_54 = NamespacedIdentifiers.from("minecraft", "textures/gui/container/generic_54.png")
+    private val EMPTY_HAND = NamespacedIdentifiers.from("minecraft", "textures/items/iron_sword.png")
     *///?}
 
     private val cache = ConcurrentHashMap<ResourceLocation, VanillaTexture>()
+    private val bitmaps = ConcurrentHashMap<ResourceLocation, PolyBitmap>()
     private val missing = ConcurrentHashMap.newKeySet<ResourceLocation>()
 
     fun initialize() {
         eventHandler { _: ResourceFinishedLoading ->
             cache.clear()
+            bitmaps.clear()
             missing.clear()
         }
     }
@@ -176,8 +180,18 @@ object VanillaTextures {
         load(GENERIC_54, CONTAINER_TEXTURE_SIZE, CONTAINER_TEXTURE_SIZE, GENERIC_54_GUI_HEIGHT)
     *///?}
 
+    fun emptyHand(): PolyBitmap? = image(EMPTY_HAND)
+
     private fun load(id: ResourceLocation, baseWidth: Float, baseHeight: Float, guiHeight: Float): VanillaTexture? {
         cache[id]?.let { return it }
+        val image = image(id) ?: return null
+        val texture = VanillaTexture(image, baseWidth, baseHeight, guiHeight)
+        cache[id] = texture
+        return texture
+    }
+
+    private fun image(id: ResourceLocation): PolyBitmap? {
+        bitmaps[id]?.let { return it }
         if (id in missing) return null
         val image = try {
             //~ if = 1.8.9 'mc.resourceManager' -> 'ResourceManager.client()'
@@ -191,8 +205,7 @@ object VanillaTextures {
             missing.add(id)
             return null
         }
-        val texture = VanillaTexture(image, baseWidth, baseHeight, guiHeight)
-        cache[id] = texture
-        return texture
+        bitmaps[id] = image
+        return image
     }
 }

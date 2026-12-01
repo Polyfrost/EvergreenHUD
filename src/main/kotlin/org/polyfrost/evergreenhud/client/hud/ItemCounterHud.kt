@@ -17,6 +17,7 @@ import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import org.polyfrost.compose.composables.NodeBox
+import org.polyfrost.compose.composables.NodeCanvas
 import org.polyfrost.compose.composables.NodeMcText
 import org.polyfrost.compose.composables.NodeRow
 import org.polyfrost.compose.composables.NodeText
@@ -24,7 +25,9 @@ import org.polyfrost.compose.composables.PolyModifier
 import org.polyfrost.compose.composables.align
 import org.polyfrost.compose.composables.margin
 import org.polyfrost.compose.composables.padding
+import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.layout.PolyAlign
+import org.polyfrost.compose.render.FilterQuality
 import org.polyfrost.compose.render.PolyFont
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.evergreenhud.client.hooks.EnderChestTracker
@@ -35,6 +38,7 @@ import org.polyfrost.evergreenhud.client.hud.item.ANY_POTION
 import org.polyfrost.evergreenhud.client.hud.item.ANY_POTION_LABEL
 import org.polyfrost.evergreenhud.client.hud.item.ITEM_SIZE
 import org.polyfrost.evergreenhud.client.hud.item.ItemIcon
+import org.polyfrost.evergreenhud.client.hud.item.VanillaTextures
 import org.polyfrost.evergreenhud.client.hud.item.hasPotionContents
 import org.polyfrost.evergreenhud.client.hud.item.potionIdOf
 import org.polyfrost.evergreenhud.client.hud.item.potionStack
@@ -62,6 +66,11 @@ private const val FONT_SIZE = 8f
 private const val MC_INK_HEIGHT = 7f
 
 private const val BASE_PADDING = 1f
+
+//? if > 1.8.9 {
+private val EMPTY_HAND_TINT = PolyColor.WHITE.withAlpha(176)
+//?} else
+//private val EMPTY_HAND_TINT = PolyColor(0x55000000)
 
 class ItemCounterHud : Hud(
     id = "item_counter.json",
@@ -117,7 +126,7 @@ class ItemCounterHud : Hud(
     private var resolved: Item? = null
     private var heldPotion: String? = null
 
-    private class Display(val stack: ItemStack, val text: String, val showIcon: Boolean)
+    private class Display(val stack: ItemStack?, val text: String, val showIcon: Boolean)
 
     private var cachedItem: Item? = null
     private var cachedPotion: String? = null
@@ -176,11 +185,14 @@ class ItemCounterHud : Hud(
         if (next == null && current == null) return false
         if (next != null && current != null &&
             next.text == current.text && next.showIcon == current.showIcon &&
-            ItemStack.matches(next.stack, current.stack)
+            sameStack(next.stack, current.stack)
         ) return false
         display.value = next
         return true
     }
+
+    private fun sameStack(a: ItemStack?, b: ItemStack?): Boolean =
+        if (a == null || b == null) a === b else ItemStack.matches(a, b)
 
     private fun currentItem(): Item? {
         val query = item.firstOrNull()
@@ -266,7 +278,11 @@ class ItemCounterHud : Hud(
 
     private fun recompute(): Display? {
         val editing = !isReal || HudManager.isEditing
-        val target = (if (countHeld && isReal) heldItem() else currentItem()) ?: Items.DIAMOND.takeIf { editing } ?: return null
+        val target = if (countHeld && isReal) {
+            heldItem() ?: return if (hideWhenEmpty && !editing) null else Display(null, if (showIcon) "" else "0", showIcon)
+        } else {
+            currentItem() ?: Items.DIAMOND.takeIf { editing } ?: return null
+        }
 
         val count = count(target)
         if (!editing && hideWhenEmpty && count <= 0) return null
@@ -293,7 +309,8 @@ class ItemCounterHud : Hud(
     override fun Content() {
         val current = display.value ?: return
         val scale = textScale.coerceAtLeast(0.01f)
-        val basePaddingRight = if (current.showIcon) TEXT_GAP else BASE_PADDING
+        val hasText = current.text.isNotEmpty()
+        val basePaddingRight = if (current.showIcon && hasText) TEXT_GAP else BASE_PADDING
         val modifier = hudBackground().padding(
             padLeft + BASE_PADDING * scale,
             padTop + BASE_PADDING * scale,
@@ -304,16 +321,29 @@ class ItemCounterHud : Hud(
         val iconSize = if (current.showIcon) ITEM_SIZE * scale else 0f
 
         NodeBox(modifier = modifier) {
-            NodeRow(gap = if (current.showIcon) TEXT_GAP * scale else 0f) {
+            NodeRow(gap = if (current.showIcon && hasText) TEXT_GAP * scale else 0f) {
                 if (current.showIcon) {
-                    ItemIcon(
-                        current.stack,
-                        size = iconSize,
-                        modifier = PolyModifier.align(PolyAlign.Center),
-                    )
+                    val stack = current.stack
+                    if (stack == null) {
+                        EmptyHandIcon(iconSize)
+                    } else {
+                        ItemIcon(
+                            stack,
+                            size = iconSize,
+                            modifier = PolyModifier.align(PolyAlign.Center),
+                        )
+                    }
                 }
-                Label(current.text, scale, iconSize)
+                if (hasText) Label(current.text, scale, iconSize)
             }
+        }
+    }
+
+    @Composable
+    private fun EmptyHandIcon(size: Float) {
+        NodeCanvas(PolyModifier.align(PolyAlign.Center).size(size, size)) { x, y, w, h ->
+            val icon = VanillaTextures.emptyHand() ?: return@NodeCanvas
+            image(icon, x, y, w, h, 0f, 0f, 1f, 1f, EMPTY_HAND_TINT, FilterQuality.None)
         }
     }
 
