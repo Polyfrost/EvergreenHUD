@@ -11,6 +11,7 @@ import org.polyfrost.compose.composables.padding
 import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.render.FontManager
 import org.polyfrost.compose.render.PolyColor
+import org.polyfrost.evergreenhud.client.hooks.KeyframeSync
 import org.polyfrost.evergreenhud.client.utils.applyCase
 import org.polyfrost.oneconfig.api.config.v1.copy
 import org.polyfrost.evergreenhud.client.utils.media.MediaCommand
@@ -399,10 +400,10 @@ class MediaHud : Hud(
     }
 
     override fun update(): Boolean {
-        val now = System.currentTimeMillis()
+        val now = KeyframeSync.wallMillis()
         val wasOffscreen = offscreen
         offscreen = onlyInGuis && !screenOpen()
-        if (offscreen) popStart = now else if (wasOffscreen) popStart = maxOf(popStart, now - SCROLL_STEP_MS)
+        if (offscreen || now < popStart) popStart = now else if (wasOffscreen) popStart = maxOf(popStart, now - SCROLL_STEP_MS)
         pop.floatValue = if (onlyInGuis && popIn && !HudManager.isEditing) ((now - popStart) / POP_MS).coerceIn(0f, 1f) else 1f
         val next = read()
         if (isReal) shownWidth = if (hidden || next == null) 0f else scaledWidth
@@ -582,7 +583,7 @@ class MediaHud : Hud(
     }
 
     private fun smoothPosition(info: MediaInfo): Long {
-        val now = System.currentTimeMillis()
+        val now = KeyframeSync.wallMillis()
         val target = info.positionAt(now).toDouble()
         val dt = (now - shownAt).coerceIn(0L, 1_000L).toDouble()
         shownAt = now
