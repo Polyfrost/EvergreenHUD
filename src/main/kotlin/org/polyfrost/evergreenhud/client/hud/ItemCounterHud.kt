@@ -28,6 +28,7 @@ import org.polyfrost.compose.composables.padding
 import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.layout.PolyAlign
 import org.polyfrost.compose.render.FilterQuality
+import org.polyfrost.compose.render.ImageLoader
 import org.polyfrost.compose.render.PolyFont
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.evergreenhud.client.hooks.EnderChestTracker
@@ -38,7 +39,6 @@ import org.polyfrost.evergreenhud.client.hud.item.ANY_POTION
 import org.polyfrost.evergreenhud.client.hud.item.ANY_POTION_LABEL
 import org.polyfrost.evergreenhud.client.hud.item.ITEM_SIZE
 import org.polyfrost.evergreenhud.client.hud.item.ItemIcon
-import org.polyfrost.evergreenhud.client.hud.item.VanillaTextures
 import org.polyfrost.evergreenhud.client.hud.item.hasPotionContents
 import org.polyfrost.evergreenhud.client.hud.item.potionIdOf
 import org.polyfrost.evergreenhud.client.hud.item.potionStack
@@ -67,10 +67,8 @@ private const val MC_INK_HEIGHT = 7f
 
 private const val BASE_PADDING = 1f
 
-//? if > 1.8.9 {
+private const val EMPTY_HAND_ICON = "assets/evergreenhud/textures/empty_hand.png"
 private val EMPTY_HAND_TINT = PolyColor.WHITE.withAlpha(176)
-//?} else
-//private val EMPTY_HAND_TINT = PolyColor(0x55000000)
 
 class ItemCounterHud : Hud(
     id = "item_counter.json",
@@ -342,8 +340,8 @@ class ItemCounterHud : Hud(
     @Composable
     private fun EmptyHandIcon(size: Float) {
         NodeCanvas(PolyModifier.align(PolyAlign.Center).size(size, size)) { x, y, w, h ->
-            val icon = VanillaTextures.emptyHand() ?: return@NodeCanvas
-            image(icon, x, y, w, h, 0f, 0f, 1f, 1f, EMPTY_HAND_TINT, FilterQuality.None)
+            val icon = ImageLoader.fromResource(EMPTY_HAND_ICON, ItemCounterHud::class.java.classLoader) ?: return@NodeCanvas
+            image(icon, x, y, w, h, 0f, 0f, 1f, 1f, EMPTY_HAND_TINT, FilterQuality.High)
         }
     }
 
