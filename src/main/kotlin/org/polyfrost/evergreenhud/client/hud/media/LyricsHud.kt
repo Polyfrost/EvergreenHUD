@@ -432,7 +432,7 @@ class LyricsHud : Hud(
         val now = KeyframeSync.wallMillis()
         val wasOffscreen = offscreen
         offscreen = onlyInGuis && !screenOpen()
-        if (!offscreen && wasOffscreen) popStart = maxOf(popStart, now - FRAME_MS)
+        if (now < popStart) popStart = now else if (!offscreen && wasOffscreen) popStart = maxOf(popStart, now - FRAME_MS)
         if (offscreen) {
             frameStepNs = IDLE_NS
             popStart = now

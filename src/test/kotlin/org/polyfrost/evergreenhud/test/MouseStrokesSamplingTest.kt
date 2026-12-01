@@ -1,10 +1,12 @@
 package org.polyfrost.evergreenhud.test
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.evergreenhud.client.hud.mouse.accumulatedYaw
 import org.polyfrost.evergreenhud.client.hud.mouse.appendSpline
+import org.polyfrost.evergreenhud.client.hud.mouse.clockRewound
 import org.polyfrost.evergreenhud.client.hud.mouse.isSampleDue
 import org.polyfrost.evergreenhud.client.hud.mouse.nextSampleAfter
 import kotlin.math.abs
@@ -58,6 +60,17 @@ class MouseStrokesSamplingTest {
     @Test
     fun samplesWhenTheClockStartsNegative() {
         assertTrue(sampledFrames(120, originNs = -10_000_000_000L).size in 57..61)
+    }
+
+    @Test
+    fun onlyABackwardSeekCountsAsARewind() {
+        var deadline = Long.MIN_VALUE
+        assertFalse(clockRewound(deadline, 0L))
+        for (now in listOf(0L, 16_000_000L, 33_000_000L, 51_000_000L)) {
+            assertFalse(clockRewound(deadline, now), "forward frame at $now")
+            if (isSampleDue(deadline, now)) deadline = nextSampleAfter(deadline, now)
+        }
+        assertTrue(clockRewound(deadline, 51_000_000L - 60_000_000_000L))
     }
 
     @Test

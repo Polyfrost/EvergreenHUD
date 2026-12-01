@@ -403,7 +403,7 @@ class MediaHud : Hud(
         val now = KeyframeSync.wallMillis()
         val wasOffscreen = offscreen
         offscreen = onlyInGuis && !screenOpen()
-        if (offscreen) popStart = now else if (wasOffscreen) popStart = maxOf(popStart, now - SCROLL_STEP_MS)
+        if (offscreen || now < popStart) popStart = now else if (wasOffscreen) popStart = maxOf(popStart, now - SCROLL_STEP_MS)
         pop.floatValue = if (onlyInGuis && popIn && !HudManager.isEditing) ((now - popStart) / POP_MS).coerceIn(0f, 1f) else 1f
         val next = read()
         if (isReal) shownWidth = if (hidden || next == null) 0f else scaledWidth

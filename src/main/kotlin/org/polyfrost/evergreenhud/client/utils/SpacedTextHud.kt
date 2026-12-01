@@ -46,7 +46,7 @@ abstract class SpacedTextHud(
         }
     }
 
-    private fun playbackState(): String? = KeyframeSync.replayed(KeyframeSync.channel(this))
+    protected fun playbackState(): String? = KeyframeSync.replayed(KeyframeSync.channel(this))
 
     protected fun shownValue(value: String?): String? = playbackState()?.substring(1) ?: value
 
