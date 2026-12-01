@@ -68,6 +68,9 @@ class PingHud : CachedTextHud(
     @Text(title = "Format String", description = "Use #ping for the current ping, #avg for the average, #high for the highest. Average and highest reset when you change server.")
     private var formatString = "#pingms"
 
+    @Switch(title = "Show in Single Player")
+    var showInSinglePlayer = true
+
     @Switch(title = "Color By Value", description = "Colours the value green at 30ms or less, fading to red at 200ms and above.", subcategory = "Colors")
     private var colorByValue = false
 
@@ -89,7 +92,7 @@ class PingHud : CachedTextHud(
     @Volatile private var generation = 0L
     *///?}
 
-    override fun shouldShow(): Boolean = !mc.hasSingleplayerServer()
+    override fun shouldShow(): Boolean = showInSinglePlayer || !mc.hasSingleplayerServer()
 
     override fun setup() {
         super.setup()
@@ -112,6 +115,7 @@ class PingHud : CachedTextHud(
         *///?}
 
         if (isReal) {
+            updateWhenChanged("showInSinglePlayer")
             updateWhenChanged("formatString")
             updateWhenChanged("colorByValue")
         }
@@ -131,9 +135,9 @@ class PingHud : CachedTextHud(
 
     override fun getText(): String {
         //? if > 1.8.9 {
-        val ping = if (isReal) measuredPing() ?: serverReportedPing() else null
+        val ping = if (isReal) measuredPing() ?: serverReportedPing() ?: singleplayerPing() else null
         //?} else
-        //val ping = if (isReal) ping else null
+        //val ping = if (isReal) ping ?: singleplayerPing() else null
         lastPing = ping
         if (ping == null) return formatString.replace("#ping", "-1").replace("#avg", "-1").replace("#high", "-1")
         //? if > 1.8.9
@@ -161,6 +165,8 @@ class PingHud : CachedTextHud(
         if (!colorByValue || ping == null) return null
         return qualityColor(quality(ping.toFloat(), WORST_PING, BEST_PING))
     }
+
+    private fun singleplayerPing(): Long? = if (mc.hasSingleplayerServer()) 0L else null
 
     private fun resetStats() {
         sampleCount = 0L
