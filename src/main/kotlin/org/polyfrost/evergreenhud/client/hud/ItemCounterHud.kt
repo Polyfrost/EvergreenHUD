@@ -59,7 +59,6 @@ import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
-import kotlin.math.ceil
 
 private const val TEXT_GAP = 2f
 private const val FONT_SIZE = 8f
@@ -296,7 +295,7 @@ class ItemCounterHud : Hud(
         if (!stack.isDamageableItem) return null
         val remaining = stack.maxDamage - stack.damageValue
         return if (durabilityDisplay == DURABILITY_PERCENT) {
-            "${ceil(remaining.toFloat() / stack.maxDamage.toFloat() * 100f).toInt()}%"
+            "${(remaining * 100 + stack.maxDamage - 1) / stack.maxDamage}%"
         } else {
             remaining.toString()
         }
