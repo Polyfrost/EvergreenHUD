@@ -12,6 +12,7 @@ import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.render.FontManager
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.evergreenhud.client.utils.applyCase
+import org.polyfrost.evergreenhud.client.utils.outlineShadow
 import org.polyfrost.oneconfig.api.config.v1.copy
 import org.polyfrost.evergreenhud.client.utils.media.MediaCommand
 import org.polyfrost.evergreenhud.client.utils.media.MediaInfo
@@ -729,6 +730,7 @@ class MediaHud : Hud(
                 style = cardStyle,
                 fontName = cardFont(),
                 shadow = showShadow,
+                outline = if (outlineShadow) shadowPolyColor else null,
                 hovered = hoveredButton(),
                 scrollOffset = scrollOffset.floatValue,
                 scale = scale,

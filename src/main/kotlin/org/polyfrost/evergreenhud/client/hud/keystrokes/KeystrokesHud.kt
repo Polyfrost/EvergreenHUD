@@ -13,7 +13,6 @@ import net.minecraft.client.KeyMapping
 import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.composables.NodeCanvas
 import org.polyfrost.compose.composables.NodeColumn
-import org.polyfrost.compose.composables.NodeMcText
 import org.polyfrost.compose.composables.NodeRow
 import org.polyfrost.compose.composables.NodeText
 import org.polyfrost.compose.composables.PolyModifier
@@ -24,7 +23,10 @@ import org.polyfrost.compose.layout.PolyAlign
 import org.polyfrost.compose.mc.McFontQueue
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.render.snappedRect
+import org.polyfrost.evergreenhud.client.utils.HudFontText
+import org.polyfrost.evergreenhud.client.utils.HudMcText
 import org.polyfrost.evergreenhud.client.utils.applyCase
+import org.polyfrost.evergreenhud.client.utils.outlineShadow
 import org.polyfrost.oneconfig.api.config.v1.copy
 import org.polyfrost.evergreenhud.client.utils.fastRemoveIfReversed
 import org.polyfrost.evergreenhud.client.utils.isHeld
@@ -515,18 +517,16 @@ class KeystrokesHud : Hud(
         val text = applyCase(raw)
         val visibleW = (McFontQueue.measureTextWidth(text, scale) - scale).coerceAtLeast(0f)
         val leftPad = ((w - visibleW) / 2f).coerceAtLeast(0f)
-        NodeMcText(
-            text,
-            color = color,
-            shadow = showShadow,
-            scale = scale,
-            modifier = PolyModifier.align(PolyAlign.TopLeft).margin(leftPad, topPad, 0f, 0f),
-        )
+        HudMcText(text, color, scale, PolyModifier.align(PolyAlign.TopLeft).margin(leftPad, topPad, 0f, 0f))
     }
 
     @Composable
     private fun KeyText(raw: String, color: PolyColor, scale: Float) {
         val text = applyCase(raw)
+        if (outlineShadow) {
+            HudFontText(text, color, FONT * scale, scale, PolyModifier.align(PolyAlign.Center))
+            return
+        }
         NodeText(
             text,
             color = color,
@@ -548,7 +548,9 @@ class KeystrokesHud : Hud(
                 val thickness = spaceLineH * s
                 val cx = x + cw / 2f
                 val cy = y + ch / 2f - 0.5f * s
-                if (showShadow && font == Font.Minecraft) {
+                if (outlineShadow) {
+                    line(cx - half - s, cy, cx + half + s, cy, shadowPolyColor, thickness + s * 2f)
+                } else if (showShadow && font == Font.Minecraft) {
                     line(cx - half + s, cy + s, cx + half + s, cy + s, fg.darken(0.75f), thickness)
                 }
                 line(cx - half, cy, cx + half, cy, fg, thickness)
