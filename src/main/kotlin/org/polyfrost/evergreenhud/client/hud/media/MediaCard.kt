@@ -186,6 +186,7 @@ fun MediaCard(
     style: MediaCardStyle,
     fontName: String?,
     shadow: Boolean,
+    outline: PolyColor?,
     hovered: Int,
     scrollOffset: Float,
     scale: Float,
@@ -210,7 +211,7 @@ fun MediaCard(
         translate(0f, MediaCardLayout.contentTop(style.seekPosition))
         if (style.showArt) drawArt(state.art, colors.title, style.artRadius)
         val left = MediaCardLayout.textX(style.showArt)
-        drawLabels(state, left, textWidth, colors, fontName, shadow, scrollOffset, style.bounce)
+        drawLabels(state, left, textWidth, colors, fontName, shadow, outline, scrollOffset, style.bounce)
         for (button in BUTTON_PREVIOUS..BUTTON_NEXT) {
             val enabled = when (button) {
                 BUTTON_PREVIOUS -> state.canPrevious
@@ -220,7 +221,7 @@ fun MediaCard(
             drawButton(button, MediaCardLayout.buttonX(button, style.showArt, textWidth), MediaCardLayout.buttonY(SEEK_BELOW), state.playing, enabled, hovered == button, colors, style.buttonStyle == BUTTONS_MATERIAL, style.cutoutGlyph)
         }
         restore()
-        if (style.seekPosition != SEEK_HIDDEN) drawProgress(state, width, MediaCardLayout.progressTop(style.seekPosition), style, fontName, shadow)
+        if (style.seekPosition != SEEK_HIDDEN) drawProgress(state, width, MediaCardLayout.progressTop(style.seekPosition), style, fontName, shadow, outline)
 
         if (popping) restore()
         restore()
@@ -402,18 +403,18 @@ private const val LABEL_CACHE_SIZE = 32
 @Volatile
 private var labels = emptyArray<Label>()
 
-internal fun label(size: Float, fontName: String?, shadow: Boolean = false): Label {
+internal fun label(size: Float, fontName: String?, shadow: Boolean = false, outline: PolyColor? = null): Label {
     val cached = labels
     for (i in cached.indices) {
         val label = cached[i]
-        if (label.size == size && label.shadow == shadow && label.fontName == fontName) return label
+        if (label.size == size && label.shadow == shadow && label.outline == outline && label.fontName == fontName) return label
     }
-    val label = Label(size, fontName, shadow)
+    val label = Label(size, fontName, shadow, outline)
     labels = if (cached.size >= LABEL_CACHE_SIZE) arrayOf(label) else cached + label
     return label
 }
 
-internal class Label(val size: Float, val fontName: String?, val shadow: Boolean = false) {
+internal class Label(val size: Float, val fontName: String?, val shadow: Boolean = false, val outline: PolyColor? = null) {
     private val poly: PolyFont? = fontName?.let { PolyFont(it, size) }
     private val mcScale = size / MC_LINE_HEIGHT
 
@@ -421,17 +422,24 @@ internal class Label(val size: Float, val fontName: String?, val shadow: Boolean
 
     fun width(text: String): Float = poly?.measureTextWidth(text) ?: McFontQueue.measureTextWidth(text, mcScale)
 
-    fun RenderContext.draw(text: String, x: Float, baseline: Float, color: PolyColor) {
-        if (poly != null) return text(text, x, baseline, color, poly)
-        mcText(text, x, baseline - MC_CAP_HEIGHT * mcScale, color.argb, shadow, mcScale)
-    }
+    fun RenderContext.draw(text: String, x: Float, baseline: Float, color: PolyColor) = draw(text, x, baseline, color.argb)
 
     fun RenderContext.draw(text: String, x: Float, baseline: Float, argb: Int) {
+        if (text.isEmpty()) return
+        val outlineArgb = outline?.let { outlineFor(it.argb, argb) } ?: 0
         if (poly != null) {
-            if (argb ushr 24 != 0 && text.isNotEmpty()) renderer.text(text, x, baseline, argb, poly)
+            if (outlineArgb ushr 24 != 0) renderer.textOutline(text, x, baseline, outlineArgb, poly, mcScale)
+            if (argb ushr 24 != 0) renderer.text(text, x, baseline, argb, poly)
             return
         }
-        mcText(text, x, baseline - MC_CAP_HEIGHT * mcScale, argb, shadow, mcScale)
+        val top = baseline - MC_CAP_HEIGHT * mcScale
+        if (outline != null) mcTextOutline(text, x, top, argb, outlineArgb, mcScale)
+        else mcText(text, x, top, argb, shadow, mcScale)
+    }
+
+    private fun outlineFor(outline: Int, text: Int): Int {
+        val alpha = (outline ushr 24) * (text ushr 24) / 255
+        return (alpha shl 24) or (outline and 0xFFFFFF)
     }
 }
 
@@ -469,11 +477,12 @@ private fun RenderContext.drawLabels(
     colors: MediaCardColors,
     fontName: String?,
     shadow: Boolean,
+    outline: PolyColor?,
     scrollOffset: Float,
     bounce: Boolean,
 ) {
     val text = colors.title
-    val title = label(TITLE_SIZE, fontName, shadow)
+    val title = label(TITLE_SIZE, fontName, shadow, outline)
     val titleWidth = title.width(state.title)
     if (titleWidth <= textWidth) {
         with(title) { draw(state.title, left, TITLE_BASELINE, text) }
@@ -485,7 +494,7 @@ private fun RenderContext.drawLabels(
         restore()
     }
     if (state.artist.isEmpty()) return
-    val artist = label(ARTIST_SIZE, fontName, shadow)
+    val artist = label(ARTIST_SIZE, fontName, shadow, outline)
     with(artist) { draw(fit(state.artist, artist, fontName, textWidth), left, ARTIST_BASELINE, colors.artist) }
 }
 
@@ -553,10 +562,11 @@ private fun RenderContext.drawProgress(
     style: MediaCardStyle,
     fontName: String?,
     shadow: Boolean,
+    outline: PolyColor?,
 ) {
     val colors = style.colors
     val mid = top + MediaCardLayout.PROGRESS_HEIGHT / 2f
-    val font = label(TIME_SIZE, fontName, shadow)
+    val font = label(TIME_SIZE, fontName, shadow, outline)
     val known = state.lengthMs > 0
 
     val span = width * style.seekWidth.coerceIn(0f, 1f)

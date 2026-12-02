@@ -6,8 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.composables.NodeCanvas
-import org.polyfrost.compose.composables.NodeMcText
-import org.polyfrost.compose.composables.NodeText
 import org.polyfrost.compose.composables.PolyModifier
 import org.polyfrost.compose.composables.absoluteAt
 import org.polyfrost.compose.composables.align
@@ -16,6 +14,8 @@ import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.layout.PolyAlign
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.evergreenhud.client.utils.Facing
+import org.polyfrost.evergreenhud.client.utils.HudFontText
+import org.polyfrost.evergreenhud.client.utils.HudMcText
 import org.polyfrost.evergreenhud.client.utils.applyCase
 import org.polyfrost.evergreenhud.client.utils.cameraYaw
 import org.polyfrost.oneconfig.api.config.v1.copy
@@ -224,24 +224,9 @@ class DirectionHud : Hud(
         val text = applyCase(raw)
         NodeBox(modifier = PolyModifier.size(width, height).absoluteAt(x, y)) {
             if (font == Font.Minecraft) {
-                NodeMcText(
-                    text,
-                    color = color,
-                    shadow = showShadow,
-                    scale = textScale,
-                    modifier = PolyModifier.align(PolyAlign.Center),
-                )
+                HudMcText(text, color, textScale, PolyModifier.align(PolyAlign.Center))
             } else {
-                NodeText(
-                    text,
-                    color = color,
-                    fontSize = FONT * textScale,
-                    font = getPoppinsFontName(),
-                    shadow = showShadow,
-                    shadowColor = shadowPolyColor,
-                    shadowOffset = shadowOffsetX,
-                    modifier = PolyModifier.align(PolyAlign.Center),
-                )
+                HudFontText(text, color, FONT * textScale, textScale, PolyModifier.align(PolyAlign.Center))
             }
         }
     }

@@ -26,9 +26,7 @@ import net.ornithemc.osl.resource.loader.api.resource.repository.ResourcePackSum
 import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.composables.NodeCanvas
 import org.polyfrost.compose.composables.NodeColumn
-import org.polyfrost.compose.composables.NodeMcText
 import org.polyfrost.compose.composables.NodeRow
-import org.polyfrost.compose.composables.NodeText
 import org.polyfrost.compose.composables.PolyModifier
 import org.polyfrost.compose.composables.padding
 import org.polyfrost.compose.composables.size
@@ -37,6 +35,8 @@ import org.polyfrost.compose.render.PolyFont
 import org.polyfrost.compose.render.ImageLoader
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
+import org.polyfrost.evergreenhud.client.utils.HudFontText
+import org.polyfrost.evergreenhud.client.utils.HudMcText
 import org.polyfrost.evergreenhud.client.utils.applyCase
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.hud.v1.Font
@@ -316,17 +316,9 @@ class ResourcePackHud : Hud(
     private fun Line(text: String, scale: Float) {
         val color = textPolyColor
         if (font == Font.Minecraft) {
-            NodeMcText(text, color = color, shadow = showShadow, scale = scale)
+            HudMcText(text, color, scale)
         } else {
-            NodeText(
-                text,
-                color = color,
-                fontSize = FONT_SIZE * scale,
-                shadow = showShadow,
-                shadowColor = shadowPolyColor,
-                shadowOffset = shadowOffsetX,
-                font = getPoppinsFontName(),
-            )
+            HudFontText(text, color, FONT_SIZE * scale, scale)
         }
     }
 

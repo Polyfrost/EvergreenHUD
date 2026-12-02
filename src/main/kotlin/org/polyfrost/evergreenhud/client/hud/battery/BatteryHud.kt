@@ -5,9 +5,7 @@ package org.polyfrost.evergreenhud.client.hud.battery
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import org.polyfrost.compose.composables.NodeBox
-import org.polyfrost.compose.composables.NodeMcText
 import org.polyfrost.compose.composables.NodeRow
-import org.polyfrost.compose.composables.NodeText
 import org.polyfrost.compose.composables.PolyModifier
 import org.polyfrost.compose.composables.align
 import org.polyfrost.compose.composables.height
@@ -17,6 +15,8 @@ import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.layout.PolyAlign
 import org.polyfrost.compose.render.PolyFont
 import org.polyfrost.compose.render.PolyColor
+import org.polyfrost.evergreenhud.client.utils.HudFontText
+import org.polyfrost.evergreenhud.client.utils.HudMcText
 import org.polyfrost.evergreenhud.client.utils.applyCase
 import org.polyfrost.evergreenhud.client.utils.capHeight
 import org.polyfrost.evergreenhud.client.utils.battery.Battery
@@ -182,21 +182,12 @@ class BatteryHud : Hud(
         val rowHeight = CELL_HEIGHT * scale
         if (font == Font.Minecraft) {
             val modifier = topAlign(inkOffset(rowHeight, 0f, MC_INK_HEIGHT * scale))
-            NodeMcText(text, color = color, shadow = showShadow, scale = scale, modifier = modifier)
+            HudMcText(text, color, scale, modifier)
         } else {
             val polyFont = PolyFont(getPoppinsFontName(), FONT_SIZE * scale)
             val inkTop = -polyFont.metrics.ascent - polyFont.capHeight
             val modifier = topAlign(inkOffset(rowHeight, inkTop, polyFont.capHeight))
-            NodeText(
-                text,
-                color = color,
-                fontSize = FONT_SIZE * scale,
-                shadow = showShadow,
-                shadowColor = shadowPolyColor,
-                shadowOffset = shadowOffsetX,
-                font = getPoppinsFontName(),
-                modifier = modifier,
-            )
+            HudFontText(text, color, FONT_SIZE * scale, scale, modifier)
         }
     }
 

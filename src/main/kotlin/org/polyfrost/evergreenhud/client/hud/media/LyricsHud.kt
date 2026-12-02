@@ -15,6 +15,7 @@ import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.evergreenhud.client.utils.applyCase
+import org.polyfrost.evergreenhud.client.utils.outlineShadow
 import org.polyfrost.oneconfig.api.config.v1.copy
 import org.polyfrost.evergreenhud.client.utils.media.KUGOU
 import org.polyfrost.evergreenhud.client.utils.media.LRCLIB
@@ -159,6 +160,7 @@ private data class LyricsFrame(
     val marks: List<GlyphMark>,
     val fontName: String?,
     val shadow: Boolean,
+    val outline: PolyColor?,
     val pop: Float,
     val art: PolyBitmap?,
     val credit: String?,
@@ -603,6 +605,7 @@ class LyricsHud : Hud(
             marks = marks,
             fontName = fontName,
             shadow = showShadow,
+            outline = if (outlineShadow) shadowPolyColor else null,
             pop = pop,
             art = if (artBackground && live != null) MediaService.art else null,
             credit = live?.source?.takeIf { showProvider && it.isNotEmpty() },
@@ -813,7 +816,7 @@ private val GLOW_DX = floatArrayOf(-GLOW_SPREAD, GLOW_SPREAD, 0f, 0f)
 private val GLOW_DY = floatArrayOf(0f, 0f, -GLOW_SPREAD, GLOW_SPREAD)
 
 private fun RenderContext.drawMarks(frame: LyricsFrame) {
-    val label = label(FONT_SIZE, frame.fontName, frame.shadow)
+    val label = label(FONT_SIZE, frame.fontName, frame.shadow, frame.outline)
     val plain = label(FONT_SIZE, frame.fontName)
     val marks = frame.marks
     for (i in marks.indices) {

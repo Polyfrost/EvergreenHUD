@@ -14,9 +14,7 @@ import net.minecraft.world.item.Items
 import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.composables.NodeCanvas
 import org.polyfrost.compose.composables.NodeColumn
-import org.polyfrost.compose.composables.NodeMcText
 import org.polyfrost.compose.composables.NodeRow
-import org.polyfrost.compose.composables.NodeText
 import org.polyfrost.compose.composables.PolyModifier
 import org.polyfrost.compose.composables.absoluteAt
 import org.polyfrost.compose.composables.align
@@ -34,6 +32,8 @@ import org.polyfrost.evergreenhud.client.hud.item.ItemIcon
 import org.polyfrost.evergreenhud.client.hud.item.VanillaTextures
 import org.polyfrost.evergreenhud.client.hud.item.hotbarStripLength
 import org.polyfrost.evergreenhud.client.hud.item.whenItemsReady
+import org.polyfrost.evergreenhud.client.utils.HudFontText
+import org.polyfrost.evergreenhud.client.utils.HudMcText
 import org.polyfrost.evergreenhud.client.utils.applyCase
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color
 import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown
@@ -501,18 +501,9 @@ class ArmorHud : Hud(
         val color = PolyColor(entry.textColor, textChroma, textChromaSpeed)
         val text = applyCase(entry.text)
         if (font == Font.Minecraft) {
-            NodeMcText(text, color = color, shadow = showShadow, scale = scale, modifier = modifier)
+            HudMcText(text, color, scale, modifier)
         } else {
-            NodeText(
-                text,
-                color = color,
-                fontSize = FONT_SIZE * scale,
-                shadow = showShadow,
-                shadowColor = shadowPolyColor,
-                shadowOffset = shadowOffsetX,
-                font = getPoppinsFontName(),
-                modifier = modifier,
-            )
+            HudFontText(text, color, FONT_SIZE * scale, scale, modifier)
         }
     }
 

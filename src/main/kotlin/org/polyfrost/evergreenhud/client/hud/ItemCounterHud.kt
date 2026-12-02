@@ -17,9 +17,7 @@ import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import org.polyfrost.compose.composables.NodeBox
-import org.polyfrost.compose.composables.NodeMcText
 import org.polyfrost.compose.composables.NodeRow
-import org.polyfrost.compose.composables.NodeText
 import org.polyfrost.compose.composables.PolyModifier
 import org.polyfrost.compose.composables.align
 import org.polyfrost.compose.composables.margin
@@ -41,6 +39,8 @@ import org.polyfrost.evergreenhud.client.hud.item.potionStack
 import org.polyfrost.evergreenhud.client.hud.item.potionVariant
 import org.polyfrost.evergreenhud.client.hud.item.potionVariants
 import org.polyfrost.evergreenhud.client.hud.item.whenItemsReady
+import org.polyfrost.evergreenhud.client.utils.HudFontText
+import org.polyfrost.evergreenhud.client.utils.HudMcText
 import org.polyfrost.evergreenhud.client.utils.applyCase
 import org.polyfrost.evergreenhud.client.utils.capHeight
 import org.polyfrost.oneconfig.api.config.v1.annotations.Button
@@ -307,21 +307,12 @@ class ItemCounterHud : Hud(
         val color = textPolyColor
         if (font == Font.Minecraft) {
             val modifier = topAlign(inkOffset(iconSize, 0f, MC_INK_HEIGHT * scale))
-            NodeMcText(text, color = color, shadow = showShadow, scale = scale, modifier = modifier)
+            HudMcText(text, color, scale, modifier)
         } else {
             val polyFont = PolyFont(getPoppinsFontName(), FONT_SIZE * scale)
             val inkTop = -polyFont.metrics.ascent - polyFont.capHeight
             val modifier = topAlign(inkOffset(iconSize, inkTop, polyFont.capHeight))
-            NodeText(
-                text,
-                color = color,
-                fontSize = FONT_SIZE * scale,
-                shadow = showShadow,
-                shadowColor = shadowPolyColor,
-                shadowOffset = shadowOffsetX,
-                font = getPoppinsFontName(),
-                modifier = modifier,
-            )
+            HudFontText(text, color, FONT_SIZE * scale, scale, modifier)
         }
     }
 
