@@ -59,6 +59,7 @@ import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
+import kotlin.math.ceil
 
 private const val TEXT_GAP = 2f
 private const val FONT_SIZE = 8f
@@ -77,6 +78,9 @@ class ItemCounterHud : Hud(
 ) {
     private companion object {
         private const val TOTAL = 0
+
+        private const val DURABILITY_OFF = 0
+        private const val DURABILITY_PERCENT = 2
 
         private const val EXAMPLE_COUNT = 137
     }
@@ -107,6 +111,13 @@ class ItemCounterHud : Hud(
 
     @Dropdown(title = "Count Format", options = ["Total", "Stacks + Remainder"])
     var format = TOTAL
+
+    @Dropdown(
+        title = "Durability Display",
+        description = "For items that take damage, show the remaining durability instead of the count.",
+        options = ["Off", "Number", "Percent"],
+    )
+    var durabilityDisplay = DURABILITY_OFF
 
     @Switch(title = "Count Shulker Contents", description = "Also count matching items inside shulker boxes.")
     var countShulkers = false
@@ -155,6 +166,7 @@ class ItemCounterHud : Hud(
         updateWhenChanged("potion")
         updateWhenChanged("showIcon")
         updateWhenChanged("countHeld")
+        updateWhenChanged("durabilityDisplay")
         hideIf("item") { countHeld }
         hideIf("useHeldItem") { countHeld }
         hideIf("potion") { countHeld || currentItem()?.hasPotionContents != true }
@@ -274,6 +286,22 @@ class ItemCounterHud : Hud(
         return if (remainder == 0) "${stacks}x$stackSize" else "${stacks}x$stackSize + $remainder"
     }
 
+    private fun durabilityText(target: Item): String? {
+        if (durabilityDisplay == DURABILITY_OFF || !isReal) return null
+        val player = mc.player ?: return null
+        val inventory = player.inventory
+        val held: ItemStack? = player.mainHandItem
+        val stack = (sequenceOf(held) + (0 until inventory.containerSize).asSequence().map { inventory.getItem(it) })
+            .firstOrNull { it != null && !it.isEmpty && matches(it, target) } ?: return null
+        if (!stack.isDamageableItem) return null
+        val remaining = stack.maxDamage - stack.damageValue
+        return if (durabilityDisplay == DURABILITY_PERCENT) {
+            "${ceil(remaining.toFloat() / stack.maxDamage.toFloat() * 100f).toInt()}%"
+        } else {
+            remaining.toString()
+        }
+    }
+
     private fun recompute(): Display? {
         val editing = !isReal || HudManager.isEditing
         val target = if (countHeld && isReal) {
@@ -289,7 +317,7 @@ class ItemCounterHud : Hud(
         val stack = displayStack(target, variant?.id)
         val text = buildString {
             if (showName) append(stack.hoverName.string).append(variant?.suffix.orEmpty()).append(": ")
-            append(countText(count, stack))
+            append(durabilityText(target) ?: countText(count, stack))
         }
         return Display(stack, text, showIcon)
     }
