@@ -352,11 +352,12 @@ class ItemCounterHud : Hud(
         val scale = textScale.coerceAtLeast(0.01f)
         val hasText = current.text.isNotEmpty()
         val basePaddingRight = if (current.showIcon && hasText) TEXT_GAP else BASE_PADDING
+        val basePaddingY = if (current.showIcon) 0f else BASE_PADDING
         val modifier = hudBackground().padding(
             padLeft + BASE_PADDING * scale,
-            padTop + BASE_PADDING * scale,
+            padTop + basePaddingY * scale,
             padRight + basePaddingRight * scale,
-            padBottom + BASE_PADDING * scale,
+            padBottom + basePaddingY * scale,
         )
 
         val iconSize = if (current.showIcon) ITEM_SIZE * scale else 0f
