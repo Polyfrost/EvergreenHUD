@@ -39,6 +39,7 @@ import org.polyfrost.evergreenhud.client.hud.item.ANY_POTION
 import org.polyfrost.evergreenhud.client.hud.item.ANY_POTION_LABEL
 import org.polyfrost.evergreenhud.client.hud.item.ITEM_SIZE
 import org.polyfrost.evergreenhud.client.hud.item.ItemIcon
+import org.polyfrost.evergreenhud.client.hud.item.VanillaTextures
 import org.polyfrost.evergreenhud.client.hud.item.hasPotionContents
 import org.polyfrost.evergreenhud.client.hud.item.potionIdOf
 import org.polyfrost.evergreenhud.client.hud.item.potionStack
@@ -69,6 +70,10 @@ private const val BASE_PADDING = 1f
 
 private const val EMPTY_HAND_ICON = "assets/evergreenhud/textures/empty_hand.png"
 private val EMPTY_HAND_TINT = PolyColor.WHITE.withAlpha(176)
+//? if > 1.8.9 {
+private val VANILLA_EMPTY_HAND_TINT = PolyColor.WHITE.withAlpha(176)
+//?} else
+//private val VANILLA_EMPTY_HAND_TINT = PolyColor(0x55000000)
 
 class ItemCounterHud : Hud(
     id = "item_counter.json",
@@ -80,6 +85,8 @@ class ItemCounterHud : Hud(
 
         private const val DURABILITY_OFF = 0
         private const val DURABILITY_PERCENT = 2
+
+        private const val EMPTY_HAND_VANILLA = 1
 
         private const val EXAMPLE_COUNT = 137
     }
@@ -130,11 +137,18 @@ class ItemCounterHud : Hud(
     @Switch(title = "Hide When Empty", description = "Hide the HUD while you carry none of the item.")
     var hideWhenEmpty = false
 
+    @Dropdown(
+        title = "Empty Hand Icon",
+        description = "Icon shown while Count Held Item is on and your hand is empty.",
+        options = ["Smooth", "Vanilla"],
+    )
+    var emptyHandIcon = 0
+
     private var resolvedQuery: String? = null
     private var resolved: Item? = null
     private var heldPotion: String? = null
 
-    private class Display(val stack: ItemStack?, val text: String, val showIcon: Boolean)
+    private class Display(val stack: ItemStack?, val text: String, val showIcon: Boolean, val emptyHandIcon: Int = 0)
 
     private var cachedItem: Item? = null
     private var cachedPotion: String? = null
@@ -164,6 +178,8 @@ class ItemCounterHud : Hud(
         updateWhenChanged("item")
         updateWhenChanged("potion")
         updateWhenChanged("showIcon")
+        updateWhenChanged("emptyHandIcon")
+        hideIf("emptyHandIcon") { !countHeld }
         updateWhenChanged("countHeld")
         updateWhenChanged("durabilityDisplay")
         hideIf("item") { countHeld }
@@ -193,7 +209,7 @@ class ItemCounterHud : Hud(
         val current = display.value
         if (next == null && current == null) return false
         if (next != null && current != null &&
-            next.text == current.text && next.showIcon == current.showIcon &&
+            next.text == current.text && next.showIcon == current.showIcon && next.emptyHandIcon == current.emptyHandIcon &&
             sameStack(next.stack, current.stack)
         ) return false
         display.value = next
@@ -304,7 +320,7 @@ class ItemCounterHud : Hud(
     private fun recompute(): Display? {
         val editing = !isReal || HudManager.isEditing
         val target = if (countHeld && isReal) {
-            heldItem() ?: return if (hideWhenEmpty && !editing) null else Display(null, if (showIcon) "" else "0", showIcon)
+            heldItem() ?: return if (hideWhenEmpty && !editing) null else Display(null, if (showIcon) "" else "0", showIcon, emptyHandIcon)
         } else {
             currentItem() ?: Items.DIAMOND.takeIf { editing } ?: return null
         }
@@ -350,7 +366,7 @@ class ItemCounterHud : Hud(
                 if (current.showIcon) {
                     val stack = current.stack
                     if (stack == null) {
-                        EmptyHandIcon(iconSize)
+                        EmptyHandIcon(iconSize, current.emptyHandIcon == EMPTY_HAND_VANILLA)
                     } else {
                         ItemIcon(
                             stack,
@@ -365,10 +381,15 @@ class ItemCounterHud : Hud(
     }
 
     @Composable
-    private fun EmptyHandIcon(size: Float) {
+    private fun EmptyHandIcon(size: Float, vanilla: Boolean) {
         NodeCanvas(PolyModifier.align(PolyAlign.Center).size(size, size)) { x, y, w, h ->
-            val icon = ImageLoader.fromResource(EMPTY_HAND_ICON, ItemCounterHud::class.java.classLoader) ?: return@NodeCanvas
-            image(icon, x, y, w, h, 0f, 0f, 1f, 1f, EMPTY_HAND_TINT, FilterQuality.High)
+            if (vanilla) {
+                val icon = VanillaTextures.emptyHand() ?: return@NodeCanvas
+                image(icon, x, y, w, h, 0f, 0f, 1f, 1f, VANILLA_EMPTY_HAND_TINT, FilterQuality.None)
+            } else {
+                val icon = ImageLoader.fromResource(EMPTY_HAND_ICON, ItemCounterHud::class.java.classLoader) ?: return@NodeCanvas
+                image(icon, x, y, w, h, 0f, 0f, 1f, 1f, EMPTY_HAND_TINT, FilterQuality.High)
+            }
         }
     }
 
