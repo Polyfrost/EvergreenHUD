@@ -67,6 +67,7 @@ private const val FONT_SIZE = 8f
 private const val MC_INK_HEIGHT = 7f
 
 private const val BASE_PADDING = 1f
+private const val ICON_SIDE_PADDING = 3f
 
 private const val EMPTY_HAND_ICON = "assets/evergreenhud/textures/empty_hand.png"
 private val EMPTY_HAND_TINT = PolyColor.WHITE.withAlpha(176)
@@ -147,12 +148,16 @@ class ItemCounterHud : Hud(
     private var resolvedQuery: String? = null
     private var resolved: Item? = null
     private var heldPotion: String? = null
+    //? if = 1.8.9
+    //private var heldMeta: Int? = null
 
     private class Display(val stack: ItemStack?, val text: String, val showIcon: Boolean, val emptyHandIcon: Int = 0)
 
     private var cachedItem: Item? = null
     private var cachedPotion: String? = null
     private var cachedStack: ItemStack? = null
+    //? if = 1.8.9
+    //private var cachedMeta: Int? = null
 
     private var display = mutableStateOf<Display?>(null)
 
@@ -180,6 +185,7 @@ class ItemCounterHud : Hud(
         updateWhenChanged("showIcon")
         updateWhenChanged("emptyHandIcon")
         hideIf("emptyHandIcon") { !countHeld }
+        hideIf("durabilityDisplay") { !countHeld }
         updateWhenChanged("countHeld")
         updateWhenChanged("durabilityDisplay")
         hideIf("item") { countHeld }
@@ -231,6 +237,8 @@ class ItemCounterHud : Hud(
     private fun heldItem(): Item? {
         val held = mc.player?.mainHandItem?.takeIf { !it.isEmpty }
         heldPotion = held?.let(::potionIdOf)?.takeIf { potionVariant(it) != null }
+        //? if = 1.8.9
+        //heldMeta = held?.takeIf { it.item.hasCustomData() && !it.item.hasPotionContents }?.metadata
         return held?.item
     }
 
@@ -285,6 +293,8 @@ class ItemCounterHud : Hud(
 
     private fun matches(stack: ItemStack, target: Item): Boolean {
         if (stack.item != target) return false
+        //? if = 1.8.9
+        //heldMetaFilter()?.let { if (stack.metadata != it) return false }
         val wanted = potionFilter(target) ?: return true
         return potionIdOf(stack) == wanted
     }
@@ -302,7 +312,7 @@ class ItemCounterHud : Hud(
     }
 
     private fun durabilityText(target: Item): String? {
-        if (durabilityDisplay == DURABILITY_OFF || !isReal) return null
+        if (durabilityDisplay == DURABILITY_OFF || !countHeld || !isReal) return null
         val player = mc.player ?: return null
         val inventory = player.inventory
         val held: ItemStack? = player.mainHandItem
@@ -337,9 +347,19 @@ class ItemCounterHud : Hud(
         return Display(stack, text, showIcon)
     }
 
+    //? if = 1.8.9
+    //private fun heldMetaFilter(): Int? = heldMeta.takeIf { countHeld && isReal }
+
     private fun displayStack(target: Item, potionId: String?): ItemStack {
+        //? if > 1.8.9 {
         cachedStack?.let { if (target == cachedItem && potionId == cachedPotion) return it }
         val next = if (potionId == null) ItemStack(target) else potionStack(target, potionId)
+        //?} else {
+        /*val meta = heldMetaFilter()
+        cachedStack?.let { if (target == cachedItem && potionId == cachedPotion && meta == cachedMeta) return it }
+        val next = if (potionId != null) potionStack(target, potionId) else if (meta != null) ItemStack(target, 1, meta) else ItemStack(target)
+        cachedMeta = meta
+        *///?}
         cachedItem = target
         cachedPotion = potionId
         cachedStack = next
@@ -351,10 +371,15 @@ class ItemCounterHud : Hud(
         val current = display.value ?: return
         val scale = textScale.coerceAtLeast(0.01f)
         val hasText = current.text.isNotEmpty()
-        val basePaddingRight = if (current.showIcon && hasText) TEXT_GAP else BASE_PADDING
+        val basePaddingLeft = if (current.showIcon) ICON_SIDE_PADDING else BASE_PADDING
+        val basePaddingRight = when {
+            current.showIcon && hasText -> TEXT_GAP
+            current.showIcon -> ICON_SIDE_PADDING
+            else -> BASE_PADDING
+        }
         val basePaddingY = if (current.showIcon) 0f else BASE_PADDING
         val modifier = hudBackground().padding(
-            padLeft + BASE_PADDING * scale,
+            padLeft + basePaddingLeft * scale,
             padTop + basePaddingY * scale,
             padRight + basePaddingRight * scale,
             padBottom + basePaddingY * scale,
