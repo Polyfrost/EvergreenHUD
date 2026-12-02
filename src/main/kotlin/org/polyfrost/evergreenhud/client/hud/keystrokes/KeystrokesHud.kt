@@ -26,6 +26,7 @@ import org.polyfrost.compose.render.snappedRect
 import org.polyfrost.evergreenhud.client.utils.HudFontText
 import org.polyfrost.evergreenhud.client.utils.HudMcText
 import org.polyfrost.evergreenhud.client.utils.applyCase
+import org.polyfrost.evergreenhud.client.utils.outlineColor
 import org.polyfrost.evergreenhud.client.utils.outlineShadow
 import org.polyfrost.oneconfig.api.config.v1.copy
 import org.polyfrost.evergreenhud.client.utils.fastRemoveIfReversed
@@ -549,7 +550,7 @@ class KeystrokesHud : Hud(
                 val cx = x + cw / 2f
                 val cy = y + ch / 2f - 0.5f * s
                 if (outlineShadow) {
-                    line(cx - half - s, cy, cx + half + s, cy, shadowPolyColor, thickness + s * 2f)
+                    line(cx - half - s, cy, cx + half + s, cy, outlineColor(fg), thickness + s * 2f)
                 } else if (showShadow && font == Font.Minecraft) {
                     line(cx - half + s, cy + s, cx + half + s, cy + s, fg.darken(0.75f), thickness)
                 }

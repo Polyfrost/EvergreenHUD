@@ -15,28 +15,30 @@ import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 
 val Hud.outlineShadow: Boolean get() = showShadow && fullShadow
 
+internal fun Hud.outlineColor(color: PolyColor): PolyColor = shadowPolyColor.multiplyAlpha(color.alpha / 255f)
+
 @Composable
 fun Hud.HudMcText(text: String, color: PolyColor, scale: Float, modifier: PolyModifier = PolyModifier) {
     val outline = outlineShadow
-    NodeMcText(text, if (outline) shadowPolyColor else null, color = color, shadow = showShadow && !outline, scale = scale, modifier = modifier)
+    NodeMcText(text, if (outline) outlineColor(color) else null, color = color, shadow = showShadow && !outline, scale = scale, modifier = modifier)
 }
 
 @Composable
 fun Hud.HudFontText(text: String, color: PolyColor, fontSize: Float, scale: Float, modifier: PolyModifier = PolyModifier) {
-    val shadowColor = shadowPolyColor
     if (!outlineShadow) {
         NodeText(
             text,
             color = color,
             fontSize = fontSize,
             shadow = showShadow,
-            shadowColor = shadowColor,
+            shadowColor = shadowPolyColor,
             shadowOffset = shadowOffsetX,
             font = getPoppinsFontName(),
             modifier = modifier,
         )
         return
     }
+    val shadowColor = outlineColor(color)
     val font = PolyFont(getPoppinsFontName(), fontSize)
     val metrics = font.metrics
     NodeCanvas(modifier.size(font.measureTextWidth(text), metrics.descent - metrics.ascent), live = color.chroma || shadowColor.chroma) { x, y, _, _ ->
