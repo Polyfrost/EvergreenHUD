@@ -91,6 +91,7 @@ class FpsHud : GenericNumberHud(
             .replace("#p99", format(data.p99Fps))
             .replace("#cst", format(data.consistencyPercent))
         if (showLow) {
+            if (suffix.isNotEmpty()) text.append(concatString).append(suffix)
             if (lowStatistic == 1) text.append(" | 0.1% Low: ").append(format(data.low01Fps))
             else text.append(" | 1% Low: ").append(format(data.low1Fps))
         }

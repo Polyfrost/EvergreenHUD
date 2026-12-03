@@ -2,12 +2,10 @@ package org.polyfrost.evergreenhud.client.hud
 
 import org.polyfrost.evergreenhud.client.utils.CachedTextHud
 import org.polyfrost.evergreenhud.utils.decimalFormat
-import com.sun.management.OperatingSystemMXBean
 import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown
 import org.polyfrost.oneconfig.api.config.v1.annotations.Number
 import org.polyfrost.oneconfig.api.config.v1.annotations.RadioButton
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
-import java.lang.management.ManagementFactory
 import java.text.DecimalFormat
 import kotlin.time.Duration.Companion.seconds
 //? if > 1.8.9 {
@@ -40,8 +38,6 @@ class MemoryHud : CachedTextHud(
 
     private val df: DecimalFormat get() = decimalFormat(1, trailingZeros, displayType == 1)
 
-    private val osBean = ManagementFactory.getOperatingSystemMXBean() as? OperatingSystemMXBean
-
     //? if > 1.8.9 {
     private val globalMemory by lazy { runCatching { SystemInfo().hardware.memory }.getOrNull() }
     //?}
@@ -51,7 +47,11 @@ class MemoryHud : CachedTextHud(
     override fun setup() {
         super.setup()
         if (isReal) {
-            hideIf("source") { osBean == null }
+            //? if > 1.8.9 {
+            hideIf("source") { globalMemory == null }
+            //?} else {
+            /*hideIf("source") { true }
+            *///?}
             updateWhenChanged("source")
 
             addCallback("trailingZeros") { _: Boolean ->
@@ -94,13 +94,13 @@ class MemoryHud : CachedTextHud(
         }).trim()
     }
 
-    @Suppress("DEPRECATION")
     private fun systemMemory(): Pair<Long, Long>? {
         //? if > 1.8.9 {
-        globalMemory?.let { memory -> return memory.available to memory.total }
-        //?}
-        val os = osBean ?: return null
-        return os.freePhysicalMemorySize to os.totalPhysicalMemorySize
+        val memory = globalMemory ?: return null
+        return memory.available to memory.total
+        //?} else {
+        /*return null
+        *///?}
     }
 
     private fun bytesToMb(bytes: Long): Long {
