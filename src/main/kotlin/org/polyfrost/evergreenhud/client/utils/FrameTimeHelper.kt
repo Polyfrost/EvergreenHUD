@@ -19,6 +19,8 @@ object FrameTimeHelper {
 
     private const val BASELINE_SMOOTHING = 0.004
 
+    const val HISTORY_SIZE = 512
+
     private var lastTime = System.nanoTime()
     private val frameTimes = FrameWindow(WINDOW_NANOS)
     private val lowsFrameTimes = FrameWindow(LOWS_WINDOW_NANOS)
@@ -29,6 +31,11 @@ object FrameTimeHelper {
 
     @Volatile
     private var lowsWantedUntil = 0L
+
+    private val history = FloatArray(HISTORY_SIZE)
+
+    var historyWritten = 0L
+        private set
 
     @JvmStatic
     @Volatile
@@ -52,6 +59,8 @@ object FrameTimeHelper {
 
             frameTimes.add(frameTime)
             lowsFrameTimes.add(frameTime)
+            history[(historyWritten % HISTORY_SIZE).toInt()] = frameTime / 1_000_000f
+            historyWritten++
 
             if (now - lastSample < SAMPLE_NANOS) return@eventHandler
             lastSample = now
@@ -87,6 +96,11 @@ object FrameTimeHelper {
 
             EventManager.INSTANCE.post(FrameDataEvent(data))
         }
+    }
+
+    fun frameTimeMillis(ago: Int): Float {
+        if (ago < 0 || ago >= HISTORY_SIZE || ago >= historyWritten) return 0f
+        return history[((historyWritten - 1 - ago) % HISTORY_SIZE).toInt()]
     }
 
     private fun percentile(sorted: LongArray, n: Int, percentile: Double): Double {

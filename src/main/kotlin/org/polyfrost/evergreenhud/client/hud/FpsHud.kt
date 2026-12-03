@@ -7,6 +7,7 @@ import org.polyfrost.evergreenhud.client.utils.GenericNumberHud
 import org.polyfrost.evergreenhud.client.utils.quality
 import org.polyfrost.evergreenhud.client.utils.qualityColor
 import org.polyfrost.evergreenhud.client.utils.replace
+import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown
 import org.polyfrost.oneconfig.api.config.v1.annotations.Number
 import org.polyfrost.oneconfig.api.config.v1.annotations.RangeSlider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
@@ -27,6 +28,12 @@ class FpsHud : GenericNumberHud(
 
     @Slider(title = "Update Rate", description = "Seconds between display updates. 0 updates as fast as possible.", min = 0F, max = 5F, step = 0.5F)
     private var updateRate = 1F
+
+    @Switch(title = "Show 1% Low", description = "Shows the 1% or 0.1% low next to the value, averaged over the slowest frames of the last 10 seconds.")
+    private var showLow = false
+
+    @Dropdown(title = "Low Statistic", options = ["1% Low", "0.1% Low"])
+    private var lowStatistic = 0
 
     @Switch(title = "Color By Value", description = "Colours the value green when FPS is near your usual, fading to red at half of it.", subcategory = "Colors")
     private var colorByValue = false
@@ -52,6 +59,9 @@ class FpsHud : GenericNumberHud(
             updateWhenChanged("updateRate")
             updateWhenChanged("showRange")
             updateWhenChanged("hideAboveNumber")
+            updateWhenChanged("showLow")
+            updateWhenChanged("lowStatistic")
+            hideIf("lowStatistic") { !showLow }
         }
     }
 
@@ -68,9 +78,9 @@ class FpsHud : GenericNumberHud(
         val hiddenByNumber = hideAboveNumber > 0 && fps > hideAboveNumber
 
         inRange = !hiddenByRange && !hiddenByNumber
-        if (isReal && "#low" in formatString) FrameTimeHelper.requestLows()
+        if (isReal && (showLow || "#low" in formatString)) FrameTimeHelper.requestLows()
 
-        return StringBuilder().append(formatString)
+        val text = StringBuilder().append(formatString)
             .replace("#fps", format(fps))
             .replace("#avg", format(data.averageFps))
             .replace("#med", format(data.medianFps))
@@ -80,7 +90,11 @@ class FpsHud : GenericNumberHud(
             .replace("#p95", format(data.p95Fps))
             .replace("#p99", format(data.p99Fps))
             .replace("#cst", format(data.consistencyPercent))
-            .toString()
+        if (showLow) {
+            if (lowStatistic == 1) text.append(" | 0.1% Low: ").append(format(data.low01Fps))
+            else text.append(" | 1% Low: ").append(format(data.low1Fps))
+        }
+        return text.toString()
     }
 
     override fun updateFrequency(): Long =

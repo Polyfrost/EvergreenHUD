@@ -60,6 +60,7 @@ object EvergreenHudClient : ClientModInitializer {
             ::ClockHud, ::DigitalClockHud, ::ComboHud, ::CpsHud,
             ::CustomImageHud, ::CustomTextHud,
             ::DayHud, ::DirectionHud, ::EntityCounterHud, ::FacingHud, ::FpsHud,
+            ::FrameTimeGraphHud,
             ::InGameTimeHud, ::InventoryHud, ::ItemCounterHud, ::ItemTrackerHud,
             ::KeystrokesHud,
             ::LoreHud, ::MemoryHud, ::MouseStrokesHud,
