@@ -101,8 +101,8 @@ class FrameTimeGraphHud : Hud(
 
     @Composable
     override fun Content() {
-        val sizeModifier = PolyModifier.size(scaledWidth, scaledHeight)
-        NodeBox(modifier = hudBackground(sizeModifier).clip(bgRadius)) {
+        val sizeModifier = PolyModifier.size(staticW, staticH)
+        NodeBox(modifier = hudBackground(sizeModifier).clip(if (showBackground) bgRadius else 0f)) {
             NodeCanvas(sizeModifier) { x, y, w, h ->
                 written.longValue
                 draw(x, y, w, h)
@@ -127,13 +127,15 @@ class FrameTimeGraphHud : Hud(
         }
         val spike = sum / count * SPIKE_RATIO
         val targetMs = 1000f / targetFps.coerceAtLeast(1)
-        val top = if (maxMillis > 0f) maxMillis else maxOf(slowest, if (targetLine) targetMs else 0f) * AUTO_HEADROOM
+        val top = if (maxMillis > 0f) maxMillis else slowest * AUTO_HEADROOM
         if (top <= 0f) return
 
         if (style == STYLE_LINE) drawLine(x, y, width, height, count, top, spike) else drawBars(x, y, width, height, count, top, spike)
 
         if (targetLine && targetMs < top) {
-            val lineY = y + height - targetMs / top * height
+            val inset = if (style == STYLE_LINE) lineWidth / 2f else 0f
+            val usable = (height - 2f * inset).coerceAtLeast(0f)
+            val lineY = y + height - inset - targetMs / top * usable
             line(x, lineY, x + width, lineY, targetLineColor, 1f)
         }
     }
