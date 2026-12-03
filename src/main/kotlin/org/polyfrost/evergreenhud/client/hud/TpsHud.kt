@@ -5,6 +5,7 @@ package org.polyfrost.evergreenhud.client.hud
 import net.minecraft.network.protocol.common.ClientboundPingPacket
 //?} else
 //import net.minecraft.network.packet.s2c.play.InventoryMenuConfirmS2CPacket
+import net.minecraft.client.Minecraft
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.evergreenhud.client.ServerChangedEvent
@@ -16,6 +17,7 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.config.v1.annotations.Text
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.PacketEvent
+import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.event.v1.invoke.EventHandler
 
 class TpsHud : GenericNumberHud(
@@ -28,9 +30,12 @@ class TpsHud : GenericNumberHud(
     @Switch(title = "Color By Value", description = "Colours the value green at 20 TPS, fading to red at 15 and below.", subcategory = "Colors")
     private var colorByValue = false
 
-    private var lastUpdated = 0L
-
     private var useTickPings = false
+
+    private val timeSamples = ArrayDeque<TimeSample>()
+
+    @Volatile
+    private var pausedAt = 0L
 
     private val pingTimes = ArrayDeque<Long>()
 
@@ -40,6 +45,8 @@ class TpsHud : GenericNumberHud(
 
     private val recent = ArrayDeque<Float>()
 
+    private var hasSample = false
+
     private var handlers = emptyList<EventHandler<*>>()
 
     override fun setup() {
@@ -48,19 +55,25 @@ class TpsHud : GenericNumberHud(
         handlers = listOf(
             eventHandler { (ip, _, _): ServerChangedEvent ->
                 useTickPings = isHypixel(ip)
-                lastUpdated = 0L
+                timeSamples.clear()
                 pingTimes.clear()
                 resetStats()
                 updateAndRecalculate()
             },
             eventHandler { (packet): PacketEvent.Receive ->
                 when (packet) {
-                    is ClientboundSetTimePacket -> if (!useTickPings) onTimeUpdate()
+                    //? if > 1.8.9 {
+                    is ClientboundSetTimePacket -> if (!useTickPings) onTimeUpdate(packet.gameTime)
+                    //?} else
+                    //is ClientboundSetTimePacket -> if (!useTickPings) onTimeUpdate(packet.time)
                     //? if > 1.8.9 {
                     is ClientboundPingPacket -> if (useTickPings) onTickPing()
                     //?} else
                     //is InventoryMenuConfirmS2CPacket -> if (useTickPings && packet.menuId == 0 && !packet.accepted) onTickPing()
                 }
+            },
+            eventHandler { _: TickEvent.End ->
+                if (Minecraft.getInstance().isPaused) pausedAt = System.currentTimeMillis()
             },
         )
 
@@ -76,14 +89,29 @@ class TpsHud : GenericNumberHud(
         handlers = emptyList()
     }
 
-    private fun onTimeUpdate() {
+    private fun onTimeUpdate(gameTime: Long) {
         val now = System.currentTimeMillis()
-        val previous = lastUpdated
-        lastUpdated = now
-        if (previous == 0L) return
-        val timeTaken = now - previous
-        if (timeTaken <= 0L) return
-        record(20000f / timeTaken)
+        val last = timeSamples.lastOrNull()
+        if (last != null) {
+            val ticks = gameTime - last.gameTime
+            if (ticks < 0L || ticks > (now - last.millis) * MAX_PLAUSIBLE_TPS / 1000L + JUMP_SLACK_TICKS) {
+                timeSamples.clear()
+                resetStats()
+                updateAndRecalculate()
+            } else if (pausedAt >= last.millis) {
+                timeSamples.clear()
+            }
+        }
+        timeSamples.addLast(TimeSample(now, gameTime))
+
+        while (timeSamples.size > MIN_WINDOW_SAMPLES && now - timeSamples.first().millis > TIME_WINDOW_MS) {
+            timeSamples.removeFirst()
+        }
+
+        val first = timeSamples.first()
+        val span = now - first.millis
+        if (span < MIN_TIME_SPAN_MS) return
+        record((gameTime - first.gameTime) * 1000f / span)
     }
 
     private fun onTickPing() {
@@ -96,13 +124,14 @@ class TpsHud : GenericNumberHud(
 
         val span = now - pingTimes.first()
         if (pingTimes.size < 2 || span <= 0L) return
-        record((pingTimes.size - 1) * 1000f / span)
+        recent.addLast((pingTimes.size - 1) * 1000f / span)
+        while (recent.size > SAMPLE_WINDOW) recent.removeFirst()
+        record(median(recent))
     }
 
     private fun record(measured: Float) {
-        recent.addLast(measured)
-        while (recent.size > SAMPLE_WINDOW) recent.removeFirst()
-        val tps = median(recent).coerceIn(0f, PERFECT_TPS)
+        hasSample = true
+        val tps = measured.coerceIn(0f, PERFECT_TPS)
         lowest = if (sampleCount == 0L) tps else minOf(lowest, tps)
         sampleCount++
         sampleSum += tps
@@ -130,7 +159,7 @@ class TpsHud : GenericNumberHud(
     }
 
     override fun valueColor(): PolyColor? {
-        if (!colorByValue || (isReal && recent.isEmpty())) return null
+        if (!colorByValue || (isReal && !hasSample)) return null
         return qualityColor(quality(if (isReal) value else PREVIEW_TPS, LOW_TPS, PERFECT_TPS))
     }
 
@@ -139,10 +168,19 @@ class TpsHud : GenericNumberHud(
         sampleSum = 0.0
         lowest = 0f
         recent.clear()
+        hasSample = false
     }
+
+    private class TimeSample(val millis: Long, val gameTime: Long)
 
     private companion object {
         const val WINDOW_MS = 1000L
+
+        const val TIME_WINDOW_MS = 3000L
+        const val MIN_TIME_SPAN_MS = 900L
+        const val MIN_WINDOW_SAMPLES = 3
+        const val MAX_PLAUSIBLE_TPS = 100L
+        const val JUMP_SLACK_TICKS = 100L
         const val PERFECT_TPS = 20f
 
         const val LOW_TPS = 15f
