@@ -34,11 +34,22 @@ class WeatherHud : SpacedTextHud(
     @Dropdown(title = "Units", options = ["Metric (°C, km/h, mm)", "Imperial (°F, mph, in)"])
     var units = UNITS_METRIC
 
+    @Dropdown(
+        title = "What To Show",
+        options = [
+            "Weather + temperature",
+            "Temperature",
+            "Temperature + feels like",
+            "Weather + temperature + wind",
+            "Everything",
+            "Custom…",
+        ],
+    )
+    var formatPreset = 0
+
     @Text(
-        title = "Format String",
-        description = "Use #cond for the condition, #temp for the temperature, #feels for what it feels like, " +
-            "#humidity for the relative humidity, #wind for the wind speed, #precip for the precipitation " +
-            "and #daynight for day or night."
+        title = "Custom Format",
+        description = "#cond = weather, #temp, #feels, #humidity, #wind, #precip = rain or snow, #daynight.",
     )
     var formatString = "#cond, #temp"
 
@@ -63,6 +74,13 @@ class WeatherHud : SpacedTextHud(
     override fun setup() {
         super.setup()
         if (isReal) {
+            linkFormatPresets(
+                "#cond, #temp",
+                "#temp",
+                "#temp (feels like #feels)",
+                "#cond, #temp, #wind",
+                "#cond, #temp (feels like #feels), #humidity humidity, #wind, #precip",
+            )
             RealWeather.ensureStarted()
             applyLocation()
 

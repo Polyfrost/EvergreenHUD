@@ -23,10 +23,10 @@ open class GenericNumberHud(
     decimalFormat(DEFAULT_ACCURACY, DEFAULT_TRAILING_ZEROS).format(defaultValue),
 ) {
 
-    @Slider(title = "Accuracy", min = 0F, max = 8F, step = 1F)
+    @Slider(title = "Decimal Places", description = "How many numbers to show after the dot.", min = 0F, max = 8F, step = 1F)
     var accuracy = DEFAULT_ACCURACY
 
-    @Switch(title = "Trailing Zeros")
+    @Switch(title = "Always Show Decimals", description = "Shows 60.0 instead of 60.")
     var trailingZeros = DEFAULT_TRAILING_ZEROS
 
     private val df get() = decimalFormat(accuracy, trailingZeros)

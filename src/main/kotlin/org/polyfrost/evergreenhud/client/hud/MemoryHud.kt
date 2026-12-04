@@ -19,10 +19,10 @@ class MemoryHud : CachedTextHud(
     )
     var displayType = 0
 
-    @Switch(title = "Trailing Zeros")
+    @Switch(title = "Always Show Decimals", description = "Shows 1.50 GB instead of 1.5 GB.")
     var trailingZeros = false
 
-    @Number(title = "Update Frequency (requires restart)", min = 0.5F, max = 5F)
+    @Number(title = "Update Every (seconds)", description = "Needs a game restart.", min = 0.5F, max = 5F)
     var updateFrequency = 0.5F
 
     private val df: DecimalFormat get() = decimalFormat(1, trailingZeros, displayType == 1)

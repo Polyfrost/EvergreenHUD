@@ -18,7 +18,7 @@ class ComboHud : CachedTextHud(
     suffix = " hits",
     defaultText = "0",
 ) {
-    @Slider(title = "Discard Time", min = 1F, max = 10F, step = 1F)
+    @Slider(title = "Reset After (seconds)", description = "Resets the combo when you go this long without a hit.", min = 1F, max = 10F, step = 1F)
     var discardTime = 2F
 
     @Text(title = "No Hit Message")

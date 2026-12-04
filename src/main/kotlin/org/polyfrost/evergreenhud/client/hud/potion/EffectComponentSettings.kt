@@ -51,9 +51,9 @@ class EffectComponentSettings : EffectComponentValues {
     override var nameBlink = true
     @Color(title = "Name Color", subcategory = "Name")
     override var nameColor = PolyColor.rgba(255, 255, 255, 255)
-    @Switch(title = "Amplifier", subcategory = "Name")
+    @Switch(title = "Show Level", description = "Shows the effect level, like Speed II.", subcategory = "Name")
     override var showAmplifier = true
-    @RadioButton(title = "Amplifier Style", options = ["Roman", "Arabic"], subcategory = "Name")
+    @RadioButton(title = "Level Style", options = ["II", "2"], subcategory = "Name")
     override var amplifierStyle = ROMAN
     @RadioButton(title = "Case Type", options = ["Aa", "AA", "aa"], subcategory = "Name")
     override var caseType = 0
@@ -72,7 +72,7 @@ class EffectComponentSettings : EffectComponentValues {
     @Switch(title = "Show Effect(s)", subcategory = "Filtering")
     override var showEffects = true
 
-    @MultiSelectDropdown(title = "Ambient Effects", subcategory = "Filtering", options = ["Show all ambient", "Show all nonambient"])
+    @MultiSelectDropdown(title = "Beacon Effects", subcategory = "Filtering", options = ["Show beacon effects", "Show other effects"])
     override var ambientFilter = booleanArrayOf(true, true)
 
     @MultiSelectDropdown(title = "Effect Categories", subcategory = "Filtering", options = ["Show all beneficial", "Show all neutral", "Show all harmful"])

@@ -38,10 +38,23 @@ class SocialStatsHud : SpacedTextHud(
     @Text(title = "Channel", description = "@MrBeast on YouTube, ninja on Twitch. Ids and links work too.")
     var channel = ""
 
+    @Dropdown(
+        title = "What To Show",
+        options = [
+            "Subscribers",
+            "Subscribers + next goal",
+            "Followers (Twitch)",
+            "Live viewers (Twitch)",
+            "Total views (YouTube)",
+            "Videos (YouTube)",
+            "Custom…",
+        ],
+    )
+    var formatPreset = 0
+
     @Text(
-        title = "Format String",
-        description = "#count for subscribers or followers, #goal until the next milestone, " +
-            "#views and #videos on YouTube, #viewers on Twitch.",
+        title = "Custom Format",
+        description = "#count, #goal = left until next milestone. YouTube: #views, #videos. Twitch: #viewers.",
     )
     var formatString = "Subscribers: #count"
 
@@ -56,6 +69,14 @@ class SocialStatsHud : SpacedTextHud(
     override fun setup() {
         super.setup()
         if (isReal) {
+            linkFormatPresets(
+                "Subscribers: #count",
+                "Subscribers: #count (#goal to go)",
+                "Followers: #count",
+                "Viewers: #viewers",
+                "Views: #views",
+                "Videos: #videos",
+            )
             updateWhenChanged("platform")
             updateWhenChanged("channel")
             updateWhenChanged("formatString")

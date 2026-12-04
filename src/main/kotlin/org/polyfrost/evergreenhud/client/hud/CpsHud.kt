@@ -22,7 +22,7 @@ class CpsHud : CachedTextHud(
     category = Category.INFO,
     defaultText = "0 | 0",
 ) {
-    @Text(title = "CPS Button Divider")
+    @Text(title = "Separator", description = "Text between left and right CPS.")
     var divider = " | "
 
     @RadioButton(

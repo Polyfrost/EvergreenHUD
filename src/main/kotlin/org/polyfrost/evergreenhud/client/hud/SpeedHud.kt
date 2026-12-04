@@ -15,13 +15,13 @@ class SpeedHud : GenericNumberHud(
     category = Category.INFO,
     suffix = " m/s"
 ) {
-    @Switch(title = "Use X")
+    @Switch(title = "Count East/West (X)")
     var useX = true
 
-    @Switch(title = "Use Y")
+    @Switch(title = "Count Up/Down (Y)")
     var useY = true
 
-    @Switch(title = "Use Z")
+    @Switch(title = "Count North/South (Z)")
     var useZ = true
 
     @Dropdown(
@@ -33,7 +33,7 @@ class SpeedHud : GenericNumberHud(
     @Switch(title = "Smooth Speed")
     var smooth = true
 
-    @Slider(title = "Smoothing Factor", min = 0.01F, max = 1F, step = 0.01F)
+    @Slider(title = "Smoothing Speed", description = "Lower is smoother. Higher reacts faster.", min = 0.01F, max = 1F, step = 0.01F)
     var smoothing = 0.2F
 
     override val legacySuffixes = mapOf(

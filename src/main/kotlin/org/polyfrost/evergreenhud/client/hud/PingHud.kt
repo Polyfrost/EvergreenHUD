@@ -21,6 +21,7 @@ import org.polyfrost.evergreenhud.client.utils.CachedTextHud
 import org.polyfrost.evergreenhud.client.utils.quality
 import org.polyfrost.evergreenhud.client.utils.qualityColor
 import org.polyfrost.evergreenhud.client.utils.replace
+import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.config.v1.annotations.Text
@@ -65,10 +66,13 @@ class PingHud : CachedTextHud(
     var updateRate = 1000
     *///?}
 
-    @Text(title = "Format String", description = "Use #ping for the current ping, #avg for the average, #high for the highest. Average and highest reset when you change server.")
+    @Dropdown(title = "What To Show", description = "Average and highest reset when you change server.", options = ["Ping", "Ping + average", "Ping + highest", "Ping + average + highest", "Custom…"])
+    private var formatPreset = 0
+
+    @Text(title = "Custom Format", description = "#ping = ping, #avg = average, #high = highest.")
     private var formatString = "#pingms"
 
-    @Switch(title = "Color By Value", description = "Colours the value green at 30ms or less, fading to red at 200ms and above.", subcategory = "Colors")
+    @Switch(title = "Color By Value", description = "Colors the value green at 30ms or less, fading to red at 200ms and above.", subcategory = "Colors")
     private var colorByValue = false
 
     private var sampleCount = 0L
@@ -112,6 +116,7 @@ class PingHud : CachedTextHud(
         *///?}
 
         if (isReal) {
+            linkFormatPresets("#pingms", "#pingms (#avgms avg)", "#pingms (#highms high)", "#pingms (#avgms avg, #highms high)")
             updateWhenChanged("formatString")
             updateWhenChanged("colorByValue")
         }

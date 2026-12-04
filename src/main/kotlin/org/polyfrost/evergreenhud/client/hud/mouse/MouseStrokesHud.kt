@@ -64,7 +64,7 @@ class MouseStrokesHud : Hud(
     title = "Mouse Strokes",
     category = Category.INFO,
 ) {
-    @Switch(title = "Draw Middle Dot", description = "Draws a dot in the center (duh).")
+    @Switch(title = "Draw Middle Dot", description = "Draws a dot in the center.")
     var drawMiddleDot = true
 
     @Dropdown(
@@ -131,7 +131,7 @@ class MouseStrokesHud : Hud(
     @Color(title = "Dot Color", description = "Center dot color.")
     var dotColor = PolyColor(0xFFFF5555.toInt())
 
-    @Color(title = "Snake Head Color", description = "Colour of the dot at the head of the snake.")
+    @Color(title = "Snake Head Color", description = "Color of the dot at the head of the snake.")
     var snakeHeadColor = PolyColor(0xFF55FFFF.toInt())
 
     @Transient

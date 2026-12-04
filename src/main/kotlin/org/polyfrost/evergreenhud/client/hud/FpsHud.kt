@@ -7,6 +7,7 @@ import org.polyfrost.evergreenhud.client.utils.GenericNumberHud
 import org.polyfrost.evergreenhud.client.utils.quality
 import org.polyfrost.evergreenhud.client.utils.qualityColor
 import org.polyfrost.evergreenhud.client.utils.replace
+import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown
 import org.polyfrost.oneconfig.api.config.v1.annotations.Number
 import org.polyfrost.oneconfig.api.config.v1.annotations.RangeSlider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
@@ -22,16 +23,22 @@ class FpsHud : GenericNumberHud(
     title = "FPS",
     category = Category.INFO,
 ) {
-    @Text(title = "Format String", description = "Use #avg for average, #med or #p50 for median, #fps for fps, #p95 for 95th percentile, #p99 for 99th percentile, #low1 for 1% low, #low01 for 0.1% low, #cst for consistency")
+    @Dropdown(
+        title = "What To Show",
+        options = ["FPS", "FPS + average", "FPS + worst moments (1% low)", "FPS + average + 1% low", "Average only", "Custom…"],
+    )
+    private var formatPreset = 0
+
+    @Text(title = "Custom Format", description = "#fps = FPS, #avg = average, #low1 = worst moments. Also #med, #p95, #p99, #low01, #cst.")
     private var formatString = "#fps"
 
     @Slider(title = "Update Rate", description = "Seconds between display updates. 0 updates as fast as possible.", min = 0F, max = 5F, step = 0.5F)
     private var updateRate = 1F
 
-    @Switch(title = "Color By Value", description = "Colours the value green when FPS is near your usual, fading to red at half of it.", subcategory = "Colors")
+    @Switch(title = "Color By Value", description = "Colors the value green when FPS is near your usual, fading to red at half of it.", subcategory = "Colors")
     private var colorByValue = false
 
-    @RangeSlider(title = "Show HUD Within Quality Range", description = "Show the FPS HUD only in a specific quality range, in %. 0-100% always shows.", min = 0F, max = 100F, step = 1F, subcategory = "Visibility")
+    @RangeSlider(title = "Show Within FPS Quality (%)", description = "Shows the HUD only when your FPS quality is in this range. 100% is your usual FPS, 0% is half of it or lower. 0-100% always shows.", min = 0F, max = 100F, step = 1F, subcategory = "Visibility")
     private var showRange = floatArrayOf(0f, 100f)
 
     @Number(title = "Hide Above FPS Number", description = "Hide the FPS HUD when above a specific number. 0 will always show.", min = 0F, max = 100000F, subcategory = "Visibility")
@@ -47,6 +54,7 @@ class FpsHud : GenericNumberHud(
         super.setup()
 
         if (isReal) {
+            linkFormatPresets("#fps", "#fps (#avg avg)", "#fps (#low1 low)", "#fps (#avg avg, #low1 low)", "#avg")
             updateWhenChanged("formatString")
             updateWhenChanged("colorByValue")
             updateWhenChanged("updateRate")

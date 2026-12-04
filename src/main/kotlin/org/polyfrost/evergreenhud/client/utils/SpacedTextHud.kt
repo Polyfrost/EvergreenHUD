@@ -58,4 +58,21 @@ abstract class SpacedTextHud(
         save()
         if (changed) updateAndRecalculate()
     }
+
+    /**
+     * Links the `formatPreset` dropdown to the `formatString` text field, which stays the saved source of truth.
+     * [formats] lines up with the dropdown options, whose extra last option is Custom and shows the text field.
+     * A saved string that matches no preset lands on Custom.
+     */
+    protected fun linkFormatPresets(vararg formats: String) {
+        val preset = getProperty("formatPreset")
+        val format = getProperty("formatString")
+        val custom = formats.size
+        preset.setAsSilently(formats.indexOf(format.getAs<String>()).takeIf { it >= 0 } ?: custom)
+        addCallback("formatPreset") { i: Int ->
+            if (i < custom) format.setAs(formats[i])
+            false
+        }
+        hideIf("formatString") { preset.getAs<Int>() != custom }
+    }
 }

@@ -40,7 +40,7 @@ class PlayerPreviewHud : Hud(
     private var _staticH = mutableStateOf(HEIGHT)
     override var staticH: Float get() = _staticH.value; set(v) { _staticH.value = v }
 
-    @Switch(title = "Paper Doll", description = "Mirror the player's own head rotation.")
+    @Switch(title = "Follow My Head", description = "The model turns its head the same way you do.")
     var paperDoll = false
 
     @Switch(title = "Nametag", description = "Show the player's name above the model.")
@@ -55,7 +55,7 @@ class PlayerPreviewHud : Hud(
     @Slider(title = "Model Scale", description = "Size of the player inside the HUD.", min = 10F, max = 80F, step = 1F)
     var modelScale = DEFAULT_ENTITY_SCALE
 
-    @Slider(title = "Vertical Anchor", description = "Where the player sits inside the HUD, top to bottom.", min = 0F, max = 1F, step = 0.05F)
+    @Slider(title = "Vertical Position", description = "Where the player sits inside the HUD. 0 = top, 1 = bottom.", min = 0F, max = 1F, step = 0.05F)
     var verticalAnchor = 0.5f
 
     @Transient

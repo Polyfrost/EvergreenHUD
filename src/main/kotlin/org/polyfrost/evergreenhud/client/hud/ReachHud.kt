@@ -16,7 +16,7 @@ class ReachHud : GenericNumberHud(
     category = Category.COMBAT,
     suffix = " blocks"
 ) {
-    @Slider(title = "Discard Time", min = 1000F, max = 10000F)
+    @Slider(title = "Reset After (ms)", description = "Resets the reach when you go this long without a hit. 1000 ms = 1 second.", min = 1000F, max = 10000F)
     var discardTime = 3000
 
     @Slider(

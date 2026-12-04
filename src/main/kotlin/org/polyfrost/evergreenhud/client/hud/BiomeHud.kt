@@ -127,7 +127,7 @@ class BiomeHud : CachedTextHud(
     defaultText = "Unknown"
 ) {
 
-    @Switch(title = "Color By Biome", description = "Colours the biome name to match the biome.", subcategory = "Colors")
+    @Switch(title = "Color By Biome", description = "Colors the biome name to match the biome.", subcategory = "Colors")
     private var colorByBiome = false
 
     private var biomeColor = BIOME_COLORS.getValue("plains")

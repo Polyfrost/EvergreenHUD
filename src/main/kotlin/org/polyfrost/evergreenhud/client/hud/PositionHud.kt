@@ -77,7 +77,7 @@ class PositionHud : GenericNumberHud(
     @Checkbox(title = "Show Pitch")
     var showPitch = false
 
-    @Switch(title = "Per-Axis Label Colors", description = "Colours the X/Y/Z labels; values keep the HUD text colour.", subcategory = "Colors")
+    @Switch(title = "Per-Axis Label Colors", description = "Colors the X/Y/Z labels. Values keep the HUD text color.", subcategory = "Colors")
     var perAxisColors = false
 
     @Color(title = "X Color", subcategory = "Colors")

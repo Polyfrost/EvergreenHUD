@@ -12,6 +12,7 @@ import org.polyfrost.evergreenhud.client.utils.GenericNumberHud
 import org.polyfrost.evergreenhud.client.utils.quality
 import org.polyfrost.evergreenhud.client.utils.qualityColor
 import org.polyfrost.evergreenhud.client.utils.replace
+import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.config.v1.annotations.Text
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
@@ -22,10 +23,17 @@ class TpsHud : GenericNumberHud(
     title = "TPS",
     category = Category.INFO,
 ) {
-    @Text(title = "Format String", description = "Use #tps for the current tps, #avg for the average, #low for the lowest. Average and lowest reset when you change server.")
+    @Dropdown(
+        title = "What To Show",
+        description = "TPS is the server's speed. 20 is full speed. Average and lowest reset when you change server.",
+        options = ["TPS", "TPS + average", "TPS + lowest", "TPS + average + lowest", "Custom…"],
+    )
+    private var formatPreset = 0
+
+    @Text(title = "Custom Format", description = "#tps = TPS, #avg = average, #low = lowest.")
     private var formatString = "#tps"
 
-    @Switch(title = "Color By Value", description = "Colours the value green at 20 TPS, fading to red at 15 and below.", subcategory = "Colors")
+    @Switch(title = "Color By Value", description = "Colors the value green at 20 TPS, fading to red at 15 and below.", subcategory = "Colors")
     private var colorByValue = false
 
     private var lastUpdated = 0L
@@ -65,6 +73,7 @@ class TpsHud : GenericNumberHud(
         )
 
         if (isReal) {
+            linkFormatPresets("#tps", "#tps (#avg avg)", "#tps (#low low)", "#tps (#avg avg, #low low)")
             updateWhenChanged("formatString")
             updateWhenChanged("colorByValue")
         }
