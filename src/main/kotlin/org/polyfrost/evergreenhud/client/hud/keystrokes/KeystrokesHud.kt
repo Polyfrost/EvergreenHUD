@@ -291,7 +291,7 @@ class KeystrokesHud : Hud(
     }
 
     private inline fun onClick(matches: (KeyMapping) -> Boolean) {
-        if (!showClicks || cpsMode == CPS_NONE) return
+        if (!showClicks || cpsMode == CPS_NONE || screenOpen()) return
         val o = mc.options ?: return
         val now = System.nanoTime()
         if (matches(o.keyAttack)) keys.attackClicks.add(now)
