@@ -17,6 +17,7 @@ import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import org.polyfrost.compose.composables.NodeBox
+import org.polyfrost.compose.composables.NodeCanvas
 import org.polyfrost.compose.composables.NodeMcText
 import org.polyfrost.compose.composables.NodeRow
 import org.polyfrost.compose.composables.NodeText
@@ -24,7 +25,10 @@ import org.polyfrost.compose.composables.PolyModifier
 import org.polyfrost.compose.composables.align
 import org.polyfrost.compose.composables.margin
 import org.polyfrost.compose.composables.padding
+import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.layout.PolyAlign
+import org.polyfrost.compose.render.FilterQuality
+import org.polyfrost.compose.render.ImageLoader
 import org.polyfrost.compose.render.PolyFont
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.evergreenhud.client.hooks.EnderChestTracker
@@ -35,6 +39,7 @@ import org.polyfrost.evergreenhud.client.hud.item.ANY_POTION
 import org.polyfrost.evergreenhud.client.hud.item.ANY_POTION_LABEL
 import org.polyfrost.evergreenhud.client.hud.item.ITEM_SIZE
 import org.polyfrost.evergreenhud.client.hud.item.ItemIcon
+import org.polyfrost.evergreenhud.client.hud.item.VanillaTextures
 import org.polyfrost.evergreenhud.client.hud.item.hasPotionContents
 import org.polyfrost.evergreenhud.client.hud.item.potionIdOf
 import org.polyfrost.evergreenhud.client.hud.item.potionStack
@@ -62,6 +67,14 @@ private const val FONT_SIZE = 8f
 private const val MC_INK_HEIGHT = 7f
 
 private const val BASE_PADDING = 1f
+private const val ICON_SIDE_PADDING = 3f
+
+private const val EMPTY_HAND_ICON = "assets/evergreenhud/textures/empty_hand.png"
+private val EMPTY_HAND_TINT = PolyColor.WHITE.withAlpha(176)
+//? if > 1.8.9 {
+private val VANILLA_EMPTY_HAND_TINT = PolyColor.WHITE.withAlpha(176)
+//?} else
+//private val VANILLA_EMPTY_HAND_TINT = PolyColor(0x55000000)
 
 class ItemCounterHud : Hud(
     id = "item_counter.json",
@@ -70,6 +83,11 @@ class ItemCounterHud : Hud(
 ) {
     private companion object {
         private const val TOTAL = 0
+
+        private const val DURABILITY_OFF = 0
+        private const val DURABILITY_PERCENT = 2
+
+        private const val EMPTY_HAND_VANILLA = 1
 
         private const val EXAMPLE_COUNT = 137
     }
@@ -83,6 +101,12 @@ class ItemCounterHud : Hud(
     )
     var item = arrayOf("minecraft:diamond")
 
+    @Switch(
+        title = "Count Held Item",
+        description = "Count whatever item is in your main hand, following it as you switch items.",
+    )
+    var countHeld = false
+
     @Dropdown(title = "Potion", description = "Which potion variant to count.", options = [ANY_POTION_LABEL])
     var potion = ANY_POTION
 
@@ -94,6 +118,13 @@ class ItemCounterHud : Hud(
 
     @Dropdown(title = "Count Format", options = ["Total", "Stacks + Remainder"])
     var format = TOTAL
+
+    @Dropdown(
+        title = "Durability Display",
+        description = "For items that take damage, show the remaining durability instead of the count.",
+        options = ["Off", "Number", "Percent"],
+    )
+    var durabilityDisplay = DURABILITY_OFF
 
     @Switch(title = "Count Shulker Contents", description = "Also count matching items inside shulker boxes.")
     var countShulkers = false
@@ -107,14 +138,26 @@ class ItemCounterHud : Hud(
     @Switch(title = "Hide When Empty", description = "Hide the HUD while you carry none of the item.")
     var hideWhenEmpty = false
 
+    @Dropdown(
+        title = "Empty Hand Icon",
+        description = "Icon shown while Count Held Item is on and your hand is empty.",
+        options = ["Smooth", "Vanilla"],
+    )
+    var emptyHandIcon = 0
+
     private var resolvedQuery: String? = null
     private var resolved: Item? = null
+    private var heldPotion: String? = null
+    //? if = 1.8.9
+    //private var heldMeta: Int? = null
 
-    private class Display(val stack: ItemStack, val text: String, val showIcon: Boolean)
+    private class Display(val stack: ItemStack?, val text: String, val showIcon: Boolean, val emptyHandIcon: Int = 0)
 
     private var cachedItem: Item? = null
     private var cachedPotion: String? = null
     private var cachedStack: ItemStack? = null
+    //? if = 1.8.9
+    //private var cachedMeta: Int? = null
 
     private var display = mutableStateOf<Display?>(null)
 
@@ -140,7 +183,14 @@ class ItemCounterHud : Hud(
         updateWhenChanged("item")
         updateWhenChanged("potion")
         updateWhenChanged("showIcon")
-        hideIf("potion") { currentItem()?.hasPotionContents != true }
+        updateWhenChanged("emptyHandIcon")
+        hideIf("emptyHandIcon") { !countHeld }
+        hideIf("durabilityDisplay") { !countHeld }
+        updateWhenChanged("countHeld")
+        updateWhenChanged("durabilityDisplay")
+        hideIf("item") { countHeld }
+        hideIf("useHeldItem") { countHeld }
+        hideIf("potion") { countHeld || currentItem()?.hasPotionContents != true }
         tickHandler = eventHandler { _: TickEvent.End -> if (!hidden || HudManager.isEditing) updateAndRecalculate() }
     }
 
@@ -165,12 +215,15 @@ class ItemCounterHud : Hud(
         val current = display.value
         if (next == null && current == null) return false
         if (next != null && current != null &&
-            next.text == current.text && next.showIcon == current.showIcon &&
-            ItemStack.matches(next.stack, current.stack)
+            next.text == current.text && next.showIcon == current.showIcon && next.emptyHandIcon == current.emptyHandIcon &&
+            sameStack(next.stack, current.stack)
         ) return false
         display.value = next
         return true
     }
+
+    private fun sameStack(a: ItemStack?, b: ItemStack?): Boolean =
+        if (a == null || b == null) a === b else ItemStack.matches(a, b)
 
     private fun currentItem(): Item? {
         val query = item.firstOrNull()
@@ -179,6 +232,14 @@ class ItemCounterHud : Hud(
             resolved = query?.let(::resolve)
         }
         return resolved
+    }
+
+    private fun heldItem(): Item? {
+        val held = mc.player?.mainHandItem?.takeIf { !it.isEmpty }
+        heldPotion = held?.let(::potionIdOf)?.takeIf { potionVariant(it) != null }
+        //? if = 1.8.9
+        //heldMeta = held?.takeIf { it.item.hasCustomData() && !it.item.hasPotionContents }?.metadata
+        return held?.item
     }
 
     private fun resolve(query: String): Item? {
@@ -232,12 +293,14 @@ class ItemCounterHud : Hud(
 
     private fun matches(stack: ItemStack, target: Item): Boolean {
         if (stack.item != target) return false
+        //? if = 1.8.9
+        //heldMetaFilter()?.let { if (stack.metadata != it) return false }
         val wanted = potionFilter(target) ?: return true
         return potionIdOf(stack) == wanted
     }
 
     private fun potionFilter(target: Item): String? =
-        potion.takeIf { target.hasPotionContents && potionVariant(it) != null }
+        (if (countHeld) heldPotion else potion).takeIf { it != null && target.hasPotionContents && potionVariant(it) != null }
 
     private fun countText(count: Int, stack: ItemStack): String {
         if (format == TOTAL) return count.toString()
@@ -248,9 +311,29 @@ class ItemCounterHud : Hud(
         return if (remainder == 0) "${stacks}x$stackSize" else "${stacks}x$stackSize + $remainder"
     }
 
+    private fun durabilityText(target: Item): String? {
+        if (durabilityDisplay == DURABILITY_OFF || !countHeld || !isReal) return null
+        val player = mc.player ?: return null
+        val inventory = player.inventory
+        val held: ItemStack? = player.mainHandItem
+        val stack = (sequenceOf(held) + (0 until inventory.containerSize).asSequence().map { inventory.getItem(it) })
+            .firstOrNull { it != null && !it.isEmpty && matches(it, target) } ?: return null
+        if (!stack.isDamageableItem) return null
+        val remaining = stack.maxDamage - stack.damageValue
+        return if (durabilityDisplay == DURABILITY_PERCENT) {
+            "${(remaining * 100 + stack.maxDamage - 1) / stack.maxDamage}%"
+        } else {
+            remaining.toString()
+        }
+    }
+
     private fun recompute(): Display? {
         val editing = !isReal || HudManager.isEditing
-        val target = currentItem() ?: Items.DIAMOND.takeIf { editing } ?: return null
+        val target = if (countHeld && isReal) {
+            heldItem() ?: return if (hideWhenEmpty && !editing) null else Display(null, if (showIcon) "" else "0", showIcon, emptyHandIcon)
+        } else {
+            currentItem() ?: Items.DIAMOND.takeIf { editing } ?: return null
+        }
 
         val count = count(target)
         if (!editing && hideWhenEmpty && count <= 0) return null
@@ -259,14 +342,24 @@ class ItemCounterHud : Hud(
         val stack = displayStack(target, variant?.id)
         val text = buildString {
             if (showName) append(stack.hoverName.string).append(variant?.suffix.orEmpty()).append(": ")
-            append(countText(count, stack))
+            append(durabilityText(target) ?: countText(count, stack))
         }
         return Display(stack, text, showIcon)
     }
 
+    //? if = 1.8.9
+    //private fun heldMetaFilter(): Int? = heldMeta.takeIf { countHeld && isReal }
+
     private fun displayStack(target: Item, potionId: String?): ItemStack {
+        //? if > 1.8.9 {
         cachedStack?.let { if (target == cachedItem && potionId == cachedPotion) return it }
         val next = if (potionId == null) ItemStack(target) else potionStack(target, potionId)
+        //?} else {
+        /*val meta = heldMetaFilter()
+        cachedStack?.let { if (target == cachedItem && potionId == cachedPotion && meta == cachedMeta) return it }
+        val next = if (potionId != null) potionStack(target, potionId) else if (meta != null) ItemStack(target, 1, meta) else ItemStack(target)
+        cachedMeta = meta
+        *///?}
         cachedItem = target
         cachedPotion = potionId
         cachedStack = next
@@ -277,26 +370,51 @@ class ItemCounterHud : Hud(
     override fun Content() {
         val current = display.value ?: return
         val scale = textScale.coerceAtLeast(0.01f)
-        val basePaddingRight = if (current.showIcon) TEXT_GAP else BASE_PADDING
+        val hasText = current.text.isNotEmpty()
+        val basePaddingLeft = if (current.showIcon) ICON_SIDE_PADDING else BASE_PADDING
+        val basePaddingRight = when {
+            current.showIcon && hasText -> TEXT_GAP
+            current.showIcon -> ICON_SIDE_PADDING
+            else -> BASE_PADDING
+        }
+        val basePaddingY = if (current.showIcon) 0f else BASE_PADDING
         val modifier = hudBackground().padding(
-            padLeft + BASE_PADDING * scale,
-            padTop + BASE_PADDING * scale,
+            padLeft + basePaddingLeft * scale,
+            padTop + basePaddingY * scale,
             padRight + basePaddingRight * scale,
-            padBottom + BASE_PADDING * scale,
+            padBottom + basePaddingY * scale,
         )
 
         val iconSize = if (current.showIcon) ITEM_SIZE * scale else 0f
 
         NodeBox(modifier = modifier) {
-            NodeRow(gap = if (current.showIcon) TEXT_GAP * scale else 0f) {
+            NodeRow(gap = if (current.showIcon && hasText) TEXT_GAP * scale else 0f) {
                 if (current.showIcon) {
-                    ItemIcon(
-                        current.stack,
-                        size = iconSize,
-                        modifier = PolyModifier.align(PolyAlign.Center),
-                    )
+                    val stack = current.stack
+                    if (stack == null) {
+                        EmptyHandIcon(iconSize, current.emptyHandIcon == EMPTY_HAND_VANILLA)
+                    } else {
+                        ItemIcon(
+                            stack,
+                            size = iconSize,
+                            modifier = PolyModifier.align(PolyAlign.Center),
+                        )
+                    }
                 }
-                Label(current.text, scale, iconSize)
+                if (hasText) Label(current.text, scale, iconSize)
+            }
+        }
+    }
+
+    @Composable
+    private fun EmptyHandIcon(size: Float, vanilla: Boolean) {
+        NodeCanvas(PolyModifier.align(PolyAlign.Center).size(size, size)) { x, y, w, h ->
+            if (vanilla) {
+                val icon = VanillaTextures.emptyHand() ?: return@NodeCanvas
+                image(icon, x, y, w, h, 0f, 0f, 1f, 1f, VANILLA_EMPTY_HAND_TINT, FilterQuality.None)
+            } else {
+                val icon = ImageLoader.fromResource(EMPTY_HAND_ICON, ItemCounterHud::class.java.classLoader) ?: return@NodeCanvas
+                image(icon, x, y, w, h, 0f, 0f, 1f, 1f, EMPTY_HAND_TINT, FilterQuality.High)
             }
         }
     }
