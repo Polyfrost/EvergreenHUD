@@ -33,6 +33,7 @@ import org.polyfrost.evergreenhud.client.utils.matchesMouseButton
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color
 import org.polyfrost.oneconfig.api.config.v1.annotations.DraggableList
+import org.polyfrost.oneconfig.api.config.v1.annotations.Include
 import org.polyfrost.oneconfig.api.config.v1.annotations.Keybind
 import org.polyfrost.oneconfig.api.config.v1.annotations.RadioButton
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
@@ -103,7 +104,7 @@ private val BIND_OPTIONS = listOf(
     "forwardBind", "leftBind", "backBind", "rightBind", "jumpBind", "attackBind", "useBind", "sprintBind", "sneakBind",
 )
 
-private val SINGLE_KEY_OPTIONS = listOf("customBind", "customLabel", "customWidth", "customHeight")
+private val SINGLE_KEY_OPTIONS = listOf("customBind", "customLabel")
 
 private const val UP_SHORT = "Up"
 private const val DOWN_SHORT = "Down"
@@ -163,10 +164,13 @@ class KeystrokesHud : Hud(
     @Keybind(title = "Sneak Key", description = "Key shown in the sneak row. Unbound uses your sneak control.", subcategory = "Custom Keys")
     var sneakBind: OneConfigKeybind = KeybindHelper.builder().build()
 
-    @Slider(title = "Key Width", description = "Width of the key.", min = 8F, max = 96F, step = 1F)
+    @Include
+    var keystrokesVersion = 0
+
+    @Slider(title = "Key Width", description = "Width of each key.", min = 8F, max = 96F, step = 1F)
     var customWidth = KEY
 
-    @Slider(title = "Key Height", description = "Height of the key.", min = 8F, max = 96F, step = 1F)
+    @Slider(title = "Key Height", description = "Height of each key.", min = 8F, max = 96F, step = 1F)
     var customHeight = KEY
 
     @Switch(title = "Arrows", description = "Use arrows instead of key names.")
@@ -288,6 +292,14 @@ class KeystrokesHud : Hud(
     override fun setup() {
         super.setup()
         if (isReal) {
+            if (keystrokesVersion < 1) {
+                if (!isSingle) {
+                    customWidth = KEY
+                    customHeight = KEY
+                }
+                keystrokesVersion = 1
+                getProperty("keystrokesVersion").removeMetadata("default")
+            }
             tree?.getProp("customBind")?.addMetadata(KeybindMetadata.NO_MIRROR, true)
             KeybindManager.unregister(customBind)
             for (option in BIND_OPTIONS) tree?.getProp(option)?.addMetadata(KeybindMetadata.NO_MIRROR, true)
@@ -324,13 +336,9 @@ class KeystrokesHud : Hud(
                     if (isSingle || ROW_EXTRA in rows) Property.Display.SHOWN else Property.Display.DISABLED
                 }
             }
-            for (option in listOf("customWidth", "customHeight")) {
-                addDependency(option, null) {
-                    if (isSingle) Property.Display.SHOWN else Property.Display.DISABLED
-                }
-            }
             for (option in listOf(
                 "mode", "rows", "arrows", "cpsMode", "keyGap", "spaceH", "spaceLineW", "spaceLineH", "keyRadius",
+                "customWidth", "customHeight",
             ) + SINGLE_KEY_OPTIONS + LABEL_OPTIONS + BIND_OPTIONS) {
                 addCallback(option) {
                     keys.rev.value++
@@ -512,8 +520,8 @@ class KeystrokesHud : Hud(
         val s = textScale.coerceAtLeast(0.01f)
         val px = keys.px.value
         fun q(v: Float) = if (px > 0f) (v * px).roundToInt() / px else v
-        val keyW = q(KEY * s + padLeft + padRight)
-        val keyH = q(KEY * s + padTop + padBottom)
+        val keyW = q(customWidth * s + padLeft + padRight)
+        val keyH = q(customHeight * s + padTop + padBottom)
         val gap = q(keyGap * s)
         val rowW = keyW * 3 + gap * 2
         val clickW = q((rowW - gap) / 2f)
@@ -525,8 +533,8 @@ class KeystrokesHud : Hud(
             Key(
                 customLabel.ifBlank { bindLabel(customBind) },
                 keys.custom,
-                q(customWidth * s + padLeft + padRight),
-                q(customHeight * s + padTop + padBottom),
+                keyW,
+                keyH,
             )
             return
         }
