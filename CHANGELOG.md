@@ -1,3 +1,6 @@
+## Unreleased
+- Key Width and Key Height now apply to every keystrokes layout
+
 ## 3.10.2
 - Fixed the player preview jittering on 1.8.9
 - Fixed the player preview nametag setting being overridden by other mods
