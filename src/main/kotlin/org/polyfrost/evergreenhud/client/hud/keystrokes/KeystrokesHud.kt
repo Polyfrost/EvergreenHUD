@@ -75,9 +75,11 @@ private const val ROW_SPACEBAR = "Spacebar"
 private const val ROW_MOUSE = "Mouse"
 private const val ROW_SPRINT = "Sprint"
 private const val ROW_SNEAK = "Sneak"
+private const val ROW_EXTRA = "Extra Key"
 
 private const val MODE_NORMAL = 0
-private const val MODE_CUSTOM = 1
+private const val MODE_SINGLE = 1
+private const val MODE_CUSTOM = 2
 
 private const val UNKNOWN_KEY = "?"
 
@@ -97,6 +99,12 @@ private val LABEL_OPTIONS = listOf(
     "forwardLabel", "leftLabel", "backLabel", "rightLabel", "attackLabel", "useLabel", "sprintLabel", "sneakLabel",
 )
 
+private val BIND_OPTIONS = listOf(
+    "forwardBind", "leftBind", "backBind", "rightBind", "jumpBind", "attackBind", "useBind", "sprintBind", "sneakBind",
+)
+
+private val SINGLE_KEY_OPTIONS = listOf("customBind", "customLabel", "customWidth", "customHeight")
+
 private const val UP_SHORT = "Up"
 private const val DOWN_SHORT = "Down"
 private const val LEFT_SHORT = "Left"
@@ -109,8 +117,8 @@ class KeystrokesHud : Hud(
 ) {
     @RadioButton(
         title = "Mode",
-        description = "Normal draws the movement layout. Custom draws one key of your choice.",
-        options = ["Normal", "Custom"],
+        description = "Normal draws the movement layout. Single Key draws one key of your choice. Custom draws the movement layout with keys you pick.",
+        options = ["Normal", "Single Key", "Custom"],
     )
     var mode = MODE_NORMAL
 
@@ -118,15 +126,42 @@ class KeystrokesHud : Hud(
         title = "Rows",
         description = "Rows to show, and their order.",
         checkable = true,
-        options = [ROW_MOVEMENT, ROW_SPACEBAR, ROW_MOUSE, ROW_SPRINT, ROW_SNEAK],
+        options = [ROW_MOVEMENT, ROW_SPACEBAR, ROW_MOUSE, ROW_SPRINT, ROW_SNEAK, ROW_EXTRA],
     )
     var rows = arrayOf(ROW_MOVEMENT, ROW_SPACEBAR, ROW_MOUSE)
 
-    @Keybind(title = "Key", description = "Key this HUD watches.")
+    @Keybind(title = "Key", description = "Key shown in Single Key mode and in the Extra Key row.")
     var customBind: OneConfigKeybind = KeybindHelper.builder().key(InputConstants.KEY_G).build()
 
     @Text(title = "Key Label", description = "Text on the key. Empty uses the key's name.")
     var customLabel = ""
+
+    @Keybind(title = "Forward Key", description = "Key shown in the forward slot. Unbound uses your forward control.", subcategory = "Custom Keys")
+    var forwardBind: OneConfigKeybind = KeybindHelper.builder().build()
+
+    @Keybind(title = "Left Key", description = "Key shown in the left slot. Unbound uses your left control.", subcategory = "Custom Keys")
+    var leftBind: OneConfigKeybind = KeybindHelper.builder().build()
+
+    @Keybind(title = "Back Key", description = "Key shown in the back slot. Unbound uses your back control.", subcategory = "Custom Keys")
+    var backBind: OneConfigKeybind = KeybindHelper.builder().build()
+
+    @Keybind(title = "Right Key", description = "Key shown in the right slot. Unbound uses your right control.", subcategory = "Custom Keys")
+    var rightBind: OneConfigKeybind = KeybindHelper.builder().build()
+
+    @Keybind(title = "Spacebar Key", description = "Key shown on the spacebar. Unbound uses your jump control.", subcategory = "Custom Keys")
+    var jumpBind: OneConfigKeybind = KeybindHelper.builder().build()
+
+    @Keybind(title = "Attack Key", description = "Key shown in the attack slot. Unbound uses your attack control.", subcategory = "Custom Keys")
+    var attackBind: OneConfigKeybind = KeybindHelper.builder().build()
+
+    @Keybind(title = "Use Key", description = "Key shown in the use slot. Unbound uses your use control.", subcategory = "Custom Keys")
+    var useBind: OneConfigKeybind = KeybindHelper.builder().build()
+
+    @Keybind(title = "Sprint Key", description = "Key shown in the sprint row. Unbound uses your sprint control.", subcategory = "Custom Keys")
+    var sprintBind: OneConfigKeybind = KeybindHelper.builder().build()
+
+    @Keybind(title = "Sneak Key", description = "Key shown in the sneak row. Unbound uses your sneak control.", subcategory = "Custom Keys")
+    var sneakBind: OneConfigKeybind = KeybindHelper.builder().build()
 
     @Slider(title = "Key Width", description = "Width of the key.", min = 8F, max = 96F, step = 1F)
     var customWidth = KEY
@@ -213,11 +248,13 @@ class KeystrokesHud : Hud(
     @Color(title = "Pressed Text Color", subcategory = "Colors")
     var pressedText = PolyColor(0xFF000000.toInt())
 
+    private val isSingle: Boolean get() = mode == MODE_SINGLE
+
     private val isCustom: Boolean get() = mode == MODE_CUSTOM
 
-    private val showJump: Boolean get() = !isCustom && ROW_SPACEBAR in rows
+    private val showJump: Boolean get() = !isSingle && ROW_SPACEBAR in rows
 
-    private val showClicks: Boolean get() = !isCustom && ROW_MOUSE in rows
+    private val showClicks: Boolean get() = !isSingle && ROW_MOUSE in rows
 
     @Transient
     private var keys = KeyState()
@@ -234,7 +271,16 @@ class KeystrokesHud : Hud(
     override fun defaultPosition(): Pair<Float, Float> = 0f to 0f
 
     override fun onCloned() {
-        customBind = customBind.copyWith(customBind.keyCodes?.copyOf(), customBind.mouseBtns?.copyOf(), customBind.mods)
+        customBind = customBind.copied()
+        forwardBind = forwardBind.copied()
+        leftBind = leftBind.copied()
+        backBind = backBind.copied()
+        rightBind = rightBind.copied()
+        jumpBind = jumpBind.copied()
+        attackBind = attackBind.copied()
+        useBind = useBind.copied()
+        sprintBind = sprintBind.copied()
+        sneakBind = sneakBind.copied()
         keys = KeyState()
         handlers = ArrayList(2)
     }
@@ -244,8 +290,10 @@ class KeystrokesHud : Hud(
         if (isReal) {
             tree?.getProp("customBind")?.addMetadata(KeybindMetadata.NO_MIRROR, true)
             KeybindManager.unregister(customBind)
+            for (option in BIND_OPTIONS) tree?.getProp(option)?.addMetadata(KeybindMetadata.NO_MIRROR, true)
+            for (bind in slotBinds()) KeybindManager.unregister(bind)
             addDependency("arrows", null) {
-                if (isCustom || font != Font.Minecraft) Property.Display.DISABLED else Property.Display.SHOWN
+                if (isSingle || font != Font.Minecraft) Property.Display.DISABLED else Property.Display.SHOWN
             }
             addDependency("cpsMode", null) {
                 if (showClicks) Property.Display.SHOWN else Property.Display.DISABLED
@@ -256,25 +304,34 @@ class KeystrokesHud : Hud(
                 }
             }
             addDependency("rows", null) {
-                if (isCustom) Property.Display.HIDDEN else Property.Display.SHOWN
+                if (isSingle) Property.Display.HIDDEN else Property.Display.SHOWN
             }
             addDependency("keyGap", null) {
-                if (isCustom) Property.Display.DISABLED else Property.Display.SHOWN
+                if (isSingle) Property.Display.DISABLED else Property.Display.SHOWN
             }
             for (option in LABEL_OPTIONS) {
                 addDependency(option, null) {
-                    if (isCustom) Property.Display.HIDDEN else Property.Display.SHOWN
+                    if (isSingle) Property.Display.HIDDEN else Property.Display.SHOWN
                 }
             }
-            for (option in listOf("customBind", "customLabel", "customWidth", "customHeight")) {
+            for (option in BIND_OPTIONS) {
                 addDependency(option, null) {
-                    if (isCustom) Property.Display.SHOWN else Property.Display.DISABLED
+                    if (isCustom) Property.Display.SHOWN else Property.Display.HIDDEN
+                }
+            }
+            for (option in listOf("customBind", "customLabel")) {
+                addDependency(option, null) {
+                    if (isSingle || ROW_EXTRA in rows) Property.Display.SHOWN else Property.Display.DISABLED
+                }
+            }
+            for (option in listOf("customWidth", "customHeight")) {
+                addDependency(option, null) {
+                    if (isSingle) Property.Display.SHOWN else Property.Display.DISABLED
                 }
             }
             for (option in listOf(
                 "mode", "rows", "arrows", "cpsMode", "keyGap", "spaceH", "spaceLineW", "spaceLineH", "keyRadius",
-                "customBind", "customLabel", "customWidth", "customHeight",
-            ) + LABEL_OPTIONS) {
+            ) + SINGLE_KEY_OPTIONS + LABEL_OPTIONS + BIND_OPTIONS) {
                 addCallback(option) {
                     keys.rev.value++
                     keys.dirty = true
@@ -286,7 +343,7 @@ class KeystrokesHud : Hud(
                 when (state) {
                     1 -> {
                         keys.downMouse.add(btn)
-                        onClick { it.matchesMouseButton(btn) }
+                        onClick({ it.matchesMouseButton(btn) }) { it.mouseBtns?.contains(btn) == true }
                     }
 
                     0 -> keys.downMouse.remove(btn)
@@ -296,7 +353,7 @@ class KeystrokesHud : Hud(
                 when (state) {
                     1 -> {
                         keys.downKeys.add(key)
-                        if (key != 0) onClick { it.matchesKeyCode(key) }
+                        if (key != 0) onClick({ it.matchesKeyCode(key) }) { it.keyCodes?.contains(key) == true }
                     }
 
                     0 -> keys.downKeys.remove(key)
@@ -323,13 +380,16 @@ class KeystrokesHud : Hud(
         return true
     }
 
-    private inline fun onClick(matches: (KeyMapping) -> Boolean) {
+    private inline fun onClick(matchesKey: (KeyMapping) -> Boolean, matchesBind: (OneConfigKeybind) -> Boolean) {
         if (!showClicks || cpsMode == CPS_NONE) return
         val o = mc.options ?: return
         val now = System.nanoTime()
-        if (matches(o.keyAttack)) keys.attackClicks.add(now)
-        if (matches(o.keyUse)) keys.useClicks.add(now)
+        if (if (isCustom && attackBind.isBound) matchesBind(attackBind) else matchesKey(o.keyAttack)) keys.attackClicks.add(now)
+        if (if (isCustom && useBind.isBound) matchesBind(useBind) else matchesKey(o.keyUse)) keys.useClicks.add(now)
     }
+
+    private fun slotBinds(): List<OneConfigKeybind> =
+        listOf(forwardBind, leftBind, backBind, rightBind, jumpBind, attackBind, useBind, sprintBind, sneakBind)
 
     override fun update(): Boolean {
         val o = mc.options ?: return false
@@ -358,25 +418,30 @@ class KeystrokesHud : Hud(
             }
         }
 
-        if (isCustom) {
-            if (screenOpen()) {
-                keys.downKeys.clear()
-                keys.downMouse.clear()
-            }
-            pollTo(keys.custom, if (customBind.test(keys.downKeys, keys.downMouse, heldMods())) 1f else 0f)
+        if (screenOpen()) {
+            keys.downKeys.clear()
+            keys.downMouse.clear()
+        }
+        val mods = heldMods()
+        fun bindHeld(bind: OneConfigKeybind) = bind.test(keys.downKeys, keys.downMouse, mods)
+        if (isSingle) {
+            pollTo(keys.custom, if (bindHeld(customBind)) 1f else 0f)
             return changed
         }
 
-        fun poll(state: KeyFade, key: KeyMapping) = pollTo(state, if (isReal && if (perTick) key.isDown else key.isHeld()) 1f else 0f)
-        poll(keys.forward, o.keyUp)
-        poll(keys.left, o.keyLeft)
-        poll(keys.back, o.keyDown)
-        poll(keys.right, o.keyRight)
-        if (jumpPulse) pollTo(keys.jump, if (isReal && jumpShown(o.keyJump, now)) 1f else 0f) else poll(keys.jump, o.keyJump)
-        poll(keys.attack, o.keyAttack)
-        poll(keys.use, o.keyUse)
-        poll(keys.sprint, o.keySprint)
-        poll(keys.sneak, o.keyShift)
+        fun held(bind: OneConfigKeybind, key: KeyMapping) =
+            isReal && if (isCustom && bind.isBound) bindHeld(bind) else if (perTick) key.isDown else key.isHeld()
+        fun poll(state: KeyFade, bind: OneConfigKeybind, key: KeyMapping) = pollTo(state, if (held(bind, key)) 1f else 0f)
+        poll(keys.forward, forwardBind, o.keyUp)
+        poll(keys.left, leftBind, o.keyLeft)
+        poll(keys.back, backBind, o.keyDown)
+        poll(keys.right, rightBind, o.keyRight)
+        if (jumpPulse) pollTo(keys.jump, if (jumpShown(held(jumpBind, o.keyJump), now)) 1f else 0f) else poll(keys.jump, jumpBind, o.keyJump)
+        poll(keys.attack, attackBind, o.keyAttack)
+        poll(keys.use, useBind, o.keyUse)
+        poll(keys.sprint, sprintBind, o.keySprint)
+        poll(keys.sneak, sneakBind, o.keyShift)
+        if (ROW_EXTRA in rows) pollTo(keys.custom, if (isReal && bindHeld(customBind)) 1f else 0f)
         if (showClicks && cpsMode != CPS_NONE) {
             fun pollCps(clicks: ArrayList<Long>, cps: MutableState<Int>) {
                 clicks.fastRemoveIfReversed { now - it > 1_000_000_000 }
@@ -391,8 +456,7 @@ class KeystrokesHud : Hud(
         return changed
     }
 
-    private fun jumpShown(key: KeyMapping, now: Long): Boolean {
-        val held = if (perTick) key.isDown else key.isHeld()
+    private fun jumpShown(held: Boolean, now: Long): Boolean {
         if (!held) {
             keys.jumpWasHeld = false
             return false
@@ -421,14 +485,24 @@ class KeystrokesHud : Hud(
         return mods
     }
 
-    private fun customBindLabel(): String {
-        if (!customBind.isBound) return UNKNOWN_KEY
-        val single = customBind.mods == KeyModifiers.NONE &&
-            customBind.mouseBtns?.isNotEmpty() != true &&
-            customBind.keyCodes?.size == 1
-        if (single) arrowLabel(customBind.keyCodes!![0])?.let { return it }
-        return customBind.displayName()
+    private fun bindLabel(bind: OneConfigKeybind): String {
+        if (!bind.isBound) return UNKNOWN_KEY
+        if (bind.mods == KeyModifiers.NONE && bind.keyCodes?.isNotEmpty() != true && bind.mouseBtns?.size == 1) {
+            when (bind.mouseBtns!![0]) {
+                InputConstants.MOUSE_BUTTON_LEFT -> return "LMB"
+                InputConstants.MOUSE_BUTTON_RIGHT -> return "RMB"
+                InputConstants.MOUSE_BUTTON_MIDDLE -> return "MMB"
+            }
+        }
+        val single = bind.mods == KeyModifiers.NONE &&
+            bind.mouseBtns?.isNotEmpty() != true &&
+            bind.keyCodes?.size == 1
+        if (single) arrowLabel(bind.keyCodes!![0])?.let { return it }
+        return bind.displayName()
     }
+
+    private inline fun slotLabel(label: String, bind: OneConfigKeybind, fallback: () -> String): String =
+        label.ifBlank { if (isCustom && bind.isBound) bindLabel(bind) else fallback() }
 
     @Composable
     override fun Content() {
@@ -446,9 +520,9 @@ class KeystrokesHud : Hud(
         val spaceKeyH = q(spaceH * s + padTop + padBottom)
         val useArrows = arrows && font == Font.Minecraft
 
-        if (isCustom) {
+        if (isSingle) {
             Key(
-                customLabel.ifBlank { customBindLabel() },
+                customLabel.ifBlank { bindLabel(customBind) },
                 keys.custom,
                 q(customWidth * s + padLeft + padRight),
                 q(customHeight * s + padTop + padBottom),
@@ -460,25 +534,27 @@ class KeystrokesHud : Hud(
             for (row in rows) when (row) {
                 ROW_MOVEMENT -> {
                     NodeBox(modifier = PolyModifier.size(rowW, keyH)) {
-                        Key(forwardLabel.ifBlank { if (useArrows) UP else o.keyUp.label() }, keys.forward, keyW, keyH, PolyAlign.Center)
+                        Key(slotLabel(forwardLabel, forwardBind) { if (useArrows) UP else o.keyUp.label() }, keys.forward, keyW, keyH, PolyAlign.Center)
                     }
                     NodeRow(gap = gap) {
-                        Key(leftLabel.ifBlank { if (useArrows) LEFT else o.keyLeft.label() }, keys.left, keyW, keyH)
-                        Key(backLabel.ifBlank { if (useArrows) DOWN else o.keyDown.label() }, keys.back, keyW, keyH)
-                        Key(rightLabel.ifBlank { if (useArrows) RIGHT else o.keyRight.label() }, keys.right, keyW, keyH)
+                        Key(slotLabel(leftLabel, leftBind) { if (useArrows) LEFT else o.keyLeft.label() }, keys.left, keyW, keyH)
+                        Key(slotLabel(backLabel, backBind) { if (useArrows) DOWN else o.keyDown.label() }, keys.back, keyW, keyH)
+                        Key(slotLabel(rightLabel, rightBind) { if (useArrows) RIGHT else o.keyRight.label() }, keys.right, keyW, keyH)
                     }
                 }
 
                 ROW_SPACEBAR -> SpaceKey(keys.jump, rowW, spaceKeyH)
 
                 ROW_MOUSE -> NodeRow(gap = gap) {
-                    ClickKey(attackLabel.ifBlank { o.keyAttack.label() }, keys.attack, keys.attackCps.value, clickW, keyH)
-                    ClickKey(useLabel.ifBlank { o.keyUse.label() }, keys.use, keys.useCps.value, clickW2, keyH)
+                    ClickKey(slotLabel(attackLabel, attackBind) { o.keyAttack.label() }, keys.attack, keys.attackCps.value, clickW, keyH)
+                    ClickKey(slotLabel(useLabel, useBind) { o.keyUse.label() }, keys.use, keys.useCps.value, clickW2, keyH)
                 }
 
-                ROW_SPRINT -> Key(sprintLabel.ifBlank { o.keySprint.label() }, keys.sprint, rowW, keyH)
+                ROW_SPRINT -> Key(slotLabel(sprintLabel, sprintBind) { o.keySprint.label() }, keys.sprint, rowW, keyH)
 
-                ROW_SNEAK -> Key(sneakLabel.ifBlank { o.keyShift.label() }, keys.sneak, rowW, keyH)
+                ROW_SNEAK -> Key(slotLabel(sneakLabel, sneakBind) { o.keyShift.label() }, keys.sneak, rowW, keyH)
+
+                ROW_EXTRA -> Key(customLabel.ifBlank { bindLabel(customBind) }, keys.custom, rowW, keyH)
             }
         }
     }
@@ -657,6 +733,8 @@ private class KeyState {
 
     var lastNanos = System.nanoTime()
 }
+
+private fun OneConfigKeybind.copied(): OneConfigKeybind = copyWith(keyCodes?.copyOf(), mouseBtns?.copyOf(), mods)
 
 object LocalJump {
     @JvmStatic
