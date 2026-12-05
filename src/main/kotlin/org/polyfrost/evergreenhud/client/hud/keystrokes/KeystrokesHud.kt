@@ -427,12 +427,9 @@ class KeystrokesHud : Hud(
             }
         }
 
-        if (screenOpen()) {
-            keys.downKeys.clear()
-            keys.downMouse.clear()
-        }
+        val screen = screenOpen()
         val mods = heldMods()
-        fun bindHeld(bind: OneConfigKeybind) = bind.test(keys.downKeys, keys.downMouse, mods)
+        fun bindHeld(bind: OneConfigKeybind) = !screen && bind.test(keys.downKeys, keys.downMouse, mods)
         if (isSingle) {
             pollTo(keys.custom, if (bindHeld(customBind)) 1f else 0f)
             return changed
