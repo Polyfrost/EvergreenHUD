@@ -384,8 +384,9 @@ class KeystrokesHud : Hud(
         if (!showClicks || cpsMode == CPS_NONE) return
         val o = mc.options ?: return
         val now = System.nanoTime()
-        if (if (isCustom && attackBind.isBound) matchesBind(attackBind) else matchesKey(o.keyAttack)) keys.attackClicks.add(now)
-        if (if (isCustom && useBind.isBound) matchesBind(useBind) else matchesKey(o.keyUse)) keys.useClicks.add(now)
+        val mods = heldMods()
+        if (if (isCustom && attackBind.isBound) matchesBind(attackBind) && attackBind.test(keys.downKeys, keys.downMouse, mods) else matchesKey(o.keyAttack)) keys.attackClicks.add(now)
+        if (if (isCustom && useBind.isBound) matchesBind(useBind) && useBind.test(keys.downKeys, keys.downMouse, mods) else matchesKey(o.keyUse)) keys.useClicks.add(now)
     }
 
     private fun slotBinds(): List<OneConfigKeybind> =
