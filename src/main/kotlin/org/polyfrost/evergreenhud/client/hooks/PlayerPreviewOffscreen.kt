@@ -353,30 +353,16 @@ object PlayerPreviewOffscreen {
         player.yRot = headRot
         player.xRot = headPitch
         player.xRotO = headPitch
-        //? if >= 1.21.8 {
-        client.gameRenderer.lighting.setupFor(Lighting.Entry.ENTITY_IN_UI)
-        //?} else
-        //Lighting.setupForEntityInInventory()
+        Lighting.setupForEntityInInventory()
         dispatcher.overrideCameraOrientation(cameraRotation.conjugate(Quaternionf()).rotateY(Math.PI.toFloat()))
         dispatcher.setRenderShadow(false)
 
-        //? if = 1.21.8 {
-        val savedHitboxes = dispatcher.shouldRenderHitBoxes()
-        dispatcher.setRenderHitBoxes(false)
-        //?}
-
         try {
-            //? if >= 1.21.4 {
-            dispatcher.render(player, 0.0, 0.0, 0.0, partialTick, pose, buffers, FULL_BRIGHT)
-            //?} else
-            //RenderSystem.runAsFancy { dispatcher.render(player, 0.0, 0.0, 0.0, 0f, partialTick, pose, buffers, FULL_BRIGHT) }
+            RenderSystem.runAsFancy { dispatcher.render(player, 0.0, 0.0, 0.0, 0f, partialTick, pose, buffers, FULL_BRIGHT) }
             buffers.endBatch()
         } finally {
             dispatcher.setRenderShadow(true)
-            //? if = 1.21.8
-            dispatcher.setRenderHitBoxes(savedHitboxes)
-            //? if < 1.21.8
-            //Lighting.setupFor3DItems()
+            Lighting.setupFor3DItems()
             player.yBodyRot = savedBodyRot
             player.yBodyRotO = savedBodyRotO
             player.yHeadRot = savedHeadRot
