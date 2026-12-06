@@ -41,8 +41,6 @@ public abstract class Mixin_RenderGlobal_EntityCounterEvent {
     /*@Shadow private int renderedEntityCount;
     *///?} else if < 1.21.2 {
     /*@Shadow private int renderedEntities;
-    *///?} else if < 1.21.10 {
-    /*@Shadow private int visibleEntityCount;
     *///?} else
     @Shadow @Final private LevelRenderState levelRenderState;
 
@@ -50,8 +48,6 @@ public abstract class Mixin_RenderGlobal_EntityCounterEvent {
     @Inject(
             //? if < 1.21.2 {
             /*method = "renderLevel",
-            *///?} else if < 1.21.10 {
-            /*method = "renderEntities",
             *///?} else
             method = "extractVisibleEntities",
         at = @At("TAIL")
@@ -60,8 +56,6 @@ public abstract class Mixin_RenderGlobal_EntityCounterEvent {
         EntityCounterEvent.setRendered(
                 //? if < 1.21.2 {
                 /*this.renderedEntities
-                *///?} else if < 1.21.10 {
-                /*this.visibleEntityCount
                 *///?} else
                 this.levelRenderState.entityRenderStates.size()
         );

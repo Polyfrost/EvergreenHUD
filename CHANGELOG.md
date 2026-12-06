@@ -1,5 +1,6 @@
 ## Unreleased changes
 - Updated to OneConfig 1.11.0 and PolyCompose 3.1.3
+- Dropped support for Minecraft 1.21.4–1.21.10
 
 ## 3.10.3
 - The Position HUD shows placeholder coordinates in the HUD editor and behind the OneConfig menu, so real coordinates can't leak on stream
