@@ -717,7 +717,7 @@ class LyricsHud : Hud(
         val jumped = info.title != shownTitle || !info.playing || abs(target - shownPosition) > SNAP_DISTANCE_MS
         shownTitle = info.title
         shownPosition = if (jumped) target else {
-            val predicted = shownPosition + dt
+            val predicted = shownPosition + dt * info.rate
             maxOf(predicted + (target - predicted) * (1.0 - exp(-dt / SMOOTHING_MS)), shownPosition)
         }
         return shownPosition.toLong()

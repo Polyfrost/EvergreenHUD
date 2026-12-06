@@ -80,6 +80,11 @@ object WindowsMedia : MediaBackend {
             return call(index, value) >= 0 && value.getByte(0).toInt() != 0
         }
 
+        fun double(index: Int): Double {
+            val value = Memory(8)
+            return if (call(index, value) >= 0) value.getDouble(0) else 0.0
+        }
+
         fun int(index: Int): Int {
             val value = Memory(4)
             return if (call(index, value) >= 0) value.getInt(0) else 0
@@ -202,8 +207,10 @@ object WindowsMedia : MediaBackend {
         var next = false
         var previous = false
         var toggle = false
+        var rate = 1.0
         session.child(9)?.use { info ->
             playing = info.int(7) == 4
+            info.child(10)?.use { reference -> reference.double(6).takeIf { it > 0.0 }?.let { rate = it } }
             info.child(6)?.use { controls ->
                 next = controls.bool(12)
                 previous = controls.bool(13)
@@ -220,7 +227,7 @@ object WindowsMedia : MediaBackend {
             val updated = timeline.long(11)
             if (playing && updated > 0) {
                 val delta = System.currentTimeMillis() - (updated / TICKS_PER_MS - EPOCH_DELTA_MS)
-                if (delta in 1 until 86_400_000L) position += delta
+                if (delta in 1 until 86_400_000L) position += (delta * rate).toLong()
             }
         }
         length = length.coerceAtLeast(0L)
@@ -234,6 +241,7 @@ object WindowsMedia : MediaBackend {
             canNext = next,
             canToggle = toggle,
             sampledAtMs = System.currentTimeMillis(),
+            rate = rate,
         )
     }
 
