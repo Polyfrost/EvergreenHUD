@@ -1,3 +1,11 @@
+## 3.10.3
+- The Position HUD shows placeholder coordinates in the HUD editor and behind the OneConfig menu, so real coordinates can't leak on stream
+- Restored the Show in Single Player option on the Ping HUD
+- Added an option to show or hide filtered effects in the HUD editor
+- Fixed right-to-left text in the media HUD
+- Fixed potion effect sections overriding restored positions
+- Centered keystrokes text
+
 ## 3.10.2
 - Fixed the player preview jittering on 1.8.9
 - Fixed the player preview nametag setting being overridden by other mods
