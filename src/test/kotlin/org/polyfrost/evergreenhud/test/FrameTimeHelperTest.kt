@@ -38,18 +38,16 @@ class FrameTimeHelperTest {
     }
 
     @Test
-    fun windowKeepsFramePartlyInsideWindow() {
-        val window = FrameTimeHelper.FrameWindow(50, keepsPartialFrame = true)
-        window.add(40)
+    fun recentWindowDropsHitchOnNextFrame() {
+        val window = FrameTimeHelper.FrameWindow(50)
+        repeat(5) { window.add(10) }
+        window.add(1_000)
+        assertEquals(2, window.size)
         window.add(10)
+        assertEquals(2, window.size)
+        assertEquals(1_010, window.sum)
         window.add(10)
-        assertEquals(3, window.size)
-        assertEquals(60, window.sum)
-        repeat(3) { window.add(10) }
-        assertEquals(5, window.size)
-        assertEquals(50, window.sum)
-        window.add(200)
-        assertEquals(1, window.size)
-        assertEquals(200, window.sum)
+        assertEquals(2, window.size)
+        assertEquals(20, window.sum)
     }
 }

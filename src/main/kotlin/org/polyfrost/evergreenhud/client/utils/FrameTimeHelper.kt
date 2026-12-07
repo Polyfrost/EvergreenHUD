@@ -24,7 +24,7 @@ object FrameTimeHelper {
     private var lastTime = System.nanoTime()
     private val frameTimes = FrameWindow(WINDOW_NANOS)
     private val lowsFrameTimes = FrameWindow(LOWS_WINDOW_NANOS)
-    private val recentFrameTimes = FrameWindow(RECENT_WINDOW_NANOS, keepsPartialFrame = true)
+    private val recentFrameTimes = FrameWindow(RECENT_WINDOW_NANOS)
     private var lastSample = 0L
     private var lastLowsSample = 0L
     private var low1 = 0.0
@@ -135,7 +135,7 @@ object FrameTimeHelper {
         }
     }
 
-    internal class FrameWindow(private val maxNanos: Long, private val keepsPartialFrame: Boolean = false) {
+    internal class FrameWindow(private val maxNanos: Long) {
         private var buf = LongArray(1024)
         private var scratch = LongArray(0)
         private var head = 0
@@ -149,7 +149,7 @@ object FrameTimeHelper {
             buf[(head + size) % buf.size] = frameTime
             size++
             sum += frameTime
-            while (if (keepsPartialFrame) size > 1 && sum - buf[head] >= maxNanos else size > 2 && sum > maxNanos) {
+            while (size > 2 && sum > maxNanos) {
                 sum -= buf[head]
                 head = (head + 1) % buf.size
                 size--
