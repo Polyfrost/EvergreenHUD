@@ -1,7 +1,7 @@
 ## Unreleased changes
 - Fixed the media and lyrics HUD playhead drifting when the playback speed isn't 1x
 - Hide Vanilla Status Effects on the Potion Effects HUD now works without VanillaHUD and no longer shows on 1.8.9
-- Updated to OneConfig 1.11.1 and PolyCompose 3.1.3
+- Updated to OneConfig 1.11.1 and PolyCompose 3.1.4
 - Dropped support for Minecraft 1.21.4–1.21.10
 - The TPS HUD now reads the server's actual tick rate, so it no longer shows wrong values on servers that send time updates at odd intervals, and it can show above 20 TPS with `/tick rate`
 - Text size now only changes the size of the text, and HUD scale sizes the whole HUD. Existing HUDs are converted so they look the same as before
