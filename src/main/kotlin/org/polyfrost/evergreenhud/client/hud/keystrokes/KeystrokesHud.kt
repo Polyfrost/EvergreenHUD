@@ -103,6 +103,9 @@ class KeystrokesHud : Hud(
     title = "Keystrokes",
     category = Category.INFO,
 ) {
+    override val searchTags: List<String>
+        get() = listOf("wasd", "keys", "inputs", "cps", "clicks")
+
     @RadioButton(
         title = "Mode",
         description = "Normal draws the movement layout. Custom draws one key of your choice.",
