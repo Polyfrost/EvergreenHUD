@@ -670,9 +670,9 @@ class MediaHud : Hud(
             val w = bounds.width * scale
             val h = bounds.height * scale
             if (enabled and (1 shl button) != 0) {
-                clickRegion(BUTTON_REGIONS[button], x, y, w, h, anyScreen = true, buttons = CLICK_BUTTONS, expireAfterMillis = Long.MAX_VALUE) { activate(button) }
+                clickRegion(BUTTON_REGIONS[button], x, y, w, h, anyScreen = false, buttons = CLICK_BUTTONS, expireAfterMillis = Long.MAX_VALUE) { activate(button) }
             } else {
-                hoverRegion(BUTTON_REGIONS[button], x, y, w, h, anyScreen = true, expireAfterMillis = Long.MAX_VALUE)
+                hoverRegion(BUTTON_REGIONS[button], x, y, w, h, expireAfterMillis = Long.MAX_VALUE)
             }
         }
         if (!regionsDeclared) {
