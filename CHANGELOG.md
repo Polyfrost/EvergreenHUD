@@ -1,6 +1,7 @@
 ## Unreleased changes
 - Updated to OneConfig 1.11.0 and PolyCompose 3.1.3
 - Dropped support for Minecraft 1.21.4–1.21.10
+- The TPS HUD now reads the server's actual tick rate, so it no longer shows wrong values on servers that send time updates at odd intervals, and it can show above 20 TPS with `/tick rate`
 
 ## 3.10.3
 - The Position HUD shows placeholder coordinates in the HUD editor and behind the OneConfig menu, so real coordinates can't leak on stream
