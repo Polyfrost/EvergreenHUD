@@ -104,7 +104,7 @@ class KeystrokesHud : Hud(
     category = Category.INFO,
 ) {
     override val searchTags: List<String>
-        get() = listOf("wasd", "keys", "inputs", "cps", "clicks")
+        get() = listOf("wasd", "keys", "inputs")
 
     @RadioButton(
         title = "Mode",
