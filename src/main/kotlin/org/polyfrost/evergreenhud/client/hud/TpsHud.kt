@@ -45,8 +45,6 @@ class TpsHud : GenericNumberHud(
 
     private val recent = ArrayDeque<Float>()
 
-    private var hasSample = false
-
     private var handlers = emptyList<EventHandler<*>>()
 
     override fun setup() {
@@ -90,6 +88,12 @@ class TpsHud : GenericNumberHud(
     }
 
     private fun onTimeUpdate(gameTime: Long) {
+        //? if > 1.8.9 {
+        if (Minecraft.getInstance().level?.tickRateManager()?.isFrozen == true) {
+            timeSamples.clear()
+            return
+        }
+        //?}
         val now = System.currentTimeMillis()
         val last = timeSamples.lastOrNull()
         if (last != null) {
@@ -124,14 +128,13 @@ class TpsHud : GenericNumberHud(
 
         val span = now - pingTimes.first()
         if (pingTimes.size < 2 || span <= 0L) return
-        recent.addLast((pingTimes.size - 1) * 1000f / span)
-        while (recent.size > SAMPLE_WINDOW) recent.removeFirst()
-        record(median(recent))
+        record((pingTimes.size - 1) * 1000f / span)
     }
 
     private fun record(measured: Float) {
-        hasSample = true
-        val tps = measured.coerceIn(0f, PERFECT_TPS)
+        recent.addLast(measured)
+        while (recent.size > SAMPLE_WINDOW) recent.removeFirst()
+        val tps = median(recent).coerceIn(0f, PERFECT_TPS)
         lowest = if (sampleCount == 0L) tps else minOf(lowest, tps)
         sampleCount++
         sampleSum += tps
@@ -159,7 +162,7 @@ class TpsHud : GenericNumberHud(
     }
 
     override fun valueColor(): PolyColor? {
-        if (!colorByValue || (isReal && !hasSample)) return null
+        if (!colorByValue || (isReal && recent.isEmpty())) return null
         return qualityColor(quality(if (isReal) value else PREVIEW_TPS, LOW_TPS, PERFECT_TPS))
     }
 
@@ -168,7 +171,6 @@ class TpsHud : GenericNumberHud(
         sampleSum = 0.0
         lowest = 0f
         recent.clear()
-        hasSample = false
     }
 
     private class TimeSample(val millis: Long, val gameTime: Long)
