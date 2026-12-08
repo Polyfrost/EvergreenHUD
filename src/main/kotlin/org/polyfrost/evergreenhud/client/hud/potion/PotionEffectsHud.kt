@@ -53,7 +53,6 @@ import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.runtime.PolyComposeClock
 import org.polyfrost.compose.runtime.PolyComposeRuntime
-import org.polyfrost.evergreenhud.client.hooks.VanillaHudCompat
 import org.polyfrost.evergreenhud.client.utils.applyCase
 import org.polyfrost.oneconfig.api.config.v1.Node
 import org.polyfrost.oneconfig.api.config.v1.Property
@@ -152,7 +151,7 @@ class PotionEffectsHud : Hud(
     title = "Potion Effects",
     category = Category.PLAYER,
 ) {
-    private companion object {
+    companion object {
         private val LOGGER = LoggerFactory.getLogger("EvergreenHUD/Potion Effects")
 
         private val ROMAN_VALUES = intArrayOf(1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1)
@@ -210,7 +209,7 @@ class PotionEffectsHud : Hud(
         }
 
         //? if > 1.8.9 {
-        fun iconFor(id: ResourceLocation): PolyBitmap? {
+        private fun iconFor(id: ResourceLocation): PolyBitmap? {
             if (iconCache.containsKey(id)) return iconCache[id]
             val path = ResourceLocation.fromNamespaceAndPath(id.namespace, "textures/mob_effect/${id.path}.png")
             val icon = try {
@@ -248,7 +247,7 @@ class PotionEffectsHud : Hud(
             }
         }
 
-        fun iconFor(effect: StatusEffect): PolyBitmap? {
+        private fun iconFor(effect: StatusEffect): PolyBitmap? {
             if (!iconsLoaded) {
                 iconsLoaded = true
                 try {
@@ -261,7 +260,7 @@ class PotionEffectsHud : Hud(
         }
         *///?}
 
-        fun roman(value: Int): String {
+        private fun roman(value: Int): String {
             if (value < 1 || value > 3999) return value.toString()
             val builder = StringBuilder()
             var left = value
@@ -274,13 +273,22 @@ class PotionEffectsHud : Hud(
             return builder.toString()
         }
 
-        fun formatDuration(ticks: Int): String {
+        private fun formatDuration(ticks: Int): String {
             val total = ticks / 20
             val seconds = total % 60
             val minutes = total / 60 % 60
             val hours = total / 3600
             return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds)
             else "%d:%02d".format(minutes, seconds)
+        }
+
+        @JvmStatic
+        fun shouldHideVanillaEffects(): Boolean {
+            if (HudManager.isEditing) return false
+            for (hud in HudManager.activeInstances) {
+                if (hud is PotionEffectsHud && hud.hideVanillaEffects && !hud.hidden && hud.shouldShow()) return true
+            }
+            return false
         }
     }
 
@@ -347,7 +355,7 @@ class PotionEffectsHud : Hud(
 
     @Switch(
         title = "Hide Vanilla Status Effects",
-        description = "Turns off VanillaHUD's own status effects element, so it does not draw on top of this one.",
+        description = "Hide Minecraft's status effect icon HUD.",
     )
     var hideVanillaEffects = false
 
@@ -399,9 +407,9 @@ class PotionEffectsHud : Hud(
     override fun setup() {
         super.setup()
         if (isReal) {
-            hideIf("hideVanillaEffects") { !VanillaHudCompat.isPresent }
+            //? if = 1.8.9
+            //hideIf("hideVanillaEffects") { true }
             tickHandler = eventHandler { _: TickEvent.End ->
-                if (VanillaHudCompat.isPresent) VanillaHudCompat.hideStatusEffects(hideVanillaEffects && !hidden)
                 if (!hidden || HudManager.isEditing) updateAndRecalculate()
             }
 
@@ -442,7 +450,6 @@ class PotionEffectsHud : Hud(
         tickHandler = null
         measurer?.dispose()
         measurer = null
-        if (VanillaHudCompat.isPresent) VanillaHudCompat.hideStatusEffects(false)
     }
 
     private fun claim(prop: Property<*>): Property<Any?> {
