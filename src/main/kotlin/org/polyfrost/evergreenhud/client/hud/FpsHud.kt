@@ -22,7 +22,7 @@ class FpsHud : GenericNumberHud(
     title = "FPS",
     category = Category.INFO,
 ) {
-    @Text(title = "Format String", description = "Use #cur for current (last 50 ms), #avg for average, #med or #p50 for median, #fps for fps, #p95 for 95th percentile, #p99 for 99th percentile, #low1 for 1% low, #low01 for 0.1% low, #cst for consistency")
+    @Text(title = "Format String", description = "Use #fps for FPS, #cur for current (last 50 ms), #avg for average, #med or #p50 for median, #p95 and #p99 for 95th and 99th percentile, #low1 and #low01 for 1% and 0.1% lows, #cst for consistency")
     private var formatString = "#fps"
 
     @Slider(title = "Update Rate", description = "Seconds between display updates. 0 updates as fast as possible.", min = 0F, max = 5F, step = 0.05F)
