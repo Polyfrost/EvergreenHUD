@@ -103,6 +103,7 @@ object LinuxMedia : MediaBackend {
             canPrevious = props["CanGoPrevious"] as? Boolean ?: false,
             canNext = props["CanGoNext"] as? Boolean ?: false,
             canToggle = props["CanControl"] as? Boolean ?: true,
+            rate = (props["Rate"] as? Number)?.toDouble()?.takeIf { it > 0.0 } ?: 1.0,
         )
     }
 

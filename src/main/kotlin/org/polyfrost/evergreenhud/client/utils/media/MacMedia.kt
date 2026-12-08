@@ -86,7 +86,7 @@ object MacMedia : MediaBackend {
         val playing = json["playing"]?.takeIf { it.isJsonPrimitive }?.asBoolean ?: false
         val elapsed = json.long("elapsedTimeMicros") / 1000L
         val timestamp = json.long("timestampEpochMicros") / 1000L
-        val rate = json["playbackRate"]?.takeIf { it.isJsonPrimitive }?.asDouble ?: 1.0
+        val rate = json["playbackRate"]?.takeIf { it.isJsonPrimitive }?.asDouble?.takeIf { it > 0.0 } ?: 1.0
         val position = if (playing && timestamp > 0L) elapsed + ((nowMs - timestamp).coerceAtLeast(0L) * rate).toLong() else elapsed
         val length = json.long("durationMicros") / 1000L
         val player = json.string("bundleIdentifier") ?: "macos"
@@ -104,6 +104,7 @@ object MacMedia : MediaBackend {
             canNext = true,
             canToggle = true,
             sampledAtMs = nowMs,
+            rate = rate,
         )
     }
 

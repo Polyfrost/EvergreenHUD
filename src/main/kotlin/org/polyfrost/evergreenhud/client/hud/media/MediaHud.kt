@@ -591,7 +591,7 @@ class MediaHud : Hud(
         if (jumped) {
             shownPosition = target
         } else {
-            val predicted = shownPosition + dt
+            val predicted = shownPosition + dt * info.rate
             val eased = predicted + (target - predicted) * (1.0 - exp(-dt / SMOOTHING_MS))
             shownPosition = maxOf(eased, shownPosition)
         }
