@@ -36,4 +36,18 @@ class FrameTimeHelperTest {
         assertEquals(2L, snapshot[window.size - 1])
         assertEquals(3_000, (0 until window.size).count { snapshot[it] == 1L })
     }
+
+    @Test
+    fun recentWindowDropsHitchOnNextFrame() {
+        val window = FrameTimeHelper.FrameWindow(50)
+        repeat(5) { window.add(10) }
+        window.add(1_000)
+        assertEquals(2, window.size)
+        window.add(10)
+        assertEquals(2, window.size)
+        assertEquals(1_010, window.sum)
+        window.add(10)
+        assertEquals(2, window.size)
+        assertEquals(20, window.sum)
+    }
 }
