@@ -1,5 +1,6 @@
 ## Unreleased changes
 - Hid the prefix, suffix and brackets options on the Custom Text and Item Lore HUDs, which didn't do anything
+- Fixed TPS format string changes not showing until the next sample, and accuracy changes dropping the format string
 
 ## 3.10.4
 - Fixed the media and lyrics HUD playhead drifting when the playback speed isn't 1x
