@@ -26,6 +26,7 @@ import org.polyfrost.compose.mc.McFontQueue
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.render.snappedRect
 import org.polyfrost.evergreenhud.client.utils.SCHEMA_CONTENT_SCALE
+import org.polyfrost.evergreenhud.client.utils.SCHEMA_STYLE_CARDS
 import org.polyfrost.evergreenhud.client.utils.addHudSchema
 import org.polyfrost.evergreenhud.client.utils.applyCase
 import org.polyfrost.evergreenhud.client.utils.migrateContentScale
@@ -44,6 +45,7 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.RadioButton
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.config.v1.annotations.Text
+import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.impl.PolyColorAdapter
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.KeyInputEvent
 import org.polyfrost.oneconfig.api.event.v1.events.MouseInputEvent
@@ -179,15 +181,6 @@ class KeystrokesHud : Hud(
     @Slider(title = "Text Fade Out (ms)", description = "Text fade time when released.", min = 0F, max = 250F, step = 1F)
     var textFadeOutMs = 0f
 
-    @Slider(title = "Key Corner Radius", description = "Corner radius of each key.", min = 0F, max = 16F, step = 0.5F, subcategory = "Colors")
-    var keyRadius = 4f
-
-    @Color(title = "Unpressed Key Color", description = "Key fill while not held.", subcategory = "Colors")
-    var unpressedBg = PolyColor(0x80000000.toInt())
-
-    @Color(title = "Unpressed Text Color", subcategory = "Colors")
-    var unpressedText = PolyColor(0xFFFFFFFF.toInt())
-
     @Color(title = "Pressed Key Color", description = "Key fill while held.", subcategory = "Colors")
     var pressedBg = PolyColor(0xFFFFFFFF.toInt())
 
@@ -206,12 +199,6 @@ class KeystrokesHud : Hud(
     @Transient
     private var handlers: ArrayList<EventHandler<*>> = ArrayList(2)
 
-    init {
-        showBackground = false
-    }
-
-    override fun hasBackground(): Boolean = false
-
     override fun defaultPosition(): Pair<Float, Float> = 0f to 0f
 
     override fun onCloned() {
@@ -226,7 +213,21 @@ class KeystrokesHud : Hud(
     }
 
     override fun migrateLoaded(saved: Tree): Boolean = migrateHudSchema(saved) { from ->
-        if (from < SCHEMA_CONTENT_SCALE) migrateContentScale { keyRadius /= it }
+        if (from < SCHEMA_STYLE_CARDS) moveKeyStylesToCards(saved)
+        if (from < SCHEMA_CONTENT_SCALE) migrateContentScale()
+    }
+
+    private fun moveKeyStylesToCards(saved: Tree) {
+        fun color(name: String, fallback: Int): PolyColor {
+            val raw = saved.getProp(name)?.get() ?: return PolyColor(fallback)
+            return raw as? PolyColor ?: runCatching { PolyColorAdapter().deserialize(raw) }.getOrNull() ?: PolyColor(fallback)
+        }
+        bgPolyColor = color("unpressedBg", 0x80000000.toInt())
+        textPolyColor = color("unpressedText", 0xFFFFFFFF.toInt())
+        bgRadius = saved.getProp("keyRadius")?.getAs<Number?>()?.toFloat() ?: 4f
+        showBackground = true
+        borderEnabled = false
+        for (old in listOf("unpressedBg", "unpressedText", "keyRadius")) tree?.remove(old)
     }
 
     override fun setup() {
@@ -257,7 +258,7 @@ class KeystrokesHud : Hud(
                 }
             }
             for (option in listOf(
-                "mode", "rows", "arrows", "cpsMode", "keyGap", "spaceH", "spaceLineW", "spaceLineH", "keyRadius",
+                "mode", "rows", "arrows", "cpsMode", "keyGap", "spaceH", "spaceLineW", "spaceLineH",
                 "customBind", "customLabel", "customWidth", "customHeight",
             )) {
                 addCallback(option) {
@@ -265,8 +266,6 @@ class KeystrokesHud : Hud(
                     keys.dirty = true
                 }
             }
-            addCallback("unpressedText") { pushTextToDesigner() }
-            pushTextToDesigner()
             handlers.add(eventHandler { (btn, state): MouseInputEvent ->
                 when (state) {
                     1 -> {
@@ -297,17 +296,6 @@ class KeystrokesHud : Hud(
         keys.useClicks.clear()
     }
 
-    private fun pushTextToDesigner() {
-        textPolyColor = unpressedText
-    }
-
-    private fun pullTextFromDesigner(): Boolean {
-        if (textColor == unpressedText.rawArgb && textChroma == unpressedText.chroma && textChromaSpeed == unpressedText.chromaSpeed) return false
-        unpressedText = textPolyColor
-        keys.rev.value++
-        return true
-    }
-
     private inline fun onClick(matches: (KeyMapping) -> Boolean) {
         if (!showClicks || cpsMode == CPS_NONE) return
         val o = mc.options ?: return
@@ -321,7 +309,7 @@ class KeystrokesHud : Hud(
         val now = System.nanoTime()
         val dtMs = (now - keys.lastNanos).coerceAtLeast(0L) / 1_000_000f
         keys.lastNanos = now
-        var changed = pullTextFromDesigner() || keys.dirty
+        var changed = keys.dirty
         keys.dirty = false
         fun step(cur: Float, target: Float, inMs: Float, outMs: Float): Float = when {
             cur < target -> (cur + if (inMs <= 0f) 1f else dtMs / inMs).coerceAtMost(target)
@@ -468,9 +456,10 @@ class KeystrokesHud : Hud(
         else -> unpressed.lerp(pressed, progress)
     }
 
-    private fun keyFg(progress: Float): PolyColor = blend(unpressedText, pressedText, progress)
+    private fun keyFg(progress: Float): PolyColor = blend(textPolyColor, pressedText, progress)
 
-    private fun keyBg(progress: Float): PolyColor = blend(unpressedBg, pressedBg, progress)
+    private fun keyBg(progress: Float): PolyColor =
+        blend(if (showBackground) bgPolyColor else PolyColor(pressedBg.rawArgb and 0x00FFFFFF), pressedBg, progress)
 
     private fun keyModifier(w: Float, h: Float, align: PolyAlign? = null): PolyModifier {
         var mod = PolyModifier.size(w, h)
@@ -482,12 +471,18 @@ class KeystrokesHud : Hud(
     private fun KeyBackground(progress: Float, w: Float, h: Float) {
         keys.rev.value
         val color = keyBg(progress)
-        val radius = keyRadius
-        if (color.alpha == 0) return
+        val radius = bgRadius.coerceAtLeast(0f)
+        val stroke = if (showBackground && borderEnabled) borderSize else 0f
+        val strokeColor = borderPolyColor
+        if (color.alpha == 0 && (stroke <= 0f || strokeColor.alpha == 0)) return
         NodeCanvas(PolyModifier.size(w, h)) { x, y, cw, ch ->
             deviceTransform()?.get(0)?.let { if (it > 0f && abs(it - keys.px.value) > 1e-3f) keys.px.value = it }
             val r = snappedRect(x, y, cw, ch)
-            rect(r[0], r[1], r[2], r[3], color, radius.coerceAtLeast(0f))
+            rect(r[0], r[1], r[2], r[3], color, radius)
+            if (stroke > 0f) {
+                val half = stroke / 2f
+                rectStroke(r[0] + half, r[1] + half, r[2] - stroke, r[3] - stroke, strokeColor, stroke, (radius - half).coerceAtLeast(0f))
+            }
         }
     }
 
@@ -506,7 +501,7 @@ class KeystrokesHud : Hud(
     private fun Key(label: String, progress: KeyFade, w: Float, h: Float, align: PolyAlign? = null, sub: String? = null) {
         keys.rev.value
         val fg = keyFg(progress.text.floatValue)
-        NodeBox(modifier = keyModifier(w, h, align).clip(keyRadius.coerceAtLeast(0f))) {
+        NodeBox(modifier = keyModifier(w, h, align).clip(bgRadius.coerceAtLeast(0f))) {
             KeyBackground(progress.bg.floatValue, w, h)
             val subScale = textScale * CPS_SCALE
             if (font == Font.Minecraft) {

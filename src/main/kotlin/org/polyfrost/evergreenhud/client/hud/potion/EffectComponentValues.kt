@@ -32,8 +32,11 @@ class GlobalEffectValues(
     private val settings: EffectComponentSettings,
     private val hudCaseType: () -> Int,
     private val hudFormatting: () -> BooleanArray,
+    private val hudColor: () -> PolyColor,
 ) : EffectComponentValues by settings {
     override val caseType get() = hudCaseType()
+    override val nameColor get() = if (settings.separateFormatting) settings.nameColor else hudColor()
+    override val durationColor get() = if (settings.separateFormatting) settings.durationColor else hudColor()
     override val nameFormatting get() = if (settings.separateFormatting) settings.nameFormatting else hudFormatting()
     override val durationFormatting get() = if (settings.separateFormatting) settings.durationFormatting else hudFormatting()
 }

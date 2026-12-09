@@ -1,3 +1,8 @@
+## Unreleased changes
+- The Background style now works on the Keystrokes HUD, including borders, and replaces its unpressed key color, text color and corner radius settings. Existing HUDs are converted so they look the same as before
+- The Text style color now applies to Potion Effects names and durations, unless Separate Name/Duration Formatting is on
+- Fixed the global text color overwriting the Clock HUD's hand colors
+
 ## 3.10.4
 - Fixed the media and lyrics HUD playhead drifting when the playback speed isn't 1x
 - Hide Vanilla Status Effects on the Potion Effects HUD now works without VanillaHUD and no longer shows on 1.8.9

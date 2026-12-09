@@ -17,7 +17,6 @@ import org.polyfrost.evergreenhud.client.utils.addHudSchema
 import org.polyfrost.evergreenhud.client.utils.migrateHudSchema
 import org.polyfrost.evergreenhud.client.utils.migrateStaticContentSize
 import org.polyfrost.oneconfig.api.config.v1.Tree
-import org.polyfrost.oneconfig.api.config.v1.copy
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color
 import org.polyfrost.oneconfig.api.config.v1.annotations.MultiSelectDropdown
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
@@ -75,13 +74,6 @@ class ClockHud : Hud(
 
     override fun onCloned() {
         rev = mutableStateOf(0)
-    }
-
-    fun applyGlobalColor(color: PolyColor) {
-        hourHandColor = color.copy()
-        minuteHandColor = color.copy()
-        secondHandColor = color.copy()
-        rev.value++
     }
 
     override fun setup() {
