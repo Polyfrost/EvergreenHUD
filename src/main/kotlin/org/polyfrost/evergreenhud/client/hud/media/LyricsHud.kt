@@ -796,6 +796,8 @@ class LyricsHud : Hud(
             artAlpha = artBackgroundOpacity / 100f,
             artBounds = merged?.artBounds ?: bounds,
             roundedCorners = merged?.roundedCorners ?: ALL_CORNERS,
+            border = borderPolyColor.takeIf { showColor && borderEnabled && borderSize > 0f && hasBorder() },
+            borderSize = borderSize,
         )
     }
 

@@ -99,6 +99,8 @@ data class MediaCardBackdrop(
     val artAlpha: Float,
     val artBounds: Rect = bounds,
     val roundedCorners: Int = ALL_CORNERS,
+    val border: PolyColor? = null,
+    val borderSize: Float = 0f,
 )
 
 data class Rect(val left: Float, val top: Float, val right: Float, val bottom: Float) {
@@ -254,7 +256,11 @@ internal fun RenderContext.drawBackdrop(backdrop: MediaCardBackdrop) {
         restore()
     }
     val color = backdrop.color ?: return
-    if (backdrop.roundedCorners == ALL_CORNERS) return rect(bounds.left, bounds.top, bounds.width, bounds.height, color, backdrop.radius)
+    if (backdrop.roundedCorners == ALL_CORNERS) {
+        rect(bounds.left, bounds.top, bounds.width, bounds.height, color, backdrop.radius)
+        backdrop.border?.let { rectStroke(bounds.left, bounds.top, bounds.width, bounds.height, it, backdrop.borderSize, backdrop.radius) }
+        return
+    }
     save()
     clipBackdrop(backdrop)
     rect(bounds.left, bounds.top, bounds.width, bounds.height, color)
