@@ -309,7 +309,7 @@ class ArmorHud : Hud(
     }
 
     private fun durabilityPercent(stack: ItemStack): Int =
-        ((stack.maxDamage - stack.damageValue) * 100 + stack.maxDamage - 1) / stack.maxDamage
+        (((stack.maxDamage - stack.damageValue) * 100L + stack.maxDamage - 1) / stack.maxDamage).toInt()
 
     private fun arrowCount(): Int {
         if (!isReal) return 64
