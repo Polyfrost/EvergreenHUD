@@ -29,7 +29,7 @@ import net.minecraft.client.renderer.feature.FeatureRenderDispatcher
 import java.util.Optional
 import java.util.OptionalDouble
 //? if >= 26.4
-//import net.minecraft.client.renderer.RenderPassLayouts
+import net.minecraft.client.renderer.RenderPassLayouts
 //? }
 //? if > 1.8.9 && < 1.21.10
 //import net.minecraft.util.Mth
@@ -293,7 +293,7 @@ object PlayerPreviewOffscreen {
             RenderSystem.getDevice().createCommandEncoder().createRenderPass(
                 { "evergreenhud_player_preview" },
                 //? if >= 26.4
-                //RenderPassLayouts.COLOR_DEPTH,
+                RenderPassLayouts.COLOR_DEPTH,
                 colorView,
                 Optional.empty(),
                 depthView,

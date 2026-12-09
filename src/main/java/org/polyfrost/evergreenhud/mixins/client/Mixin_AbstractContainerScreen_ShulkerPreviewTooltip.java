@@ -30,13 +30,13 @@ public class Mixin_AbstractContainerScreen_ShulkerPreviewTooltip {
             //? if >= 26
             GuiGraphicsExtractor graphics,
             //? if < 26.4
-            int mouseX, int mouseY, float partialTick,
+            //int mouseX, int mouseY, float partialTick,
             CallbackInfo ci
     ) {
         //? if >= 26.4 {
-        /*int mouseX = graphics.mouseX();
+        int mouseX = graphics.mouseX();
         int mouseY = graphics.mouseY();
-        *///?}
+        //?}
         ItemStack hovered = ShulkerPreview.consumeHovered(mouseX, mouseY);
         if (hovered == null) return;
 
