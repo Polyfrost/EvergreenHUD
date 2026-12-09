@@ -30,7 +30,10 @@ class CustomTextHud : TextHud(
 
     override fun setup() {
         super.setup()
-        if (isReal) updateWhenChanged("customText")
+        if (isReal) {
+            updateWhenChanged("customText")
+            for (option in listOf("prefix", "suffix", "brackets")) hideIf(option) { true }
+        }
     }
 
     override fun updateFrequency(): Long = if (isReal) Long.MAX_VALUE else -1L
