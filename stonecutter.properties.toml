@@ -53,7 +53,7 @@ mod.mc_releases = ["26.3"]
 deps.fabric_api = "0.160.3+26.3"
 
 ["26.4"]
-mod.mc_compat = ">=26.4-alpha <26.5-alpha"
+mod.mc_compat = "~26.4"
 mod.mc_releases = ["26.4"]
 
 deps.fabric_loader = "0.20.1"

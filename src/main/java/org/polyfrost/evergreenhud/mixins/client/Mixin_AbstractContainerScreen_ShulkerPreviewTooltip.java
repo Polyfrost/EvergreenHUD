@@ -29,11 +29,11 @@ public class Mixin_AbstractContainerScreen_ShulkerPreviewTooltip {
             //GuiGraphics graphics,
             //? if >= 26
             GuiGraphicsExtractor graphics,
-            //? if < 26.4-alpha
+            //? if < 26.4
             int mouseX, int mouseY, float partialTick,
             CallbackInfo ci
     ) {
-        //? if >= 26.4-alpha {
+        //? if >= 26.4 {
         /*int mouseX = graphics.mouseX();
         int mouseY = graphics.mouseY();
         *///?}
