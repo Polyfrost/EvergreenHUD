@@ -54,6 +54,7 @@ import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.runtime.PolyComposeClock
 import org.polyfrost.compose.runtime.PolyComposeRuntime
 import org.polyfrost.evergreenhud.client.utils.SCHEMA_CONTENT_SCALE
+import org.polyfrost.evergreenhud.client.utils.SCHEMA_STYLE_CARDS
 import org.polyfrost.evergreenhud.client.utils.addHudSchema
 import org.polyfrost.evergreenhud.client.utils.applyCase
 import org.polyfrost.evergreenhud.client.utils.migrateContentScale
@@ -410,6 +411,22 @@ class PotionEffectsHud : Hud(
 
     override fun migrateLoaded(saved: Tree): Boolean = migrateHudSchema(saved) { from ->
         if (from < SCHEMA_CONTENT_SCALE) migrateContentScale()
+        if (from < SCHEMA_STYLE_CARDS) moveGlobalColorsToText()
+    }
+
+    private fun moveGlobalColorsToText() {
+        val global = categoryScopes.global
+        if (global.separateFormatting) return
+        val name = global.nameColor
+        val duration = global.durationColor
+        if (name.rawArgb == duration.rawArgb && name.chroma == duration.chroma && name.chromaSpeed == duration.chromaSpeed) {
+            textPolyColor = name
+            return
+        }
+        global.nameFormatting = hudFormatting()
+        global.durationFormatting = hudFormatting()
+        global.separateFormatting = true
+        formattingInitialized = true
     }
 
     override fun setup() {
@@ -485,17 +502,20 @@ class PotionEffectsHud : Hud(
 
     private fun setupGlobalFormatting() {
         val global = { categoryScopes.global }
-        val fieldProps = EffectComponentSettings.FORMATTING_FIELDS.map { field ->
+        fun separateOnly(fields: Set<String>) = fields.map { field ->
             claim(getProperty("global.$field")).also { prop ->
                 prop.addDisplayCondition(OwnedCondition(this) { !global().separateFormatting })
             }
         }
+        val fieldProps = separateOnly(EffectComponentSettings.FORMATTING_FIELDS)
+        val colorProps = separateOnly(EffectComponentSettings.COLOR_FIELDS)
         claim(getProperty("global.$SEPARATE_FORMATTING")).addCallback(OwnedCallback(this) { separate ->
             if (separate == true && !formattingInitialized) {
                 formattingInitialized = true
                 for (prop in fieldProps) prop.set(hudFormatting())
+                for (prop in colorProps) prop.set(textPolyColor)
             }
-            for (prop in fieldProps) prop.revaluateDisplay()
+            for (prop in fieldProps + colorProps) prop.revaluateDisplay()
         })
     }
 
@@ -508,6 +528,8 @@ class PotionEffectsHud : Hud(
             it.copyFrom(global)
             it.nameFormatting = hudFormatting()
             it.durationFormatting = hudFormatting()
+            it.nameColor = textPolyColor
+            it.durationColor = textPolyColor
         }
     }
 
@@ -1548,7 +1570,7 @@ class PotionEffectsHud : Hud(
                 }
             }
         }
-        val global = GlobalEffectValues(categoryScopes.global, { caseType }, ::hudFormatting)
+        val global = GlobalEffectValues(categoryScopes.global, { caseType }, ::hudFormatting, { textPolyColor })
         return if (layers.isEmpty()) global else LayeredEffectValues(layers, global)
     }
 

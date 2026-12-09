@@ -146,5 +146,7 @@ class EffectComponentSettings : EffectComponentValues {
         val LEAF_FIELDS: List<String> by lazy { fieldsByName.keys.toList() }
 
         val FORMATTING_FIELDS = setOf("nameFormatting", "durationFormatting")
+
+        val COLOR_FIELDS = setOf("nameColor", "durationColor")
     }
 }
