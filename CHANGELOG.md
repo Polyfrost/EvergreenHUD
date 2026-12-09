@@ -1,4 +1,4 @@
-## Unreleased changes
+## 3.10.4
 - Fixed the media and lyrics HUD playhead drifting when the playback speed isn't 1x
 - Hide Vanilla Status Effects on the Potion Effects HUD now works without VanillaHUD and no longer shows on 1.8.9
 - Added support for Minecraft 26.4
