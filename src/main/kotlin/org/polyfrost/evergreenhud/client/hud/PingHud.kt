@@ -39,6 +39,10 @@ class PingHud : CachedTextHud(
 
         private const val WORST_PING = 200f
 
+        private const val PREVIEW_PING = 42L
+        private const val PREVIEW_AVG_PING = 48L
+        private const val PREVIEW_HIGH_PING = 87L
+
         //? if > 1.8.9 {
         private const val MS_PER_TICK = 50
 
@@ -134,19 +138,22 @@ class PingHud : CachedTextHud(
     }
 
     override fun getText(): String {
+        if (!isReal) {
+            lastPing = PREVIEW_PING
+            return render(PREVIEW_PING, PREVIEW_AVG_PING, PREVIEW_HIGH_PING)
+        }
         //? if > 1.8.9 {
-        val ping = if (isReal) measuredPing() ?: serverReportedPing() ?: singleplayerPing() else null
+        val ping = measuredPing() ?: serverReportedPing() ?: singleplayerPing()
         //?} else
-        //val ping = if (isReal) ping ?: singleplayerPing() else null
+        //val ping = ping ?: singleplayerPing()
         lastPing = ping
         if (ping == null) return formatString.replace("#ping", "-1").replace("#avg", "-1").replace("#high", "-1")
         //? if > 1.8.9
         recordSample(ping)
-        return render(ping)
+        return render(ping, (sampleSum / sampleCount).toLong(), highest)
     }
 
-    private fun render(ping: Long): String {
-        val average = (sampleSum / sampleCount).toLong()
+    private fun render(ping: Long, average: Long, highest: Long): String {
         return StringBuilder().append(formatString)
             .replace("#ping", ping.toString())
             .replace("#avg", average.toString())
