@@ -250,7 +250,7 @@ class MouseStrokesHud : Hud(
         }
 
         val modifier = hudBackground(PolyModifier.size(staticW, staticH))
-        NodeBox(modifier = modifier.clip(bgRadius)) {
+        NodeBox(modifier = modifier.clip(if (showBackground) bgRadius else 0f)) {
             NodeCanvas(PolyModifier.size(staticW, staticH)) { x, y, w, h ->
                 frame.longValue
                 draw(x, y, w, h)

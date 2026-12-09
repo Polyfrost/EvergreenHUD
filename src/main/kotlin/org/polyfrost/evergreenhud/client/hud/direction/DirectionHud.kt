@@ -165,7 +165,7 @@ class DirectionHud : Hud(
     @Composable
     override fun Content() {
         val modifier = hudBackground(PolyModifier.size(compassWidth, compassHeight))
-        NodeBox(modifier = modifier.clip(bgRadius)) {
+        NodeBox(modifier = modifier.clip(if (showBackground) bgRadius else 0f)) {
             Compass(view.value)
         }
     }
