@@ -347,6 +347,21 @@ class KeystrokesHud : Hud(
             return changed
         }
 
+        val mappings = keys.mappings ?: arrayOf(o.keyUp, o.keyLeft, o.keyDown, o.keyRight, o.keyAttack, o.keyUse, o.keySprint, o.keyShift).also { keys.mappings = it }
+        var rebound = false
+        for (i in mappings.indices) {
+            //~ if = 1.8.9 '.saveString()' -> '.keyCode'
+            val bound: Any = mappings[i].saveString()
+            if (keys.bound[i] != bound) {
+                keys.bound[i] = bound
+                rebound = true
+            }
+        }
+        if (rebound) {
+            keys.rev.value++
+            changed = true
+        }
+
         fun poll(state: KeyFade, key: KeyMapping) = pollTo(state, if (isReal && if (perTick) key.isDown else key.isHeld()) 1f else 0f)
         poll(keys.forward, o.keyUp)
         poll(keys.left, o.keyLeft)
@@ -623,6 +638,9 @@ private class KeyState {
 
     var jumpWasHeld = false
     var jumpHeldSince = 0L
+
+    var mappings: Array<KeyMapping>? = null
+    val bound = arrayOfNulls<Any>(8)
 
     val rev = mutableStateOf(0)
 

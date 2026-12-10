@@ -1,3 +1,13 @@
+## Unreleased changes
+- Hid the prefix, suffix and brackets options on the Custom Text and Item Lore HUDs, which didn't do anything
+- Fixed TPS format string changes not showing until the next sample, and accuracy changes dropping the format string
+- Fixed the Ping HUD preview showing -1ms
+- Fixed the Direction and Mouse Strokes HUDs rounding off their corners when the background is off
+- Fixed the media and lyrics HUD border disappearing when Album Art Background is on
+- Fixed the media HUD's Album Art Background settings not updating right away
+- Fixed the Shape and Custom Image HUDs not updating right away when their settings change
+- Fixed Keystrokes showing the old key names after rebinding a key
+
 ## 3.10.4
 - Fixed the media and lyrics HUD playhead drifting when the playback speed isn't 1x
 - Hide Vanilla Status Effects on the Potion Effects HUD now works without VanillaHUD and no longer shows on 1.8.9

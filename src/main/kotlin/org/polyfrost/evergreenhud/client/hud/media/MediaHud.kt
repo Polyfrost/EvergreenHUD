@@ -4,6 +4,7 @@ package org.polyfrost.evergreenhud.client.hud.media
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.composables.PolyModifier
@@ -231,6 +232,8 @@ class MediaHud : Hud(
 
     private var pop = mutableFloatStateOf(1f)
 
+    private var revision = mutableIntStateOf(0)
+
     @Transient
     private var popStart = 0L
 
@@ -386,6 +389,7 @@ class MediaHud : Hud(
         for (option in options) {
             addCallback(option) {
                 styleDirty = true
+                revision.intValue++
                 updateAndRecalculate()
             }
         }
@@ -726,6 +730,7 @@ class MediaHud : Hud(
 
     @Composable
     override fun Content() {
+        revision.intValue
         val current = card.value ?: return
         val cardStyle = style.value ?: return
         val scale = cardScale
@@ -770,6 +775,8 @@ class MediaHud : Hud(
             artAlpha = artBackgroundOpacity / 100f,
             artBounds = merged?.artBounds ?: bounds,
             roundedCorners = merged?.roundedCorners ?: ALL_CORNERS,
+            border = borderPolyColor.takeIf { showColor && borderEnabled && borderSize > 0f && hasBorder() },
+            borderSize = borderSize / scale,
         )
     }
 
