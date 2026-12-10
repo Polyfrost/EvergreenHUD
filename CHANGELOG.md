@@ -4,6 +4,7 @@
 - Fixed the Ping HUD preview showing -1ms
 - Fixed the Direction and Mouse Strokes HUDs rounding off their corners when the background is off
 - Fixed the media and lyrics HUD border disappearing when Album Art Background is on
+- Fixed the Shape HUD not updating right away when its settings change
 
 ## 3.10.4
 - Fixed the media and lyrics HUD playhead drifting when the playback speed isn't 1x
