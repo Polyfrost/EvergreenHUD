@@ -4,6 +4,7 @@
 - Fixed the Ping HUD preview showing -1ms
 - Fixed the Direction and Mouse Strokes HUDs rounding off their corners when the background is off
 - Fixed the media and lyrics HUD border disappearing when Album Art Background is on
+- Fixed the media HUD's Album Art Background settings not updating right away
 - Fixed the Shape and Custom Image HUDs not updating right away when their settings change
 - Fixed Keystrokes showing the old key names after rebinding a key
 
