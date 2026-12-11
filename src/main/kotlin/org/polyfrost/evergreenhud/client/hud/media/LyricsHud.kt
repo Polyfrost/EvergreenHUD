@@ -257,7 +257,7 @@ class LyricsHud : Hud(
     @Slider(title = "Album Art Opacity", min = 0f, max = 100f, step = 5f, subcategory = "Background")
     var artBackgroundOpacity = 100f
 
-    @Switch(title = "Only Show in GUIs", description = "Only shows while a screen like chat is open.", subcategory = "Visibility")
+    @Switch(title = "Only Show in GUIs", description = "Only shows while a screen like chat, or the tab list, is open.", subcategory = "Visibility")
     var onlyInGuis = false
 
     @Switch(title = "Pop In Animation", description = "Fades the lyrics in when a screen opens.", subcategory = "Visibility")
@@ -747,7 +747,7 @@ class LyricsHud : Hud(
 
     private fun cardFont(): String? = if (font == Font.Minecraft) null else getPoppinsFontName()
 
-    private fun screenOpen(): Boolean = Platform.screen().current<Any?>() != null
+    private fun screenOpen(): Boolean = Platform.screen().current<Any?>() != null || HudManager.isTabListVisible
 
     @Composable
     override fun Content() {
