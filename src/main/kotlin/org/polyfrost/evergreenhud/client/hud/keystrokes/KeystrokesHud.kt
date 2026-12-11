@@ -36,6 +36,7 @@ import org.polyfrost.evergreenhud.client.utils.fastRemoveIfReversed
 import org.polyfrost.evergreenhud.client.utils.isHeld
 import org.polyfrost.evergreenhud.client.utils.matchesKeyCode
 import org.polyfrost.evergreenhud.client.utils.matchesMouseButton
+import org.polyfrost.evergreenhud.client.utils.withAlphaScaled
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color
 import org.polyfrost.oneconfig.api.config.v1.annotations.DraggableList
@@ -340,17 +341,18 @@ class KeystrokesHud : Hud(
             }
             fade.held = pressed
             if (fade.rippleAlpha.floatValue <= 0f) return
-            if (fade.rippleSize.floatValue < 1f) {
-                fade.rippleSize.floatValue = step(fade.rippleSize.floatValue, 1f, bgFadeInMs, 0f)
-            } else if (pressed) {
-                return
-            } else {
-                fade.rippleAlpha.floatValue = step(fade.rippleAlpha.floatValue, 0f, 0f, bgFadeOutMs)
-            }
+            if (pressed && fade.rippleSize.floatValue >= 1f) return
+            if (fade.rippleSize.floatValue < 1f) fade.rippleSize.floatValue = step(fade.rippleSize.floatValue, 1f, bgFadeInMs, 0f)
+            if (!pressed) fade.rippleAlpha.floatValue = step(fade.rippleAlpha.floatValue, 0f, 0f, bgFadeOutMs)
             changed = true
         }
         fun pollTo(fade: KeyFade, target: Float) {
-            if (ripple) pollRipple(fade, target >= 1f)
+            if (ripple) {
+                pollRipple(fade, target >= 1f)
+            } else {
+                fade.held = false
+                fade.rippleAlpha.floatValue = 0f
+            }
             val bg = step(fade.bg.floatValue, target, bgFadeInMs, bgFadeOutMs)
             val text = step(fade.text.floatValue, target, textFadeInMs, textFadeOutMs)
             if (bg != fade.bg.floatValue || text != fade.text.floatValue) {
@@ -521,7 +523,7 @@ class KeystrokesHud : Hud(
         val useRipple = ripple
         val color = if (useRipple) unpressedBg else keyBg(progress.bg.floatValue)
         val size = progress.rippleSize.floatValue
-        val rippleColor = keyBg(progress.rippleAlpha.floatValue)
+        val rippleColor = pressedBg.withAlphaScaled(progress.rippleAlpha.floatValue)
         val showRipple = useRipple && progress.rippleAlpha.floatValue > 0f && size > 0f
         val radius = keyRadius.coerceAtLeast(0f)
         if (color.alpha == 0 && !showRipple) return
