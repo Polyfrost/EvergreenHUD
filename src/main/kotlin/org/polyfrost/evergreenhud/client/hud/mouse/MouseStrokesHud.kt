@@ -22,6 +22,7 @@ import org.polyfrost.evergreenhud.client.utils.SCHEMA_STATIC_CONTENT_SIZE
 import org.polyfrost.evergreenhud.client.utils.addHudSchema
 import org.polyfrost.evergreenhud.client.utils.migrateHudSchema
 import org.polyfrost.evergreenhud.client.utils.migrateStaticContentSize
+import org.polyfrost.evergreenhud.client.utils.withAlphaScaled
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.copy
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color
@@ -421,11 +422,6 @@ class MouseStrokesHud : Hud(
 
     private fun RenderContext.dot(centreX: Float, centreY: Float, radius: Float, color: PolyColor) {
         oval(centreX - radius, centreY - radius, radius * 2f, radius * 2f, color)
-    }
-
-    private fun PolyColor.withAlphaScaled(factor: Float): PolyColor {
-        val alpha = (((rawArgb ushr 24) and 0xFF) * factor.coerceIn(0f, 1f)).toInt().coerceIn(0, 255)
-        return PolyColor((rawArgb and 0x00FFFFFF) or (alpha shl 24), chroma, chromaSpeed)
     }
 
     private data class TrailPoint(val x: Float, val y: Float, val timeMs: Long)

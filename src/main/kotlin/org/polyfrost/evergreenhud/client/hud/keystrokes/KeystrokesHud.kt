@@ -36,6 +36,7 @@ import org.polyfrost.evergreenhud.client.utils.fastRemoveIfReversed
 import org.polyfrost.evergreenhud.client.utils.isHeld
 import org.polyfrost.evergreenhud.client.utils.matchesKeyCode
 import org.polyfrost.evergreenhud.client.utils.matchesMouseButton
+import org.polyfrost.evergreenhud.client.utils.withAlphaScaled
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color
 import org.polyfrost.oneconfig.api.config.v1.annotations.DraggableList
@@ -60,6 +61,7 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
 import kotlin.experimental.or
 import kotlin.math.abs
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 private const val KEY = 16f
@@ -167,10 +169,10 @@ class KeystrokesHud : Hud(
     @Switch(title = "Per-Tick Updates", description = "Update keys once per game tick instead of in real time.")
     var perTick = false
 
-    @Slider(title = "Background Fade In (ms)", description = "Background fade time when pressed.", min = 0F, max = 250F, step = 1F)
+    @Slider(title = "Background Fade In (ms)", description = "Background fade time when pressed.", min = 0F, max = 500F, step = 1F)
     var bgFadeInMs = 75f
 
-    @Slider(title = "Background Fade Out (ms)", description = "Background fade time when released.", min = 0F, max = 250F, step = 1F)
+    @Slider(title = "Background Fade Out (ms)", description = "Background fade time when released.", min = 0F, max = 500F, step = 1F)
     var bgFadeOutMs = 75f
 
     @Slider(title = "Text Fade In (ms)", description = "Text fade time when pressed.", min = 0F, max = 250F, step = 1F)
@@ -178,6 +180,9 @@ class KeystrokesHud : Hud(
 
     @Slider(title = "Text Fade Out (ms)", description = "Text fade time when released.", min = 0F, max = 250F, step = 1F)
     var textFadeOutMs = 0f
+
+    @Switch(title = "Ripple", description = "On each press, the pressed key color spreads out from the center over the background fade in time. It stays while the key is held, then fades out over the background fade out time.")
+    var ripple = false
 
     @Slider(title = "Key Corner Radius", description = "Corner radius of each key.", min = 0F, max = 16F, step = 0.5F, subcategory = "Colors")
     var keyRadius = 4f
@@ -328,7 +333,26 @@ class KeystrokesHud : Hud(
             cur > target -> (cur - if (outMs <= 0f) 1f else dtMs / outMs).coerceAtLeast(target)
             else -> cur
         }
+        fun pollRipple(fade: KeyFade, pressed: Boolean) {
+            if (pressed && !fade.held) {
+                fade.rippleSize.floatValue = 0f
+                fade.rippleAlpha.floatValue = 1f
+                changed = true
+            }
+            fade.held = pressed
+            if (fade.rippleAlpha.floatValue <= 0f) return
+            if (pressed && fade.rippleSize.floatValue >= 1f) return
+            if (fade.rippleSize.floatValue < 1f) fade.rippleSize.floatValue = step(fade.rippleSize.floatValue, 1f, bgFadeInMs, 0f)
+            if (!pressed) fade.rippleAlpha.floatValue = step(fade.rippleAlpha.floatValue, 0f, 0f, bgFadeOutMs)
+            changed = true
+        }
         fun pollTo(fade: KeyFade, target: Float) {
+            if (ripple) {
+                pollRipple(fade, target >= 1f)
+            } else {
+                fade.held = false
+                fade.rippleAlpha.floatValue = 0f
+            }
             val bg = step(fade.bg.floatValue, target, bgFadeInMs, bgFadeOutMs)
             val text = step(fade.text.floatValue, target, textFadeInMs, textFadeOutMs)
             if (bg != fade.bg.floatValue || text != fade.text.floatValue) {
@@ -494,15 +518,26 @@ class KeystrokesHud : Hud(
     }
 
     @Composable
-    private fun KeyBackground(progress: Float, w: Float, h: Float) {
+    private fun KeyBackground(progress: KeyFade, w: Float, h: Float) {
         keys.rev.value
-        val color = keyBg(progress)
-        val radius = keyRadius
-        if (color.alpha == 0) return
+        val useRipple = ripple
+        val color = if (useRipple) unpressedBg else keyBg(progress.bg.floatValue)
+        val size = progress.rippleSize.floatValue
+        val rippleColor = pressedBg.withAlphaScaled(progress.rippleAlpha.floatValue)
+        val showRipple = useRipple && progress.rippleAlpha.floatValue > 0f && size > 0f
+        val radius = keyRadius.coerceAtLeast(0f)
+        if (color.alpha == 0 && !showRipple) return
         NodeCanvas(PolyModifier.size(w, h)) { x, y, cw, ch ->
             deviceTransform()?.get(0)?.let { if (it > 0f && abs(it - keys.px.value) > 1e-3f) keys.px.value = it }
             val r = snappedRect(x, y, cw, ch)
-            rect(r[0], r[1], r[2], r[3], color, radius.coerceAtLeast(0f))
+            if (color.alpha != 0) rect(r[0], r[1], r[2], r[3], color, radius)
+            if (showRipple) {
+                val rw = cw * size
+                val rh = ch * size
+                val half = min(rw, rh) / 2f
+                val ir = snappedRect(x + (cw - rw) / 2f, y + (ch - rh) / 2f, rw, rh)
+                rect(ir[0], ir[1], ir[2], ir[3], rippleColor, min(half, half + (radius - half) * size))
+            }
         }
     }
 
@@ -522,7 +557,7 @@ class KeystrokesHud : Hud(
         keys.rev.value
         val fg = keyFg(progress.text.floatValue)
         NodeBox(modifier = keyModifier(w, h, align).clip(keyRadius.coerceAtLeast(0f))) {
-            KeyBackground(progress.bg.floatValue, w, h)
+            KeyBackground(progress, w, h)
             val subScale = textScale * CPS_SCALE
             if (font == Font.Minecraft) {
                 val lineH = McFontQueue.measureTextHeight(textScale)
@@ -573,7 +608,7 @@ class KeystrokesHud : Hud(
         keys.rev.value
         val fg = keyFg(progress.text.floatValue)
         NodeBox(modifier = keyModifier(w, h)) {
-            KeyBackground(progress.bg.floatValue, w, h)
+            KeyBackground(progress, w, h)
             NodeCanvas(PolyModifier.size(w, h)) { x, y, cw, ch ->
                 val half = spaceLineW / 2f
                 val cx = x + cw / 2f
@@ -614,6 +649,9 @@ class KeystrokesHud : Hud(
 private class KeyFade {
     val bg = mutableFloatStateOf(0f)
     val text = mutableFloatStateOf(0f)
+    val rippleSize = mutableFloatStateOf(0f)
+    val rippleAlpha = mutableFloatStateOf(0f)
+    var held = false
 }
 
 private class KeyState {

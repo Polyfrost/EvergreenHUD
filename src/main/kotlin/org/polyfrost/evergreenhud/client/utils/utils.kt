@@ -6,6 +6,7 @@ import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.input.MouseButtonInfo
 //?}
 import net.minecraft.client.KeyMapping
+import org.polyfrost.compose.render.PolyColor
 //? if = 1.8.9
 //import org.polyfrost.oneconfig.internal.legacy.KeyCodes
 //? if = 1.8.9 {
@@ -100,4 +101,8 @@ fun KeyMapping.isHeld(): Boolean {
     return scancode > 0 && (SDLKeyboard.SDL_GetKeyboardState()?.get(scancode)?.toInt() ?: 0) != 0
     *///?} else
     return isDown
+}
+fun PolyColor.withAlphaScaled(factor: Float): PolyColor {
+    val alpha = (((rawArgb ushr 24) and 0xFF) * factor.coerceIn(0f, 1f)).toInt().coerceIn(0, 255)
+    return PolyColor((rawArgb and 0x00FFFFFF) or (alpha shl 24), chroma, chromaSpeed)
 }
