@@ -24,6 +24,7 @@ import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.layout.PolyAlign
 import org.polyfrost.compose.mc.McFontQueue
 import org.polyfrost.compose.render.PolyColor
+import org.polyfrost.compose.render.PolyPath
 import org.polyfrost.compose.render.snappedRect
 import org.polyfrost.evergreenhud.client.utils.SCHEMA_CONTENT_SCALE
 import org.polyfrost.evergreenhud.client.utils.addHudSchema
@@ -99,10 +100,8 @@ private const val RIGHT = "▶"
 
 private val ARROW_CODES = intArrayOf(InputConstants.KEY_UP, InputConstants.KEY_DOWN, InputConstants.KEY_LEFT, InputConstants.KEY_RIGHT)
 
-private const val UP_SHORT = "Up"
-private const val DOWN_SHORT = "Down"
-private const val LEFT_SHORT = "Left"
-private const val RIGHT_SHORT = "Right"
+private const val ARROW_LONG = 0.8f
+private const val ARROW_SHORT = 0.5f
 
 class KeystrokesHud : Hud(
     id = "keystrokes.json",
@@ -235,7 +234,7 @@ class KeystrokesHud : Hud(
             tree?.getProp("customBind")?.addMetadata(KeybindMetadata.NO_MIRROR, true)
             KeybindManager.unregister(customBind)
             addDependency("arrows", null) {
-                if (isCustom || font != Font.Minecraft) Property.Display.DISABLED else Property.Display.SHOWN
+                if (isCustom) Property.Display.DISABLED else Property.Display.SHOWN
             }
             addDependency("cpsMode", null) {
                 if (showClicks) Property.Display.SHOWN else Property.Display.DISABLED
@@ -438,7 +437,7 @@ class KeystrokesHud : Hud(
         val clickW = q((rowW - gap) / 2f)
         val clickW2 = rowW - gap - clickW
         val spaceKeyH = q(spaceH + padTop + padBottom)
-        val useArrows = arrows && font == Font.Minecraft
+        val useArrows = arrows
 
         if (isCustom) {
             Key(
@@ -532,10 +531,10 @@ class KeystrokesHud : Hud(
                 McLine(label, fg, w, topPad, textScale)
                 if (sub != null) McLine(sub, fg, w, topPad + lineH + lineGap, subScale)
             } else if (sub == null) {
-                KeyText(label, fg, textScale)
+                LabelText(label, fg, textScale)
             } else {
                 NodeColumn(gap = LINE_GAP * textScale, modifier = PolyModifier.align(PolyAlign.Center)) {
-                    KeyText(label, fg, textScale)
+                    LabelText(label, fg, textScale)
                     KeyText(sub, fg, subScale)
                 }
             }
@@ -554,6 +553,31 @@ class KeystrokesHud : Hud(
             scale = scale,
             modifier = PolyModifier.align(PolyAlign.TopLeft).margin(leftPad, topPad, 0f, 0f),
         )
+    }
+
+    @Composable
+    private fun LabelText(label: String, color: PolyColor, scale: Float) {
+        if (label == UP || label == DOWN || label == LEFT || label == RIGHT) Arrow(label, color, scale)
+        else KeyText(label, color, scale)
+    }
+
+    @Composable
+    private fun Arrow(arrow: String, color: PolyColor, scale: Float) {
+        val size = FONT * scale
+        val vertical = arrow == UP || arrow == DOWN
+        val w = size * if (vertical) ARROW_LONG else ARROW_SHORT
+        val h = size * if (vertical) ARROW_SHORT else ARROW_LONG
+        NodeCanvas(PolyModifier.size(w, h).align(PolyAlign.Center)) { x, y, cw, ch ->
+            val path = PolyPath()
+            when (arrow) {
+                UP -> { path.moveTo(x, y + ch); path.lineTo(x + cw / 2f, y); path.lineTo(x + cw, y + ch) }
+                DOWN -> { path.moveTo(x, y); path.lineTo(x + cw, y); path.lineTo(x + cw / 2f, y + ch) }
+                LEFT -> { path.moveTo(x + cw, y); path.lineTo(x, y + ch / 2f); path.lineTo(x + cw, y + ch) }
+                else -> { path.moveTo(x, y); path.lineTo(x + cw, y + ch / 2f); path.lineTo(x, y + ch) }
+            }
+            path.close()
+            fillPath(path, color)
+        }
     }
 
     @Composable
@@ -599,15 +623,12 @@ class KeystrokesHud : Hud(
         return translatedKeyMessage.string
     }
 
-    private fun arrowLabel(code: Int): String? {
-        val glyphs = font == Font.Minecraft
-        return when (code) {
-            InputConstants.KEY_UP -> if (glyphs) UP else UP_SHORT
-            InputConstants.KEY_DOWN -> if (glyphs) DOWN else DOWN_SHORT
-            InputConstants.KEY_LEFT -> if (glyphs) LEFT else LEFT_SHORT
-            InputConstants.KEY_RIGHT -> if (glyphs) RIGHT else RIGHT_SHORT
-            else -> null
-        }
+    private fun arrowLabel(code: Int): String? = when (code) {
+        InputConstants.KEY_UP -> UP
+        InputConstants.KEY_DOWN -> DOWN
+        InputConstants.KEY_LEFT -> LEFT
+        InputConstants.KEY_RIGHT -> RIGHT
+        else -> null
     }
 }
 
