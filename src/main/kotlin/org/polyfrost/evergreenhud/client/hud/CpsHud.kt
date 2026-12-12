@@ -13,6 +13,7 @@ import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.KeyInputEvent
 import org.polyfrost.oneconfig.api.event.v1.events.MouseInputEvent
 import org.polyfrost.oneconfig.api.event.v1.invoke.EventHandler
+import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
 import kotlin.time.Duration.Companion.milliseconds
@@ -61,7 +62,7 @@ class CpsHud : CachedTextHud(
                 updateAndRecalculate()
             }
             handlers.add(eventHandler { (btn, state): MouseInputEvent ->
-                if (state == 1) {
+                if (state == 1 && !screenOpen()) {
                     val options = mc.options ?: return@eventHandler
                     var counted = false
                     if (options.keyAttack.matchesMouseButton(btn)) { onLeftClick(); counted = true }
@@ -70,7 +71,7 @@ class CpsHud : CachedTextHud(
                 }
             })
             handlers.add(eventHandler { (key, _, state): KeyInputEvent ->
-                if (state == 1 && key != 0) {
+                if (state == 1 && key != 0 && !screenOpen()) {
                     val options = mc.options ?: return@eventHandler
                     var counted = false
                     if (options.keyAttack.matchesKeyCode(key)) { onLeftClick(); counted = true }
@@ -94,6 +95,8 @@ class CpsHud : CachedTextHud(
         left.clear()
         right.clear()
     }
+
+    private fun screenOpen(): Boolean = Platform.screen().current<Any?>() != null
 
     private fun onLeftClick() {
         if (mode != 1) {
