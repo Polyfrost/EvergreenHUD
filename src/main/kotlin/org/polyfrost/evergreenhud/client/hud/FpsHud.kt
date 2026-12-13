@@ -45,6 +45,8 @@ class FpsHud : GenericNumberHud(
 
     private var inRange = true
     private var shown = 0.0
+    private var parsedFormat: String? = null
+    private var leadsWithCurrent = false
 
     init {
         accuracy = 0
@@ -72,7 +74,12 @@ class FpsHud : GenericNumberHud(
 
     override fun getText(): String {
         val current = if (isReal) FrameTimeHelper.recentFps else PREVIEW_FPS.toDouble()
-        shown = if (leadsWithCurrentFps(formatString)) current else fps.toDouble()
+        val text = formatString
+        if (text !== parsedFormat) {
+            parsedFormat = text
+            leadsWithCurrent = leadsWithCurrentFps(text)
+        }
+        shown = if (leadsWithCurrent) current else fps.toDouble()
         val hiddenByRange = baseline > 0.0 && qualityPercent(shown.toFloat(), baseline).let { it < showRange[0] || it > showRange[1] }
         val hiddenByNumber = hideAboveNumber > 0 && shown > hideAboveNumber
 
