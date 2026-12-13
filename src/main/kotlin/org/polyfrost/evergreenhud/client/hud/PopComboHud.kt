@@ -2,6 +2,7 @@ package org.polyfrost.evergreenhud.client.hud
 
 //? if > 1.8.9
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.player.Player
 import org.polyfrost.evergreenhud.client.utils.CachedTextHud
 import org.polyfrost.oneconfig.api.config.v1.annotations.Number
@@ -12,6 +13,7 @@ import org.polyfrost.oneconfig.api.event.v1.events.PacketEvent
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.event.v1.invoke.EventHandler
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
+import java.util.concurrent.ConcurrentLinkedQueue
 
 class PopComboHud : CachedTextHud(
     title = "Pop Combo",
@@ -30,11 +32,7 @@ class PopComboHud : CachedTextHud(
 
     private var handlers = emptyList<EventHandler<*>>()
 
-    @Volatile
-    private var pendingPops = 0
-
-    @Volatile
-    private var pendingReset = false
+    private val pendingPops = ConcurrentLinkedQueue<() -> Entity?>()
 
     private var currentPops = 0
         set(value) {
@@ -52,27 +50,24 @@ class PopComboHud : CachedTextHud(
         handlers = listOf(
             eventHandler<TickEvent.Start> {
                 val player = mc.player
-                if (player == null || player.health <= 0F || pendingReset) {
-                    pendingReset = false
-                    pendingPops = 0
+                if (player == null || player.health <= 0F) {
+                    pendingPops.clear()
                     currentPops = 0
                     return@eventHandler
                 }
-                if (pendingPops > 0) {
-                    currentPops += pendingPops
-                    pendingPops = 0
+                var pops = currentPops
+                while (true) {
+                    val popped = pendingPops.poll()?.invoke() ?: break
+                    if (popped !is Player) continue
+                    if (popped == player) pops = 0
+                    else if (popped.distanceTo(player) <= maxDistance) pops++
                 }
+                currentPops = pops
             },
             //? if > 1.8.9 {
             eventHandler { (packet): PacketEvent.Receive ->
                 if (packet !is ClientboundEntityEventPacket || packet.eventId.toInt() != 35) return@eventHandler
-                val self = mc.player ?: return@eventHandler
-                val popped = packet.getEntity(mc.level ?: return@eventHandler) as? Player ?: return@eventHandler
-                if (popped == self) {
-                    pendingReset = true
-                } else if (popped.distanceTo(self) <= maxDistance) {
-                    pendingPops++
-                }
+                pendingPops.add { mc.level?.let(packet::getEntity) }
             },
             //?}
         )
