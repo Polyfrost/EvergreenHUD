@@ -4,7 +4,9 @@ package org.polyfrost.evergreenhud.client.hud
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.player.Player
+import org.polyfrost.evergreenhud.client.ServerDamageEntityEvent
 import org.polyfrost.evergreenhud.client.utils.CachedTextHud
+import org.polyfrost.evergreenhud.client.utils.uniqueEntityId
 import org.polyfrost.oneconfig.api.config.v1.annotations.Number
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Text
@@ -21,8 +23,8 @@ class PopComboHud : CachedTextHud(
     suffix = " pops",
     defaultText = "0",
 ) {
-    @Slider(title = "Max Distance", description = "Only count totem pops of players within this many blocks of you.", min = 4F, max = 64F, step = 1F)
-    var maxDistance = 16F
+    @Slider(title = "Discard Time", description = "Reset the combo when you have not hit or popped your target for this many seconds.", min = 1F, max = 30F, step = 1F)
+    var discardTime = 10F
 
     @Text(title = "No Pop Message")
     var noPopMessage = "0"
@@ -32,7 +34,11 @@ class PopComboHud : CachedTextHud(
 
     private var handlers = emptyList<EventHandler<*>>()
 
-    private val pendingPops = ConcurrentLinkedQueue<() -> Entity?>()
+    // Hits and pops arrive off the client thread; they are applied on the client tick in arrival order.
+    private val pending = ConcurrentLinkedQueue<() -> Unit>()
+
+    private var targetId = -1
+    private var lastActivityTime = 0L
 
     private var currentPops = 0
         set(value) {
@@ -49,25 +55,27 @@ class PopComboHud : CachedTextHud(
 
         handlers = listOf(
             eventHandler<TickEvent.Start> {
-                val player = mc.player
-                if (player == null || player.health <= 0F) {
-                    pendingPops.clear()
-                    currentPops = 0
+                if (mc.player.let { it == null || it.health <= 0F }) {
+                    pending.clear()
+                    reset()
                     return@eventHandler
                 }
-                var pops = currentPops
-                while (true) {
-                    val popped = pendingPops.poll()?.invoke() ?: break
-                    if (popped !is Player) continue
-                    if (popped == player) pops = 0
-                    else if (popped.distanceTo(player) <= maxDistance) pops++
+                while (true) (pending.poll() ?: break).invoke()
+                if (targetId != -1 && System.currentTimeMillis() - lastActivityTime >= discardTime * 1000L) {
+                    reset()
                 }
-                currentPops = pops
+            },
+            eventHandler { (attacker, target): ServerDamageEntityEvent ->
+                if (attacker != mc.player || target !is Player || target == attacker) return@eventHandler
+                val id = target.uniqueEntityId
+                val time = System.currentTimeMillis()
+                pending.add { onTargetHit(id, time) }
             },
             //? if > 1.8.9 {
             eventHandler { (packet): PacketEvent.Receive ->
                 if (packet !is ClientboundEntityEventPacket || packet.eventId.toInt() != 35) return@eventHandler
-                pendingPops.add { mc.level?.let(packet::getEntity) }
+                val time = System.currentTimeMillis()
+                pending.add { mc.level?.let(packet::getEntity)?.let { onPop(it, time) } }
             },
             //?}
         )
@@ -80,6 +88,28 @@ class PopComboHud : CachedTextHud(
             }
             updateWhenChanged("minPops")
         }
+    }
+
+    private fun onTargetHit(id: Int, time: Long) {
+        if (id != targetId) {
+            currentPops = 0
+            targetId = id
+        }
+        lastActivityTime = time
+    }
+
+    private fun onPop(entity: Entity, time: Long) {
+        if (entity == mc.player) {
+            reset()
+        } else if (targetId != -1 && entity.uniqueEntityId == targetId) {
+            currentPops++
+            lastActivityTime = time
+        }
+    }
+
+    private fun reset() {
+        currentPops = 0
+        targetId = -1
     }
 
     override fun shouldShow(): Boolean = minPops <= 0F || currentPops >= minPops.toInt()
