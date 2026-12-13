@@ -34,7 +34,6 @@ class PopComboHud : CachedTextHud(
 
     private var handlers = emptyList<EventHandler<*>>()
 
-    // Hits and pops arrive off the client thread; they are applied on the client tick in arrival order.
     private val pending = ConcurrentLinkedQueue<() -> Unit>()
 
     private var targetId = -1
