@@ -29,12 +29,26 @@ import net.minecraft.client.gui.Hud
 class EffectIcon private constructor(private val contents: SpriteContents, private val bitmap: PolyBitmap) {
     val width: Int get() = contents.width()
 
+    private val animation: Accessor_SpriteContents_AnimatedTexture?
+        get() = (contents as AnimatedSpriteContents).`evergreenhud$animation`() as Accessor_SpriteContents_AnimatedTexture?
+
+    private val state: Accessor_SpriteContents_AnimationState?
+        get() = (contents as AnimatedSpriteContents).`evergreenhud$animationState`() as Accessor_SpriteContents_AnimationState?
+
+    val animated: Boolean get() = animation != null && state != null
+
+    fun frameKey(): Int {
+        val animation = animation ?: return 0
+        val state = state ?: return 0
+        val sub = if (animation.`evergreenhud$interpolateFrames`()) state.`evergreenhud$subFrame`() else 0
+        return state.`evergreenhud$frame`() * 65536 + sub
+    }
+
     fun draw(ctx: RenderContext, x: Float, y: Float, w: Float, h: Float, tint: PolyColor, filter: FilterQuality) {
         val frameU = contents.width().toFloat() / bitmap.width
         val frameV = contents.height().toFloat() / bitmap.height
-        val sprite = contents as AnimatedSpriteContents
-        val animation = sprite.`evergreenhud$animation`() as Accessor_SpriteContents_AnimatedTexture?
-        val state = sprite.`evergreenhud$animationState`() as Accessor_SpriteContents_AnimationState?
+        val animation = animation
+        val state = state
         if (animation == null || state == null) {
             ctx.image(bitmap, x, y, w, h, 0f, 0f, frameU, frameV, tint, filter)
             return

@@ -44,6 +44,7 @@ import org.polyfrost.compose.render.FilterQuality
 import org.polyfrost.compose.render.ImageLoader
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
+import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.compose.runtime.PolyComposeClock
 import org.polyfrost.compose.runtime.PolyComposeRuntime
 import org.polyfrost.evergreenhud.client.utils.SCHEMA_CONTENT_SCALE
@@ -1264,7 +1265,8 @@ class PotionEffectsHud : Hud(
             val downscaled = w * pixelsPerUnit * (if (isReal) effectiveScale else 1f) < icon.width
             val sampling = if (downscaled) FilterQuality.Low else FilterQuality.None
             //? if > 1.8.9 {
-            live { icon.draw(this, x, y, w, h, tint, sampling) }
+            if (icon.animated) renderer.live(x, y, w, h, icon::frameKey) { icon.draw(RenderContext(it), x, y, w, h, tint, sampling) }
+            else icon.draw(this, x, y, w, h, tint, sampling)
             //?} else
             //image(icon, x, y, w, h, 0f, 0f, 1f, 1f, tint, sampling)
         }
