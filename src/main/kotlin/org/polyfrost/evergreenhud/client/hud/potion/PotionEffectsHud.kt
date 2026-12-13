@@ -9,9 +9,14 @@ import androidx.compose.runtime.remember
 //? if > 1.8.9 {
 import net.minecraft.core.Holder
 import net.minecraft.core.registries.BuiltInRegistries
+//? if < 1.21.11
+//import net.minecraft.resources.ResourceLocation
+//? if >= 1.21.11
+import net.minecraft.resources.Identifier as ResourceLocation
 import net.minecraft.world.effect.MobEffect
 import net.minecraft.world.effect.MobEffectCategory
 import net.minecraft.world.effect.MobEffectInstance
+import org.polyfrost.compose.minecraft.mc.McSprites
 //?} else {
 /*import net.minecraft.client.resource.language.I18n
 import net.minecraft.entity.living.effect.StatusEffect
@@ -19,6 +24,10 @@ import net.minecraft.entity.living.effect.StatusEffectInstance as MobEffectInsta
 import net.ornithemc.osl.core.api.util.NamespacedIdentifiers
 import net.ornithemc.osl.resource.loader.api.client.ClientResourceLoaderEvents
 import net.ornithemc.osl.resource.loader.api.resource.manager.ResourceManager
+import org.polyfrost.compose.render.FilterQuality
+import org.polyfrost.compose.render.ImageLoader
+import org.polyfrost.compose.render.PolyBitmap
+import org.polyfrost.oneconfig.api.platform.v1.Platform
 import java.util.function.BiConsumer
 import kotlin.math.roundToInt
 *///?}
@@ -40,11 +49,7 @@ import org.polyfrost.compose.mc.McFontQueue
 import org.polyfrost.compose.render.FontManager
 import org.polyfrost.compose.render.PolyFont
 
-import org.polyfrost.compose.render.FilterQuality
-import org.polyfrost.compose.render.ImageLoader
-import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
-import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.compose.runtime.PolyComposeClock
 import org.polyfrost.compose.runtime.PolyComposeRuntime
 import org.polyfrost.evergreenhud.client.utils.SCHEMA_CONTENT_SCALE
@@ -73,7 +78,6 @@ import org.polyfrost.oneconfig.api.hud.v1.Section
 import org.polyfrost.oneconfig.api.hud.v1.Weight
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 
-import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
 import org.polyfrost.oneconfig.utils.v1.MHUtils.setAccessible
 import org.slf4j.LoggerFactory
@@ -86,7 +90,7 @@ import kotlin.time.Duration.Companion.milliseconds
 private const val ICON = 18f
 
 //? if > 1.8.9 {
-private typealias EffectIconImage = EffectIcon
+private typealias EffectIconImage = String
 //?} else
 //private typealias EffectIconImage = PolyBitmap
 private const val LINE_GAP = 1f
@@ -191,8 +195,9 @@ class PotionEffectsHud : Hud(
         private val PROPERTY_CALLBACKS = Property::class.java.getDeclaredField("callbacks").apply { setAccessible() }
 
         private val measureClock = PolyComposeClock()
+
         //? if > 1.8.9 {
-        fun iconFor(effect: Holder<MobEffect>): EffectIcon? = EffectIcon.of(effect)
+        private fun iconFor(id: ResourceLocation): String? = id.toString().takeIf { McSprites.mobEffectSprite(it) != null }
         //?} else {
         /*private val iconCache = HashMap<Int, PolyBitmap?>()
 
@@ -874,7 +879,7 @@ class PotionEffectsHud : Hud(
         //? if > 1.8.9 {
         val mobEffect = effect.effect.value()
         return row(
-            effect.effect,
+            BuiltInRegistries.MOB_EFFECT.getKey(mobEffect),
             localizedNameOf(effect),
             effect.duration,
             amplifierOf(effect),
@@ -896,8 +901,8 @@ class PotionEffectsHud : Hud(
         *///?}
     }
 
-    //~ if = 1.8.9 'Holder<MobEffect>?' -> 'StatusEffect?'
-    private fun row(id: Holder<MobEffect>?, name: String, ticks: Int, amplifier: Int, infinite: Boolean, values: EffectComponentValues, dimmed: Boolean = false): Row {
+    //~ if = 1.8.9 'ResourceLocation?' -> 'StatusEffect?'
+    private fun row(id: ResourceLocation?, name: String, ticks: Int, amplifier: Int, infinite: Boolean, values: EffectComponentValues, dimmed: Boolean = false): Row {
         val level = amplifier + 1
         val amplifierText = if (values.showAmplifier && level > 1) {
             if (values.amplifierStyle == ROMAN) roman(level) else level.toString()
@@ -1260,15 +1265,15 @@ class PotionEffectsHud : Hud(
     private fun Icon(icon: EffectIconImage, size: Float, alpha: Float, blink: (() -> Float)?, modifier: PolyModifier = PolyModifier) {
         val sized = remember(modifier, size, blink) { modifier.size(size, size).fade(blink) }
         NodeCanvas(sized) { x, y, w, h ->
-            val tint = PolyColor.WHITE.withAlpha((255f * alpha).toInt().coerceIn(0, 255))
+            //? if > 1.8.9 {
+            McSprites.mobEffectSprite(icon)?.let { McSprites.drawAtlasSprite(this, it, x, y, w, h, alpha) }
+            //?} else {
+            /*val tint = PolyColor.WHITE.withAlpha((255f * alpha).toInt().coerceIn(0, 255))
             val pixelsPerUnit = Platform.screen().let { if (it.guiWidth() > 0) it.viewportWidth().toFloat() / it.guiWidth() else 1f }
             val downscaled = w * pixelsPerUnit * (if (isReal) effectiveScale else 1f) < icon.width
             val sampling = if (downscaled) FilterQuality.Low else FilterQuality.None
-            //? if > 1.8.9 {
-            if (icon.animated) renderer.live(x, y, w, h, icon::frameKey) { icon.draw(RenderContext(it), x, y, w, h, tint, sampling) }
-            else icon.draw(this, x, y, w, h, tint, sampling)
-            //?} else
-            //image(icon, x, y, w, h, 0f, 0f, 1f, 1f, tint, sampling)
+            image(icon, x, y, w, h, 0f, 0f, 1f, 1f, tint, sampling)
+            *///?}
         }
     }
 
