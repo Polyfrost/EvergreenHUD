@@ -78,7 +78,11 @@ class PopComboHud : CachedTextHud(
         )
 
         if (isReal) {
-            updateWhenChanged("noPopMessage")
+            updateWithText(noPopMessage)
+            addCallback("noPopMessage") { message: String ->
+                if (currentPops == 0) updateWithText(message)
+                false
+            }
             updateWhenChanged("minPops")
         }
     }
