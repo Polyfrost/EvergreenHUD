@@ -70,6 +70,8 @@ object EvergreenHudClient : ClientModInitializer {
         )
 
         huds.forEach { register(it) }
+        //? if > 1.8.9
+        register(::PopComboHud)
 
         register(::BatteryHud) { Battery.isSupported() }
         register(::MediaHud) { MediaService.isSupported() }
