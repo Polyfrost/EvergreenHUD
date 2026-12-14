@@ -24,6 +24,7 @@ import org.polyfrost.compose.composables.margin
 import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.layout.PolyAlign
 import org.polyfrost.compose.mc.McFontQueue
+import org.polyfrost.compose.render.FontManager
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.render.PolyFont
 import org.polyfrost.compose.render.snappedRect
@@ -531,7 +532,7 @@ class KeystrokesHud : Hud(
         val fg = keyFg(progress.text.floatValue)
         NodeBox(modifier = keyModifier(w, h, align).clip(keyRadius.coerceAtLeast(0f))) {
             KeyBackground(progress.bg.floatValue, w, h)
-            val subScale = if (sub == null) 0f else remember(applyCase(sub), w, h, cpsScale, textScale, font, getPoppinsFontName()) { fitSubScale(sub, w, h) }
+            val subScale = if (sub == null) 0f else remember(applyCase(sub), w, h, cpsScale, textScale, font, getPoppinsFontName(), FontManager.revision) { fitSubScale(sub, w, h) }
             if (font == Font.Minecraft) {
                 val lineH = McFontQueue.measureTextHeight(textScale)
                 val lineGap = LINE_GAP * textScale
@@ -565,7 +566,7 @@ class KeystrokesHud : Hud(
             textW = subFont.measureTextWidth(text)
             textH = subFont.metrics.let { it.descent - it.ascent }
             val labelH = textH * textScale / scale
-            roomH = maxOf(h - labelH - LINE_GAP * textScale, labelH * cpsScale)
+            roomH = h - labelH - LINE_GAP * textScale
         }
         var fit = scale
         if (textW > w) fit = minOf(fit, scale * w / textW)
