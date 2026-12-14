@@ -17,6 +17,7 @@ import net.minecraft.world.effect.MobEffect
 import net.minecraft.world.effect.MobEffectCategory
 import net.minecraft.world.effect.MobEffectInstance
 import org.polyfrost.compose.minecraft.mc.McSprites
+import org.polyfrost.compose.render.RenderContext
 //?} else {
 /*import net.minecraft.client.resource.language.I18n
 import net.minecraft.entity.living.effect.StatusEffect
@@ -386,6 +387,8 @@ class PotionEffectsHud : Hud(
     private var writtenRelativeY = Float.NaN
 
     private var fontRevision = mutableIntStateOf(FontManager.revision)
+    //? if > 1.8.9
+    private var spriteRevision = McSprites.revision
 
     private var tickHandler: EventHandler<*>? = null
 
@@ -598,11 +601,16 @@ class PotionEffectsHud : Hud(
         layoutState.value = Layout(spacing, direction(), layoutMode(), autoTextAlign())
         val fontsChanged = fontRevision.intValue != FontManager.revision
         if (fontsChanged) fontRevision.intValue = FontManager.revision
+        //? if > 1.8.9 {
+        val spritesChanged = spriteRevision != McSprites.revision
+        if (spritesChanged) spriteRevision = McSprites.revision
+        //?} else
+        //val spritesChanged = false
         val next = buildRows()
         val rowsChanged = next != rows.value
         if (rowsChanged) rows.value = next
         val sectionChanged = settleLayoutSection()
-        return rowsChanged || sectionChanged || fontsChanged
+        return rowsChanged || sectionChanged || fontsChanged || spritesChanged
     }
 
     override fun onEditorDragStart() {
@@ -1264,17 +1272,27 @@ class PotionEffectsHud : Hud(
     @Composable
     private fun Icon(icon: EffectIconImage, size: Float, alpha: Float, blink: (() -> Float)?, modifier: PolyModifier = PolyModifier) {
         val sized = remember(modifier, size, blink) { modifier.size(size, size).fade(blink) }
-        NodeCanvas(sized) { x, y, w, h ->
-            //? if > 1.8.9 {
-            McSprites.mobEffectSprite(icon)?.let { McSprites.drawAtlasSprite(this, it, x, y, w, h, alpha) }
-            //?} else {
-            /*val tint = PolyColor.WHITE.withAlpha((255f * alpha).toInt().coerceIn(0, 255))
+        //? if > 1.8.9 {
+        val revision = McSprites.revision
+        val onDraw: RenderContext.(Float, Float, Float, Float) -> Unit = remember(revision, icon, alpha) {
+            { x, y, w, h ->
+                val sprite = McSprites.mobEffectSprite(icon)
+                if (sprite == null || !McSprites.drawAtlasSprite(this, sprite, x, y, w, h, alpha)) {
+                    val tint = ((255f * alpha).toInt().coerceIn(0, 255) shl 24) or 0xFFFFFF
+                    McSprites.mobEffect(icon)?.let { McSprites.draw(this, it, x, y, w, h, tint = tint) }
+                }
+            }
+        }
+        NodeCanvas(sized, onDraw = onDraw)
+        //?} else {
+        /*NodeCanvas(sized) { x, y, w, h ->
+            val tint = PolyColor.WHITE.withAlpha((255f * alpha).toInt().coerceIn(0, 255))
             val pixelsPerUnit = Platform.screen().let { if (it.guiWidth() > 0) it.viewportWidth().toFloat() / it.guiWidth() else 1f }
             val downscaled = w * pixelsPerUnit * (if (isReal) effectiveScale else 1f) < icon.width
             val sampling = if (downscaled) FilterQuality.Low else FilterQuality.None
             image(icon, x, y, w, h, 0f, 0f, 1f, 1f, tint, sampling)
-            *///?}
         }
+        *///?}
     }
 
     private fun mcText(text: String, style: Int): String {
