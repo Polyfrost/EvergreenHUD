@@ -3,15 +3,14 @@
 package org.polyfrost.evergreenhud.client.config
 
 import org.polyfrost.compose.render.PolyColor
-import org.polyfrost.oneconfig.api.config.v1.copy
 import org.polyfrost.oneconfig.api.config.v1.Config
 import org.polyfrost.oneconfig.api.config.v1.Property
+import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color
 import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.hud.v1.Font
-import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudStyles
 import org.polyfrost.oneconfig.api.hud.v1.Weight
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
@@ -90,38 +89,10 @@ object GlobalConfig : Config(
     @Slider(title = "Custom Scale", min = 0.5f, max = 4f, step = 0.05f, subcategory = "Layout & Scale")
     var customScale = 1f
 
-    private val appliers: Map<String, (Hud) -> Unit> = linkedMapOf(
-        "font" to { h -> h.font = font },
-        "textColor" to { h -> h.textPolyColor = textColor },
-        "textScale" to { h -> h.textScale = textScale },
-        "textWeight" to { h -> h.textWeight = textWeight },
-        "caseType" to { h -> h.caseType = caseType },
-        "textBold" to { h -> h.textBold = textBold },
-        "textItalic" to { h -> h.textItalic = textItalic },
-        "textUnderline" to { h -> h.textUnderline = textUnderline },
-        "showBackground" to { h ->
-            if (h.hasBackground()) {
-                h.showBackground = showBackground
-            }
-        },
-        "bgColor" to { h ->
-            if (h.hasBackground()) {
-                h.bgPolyColor = bgColor
-            }
-        },
-        "bgRadius" to { h -> if (h.hasBackground()) h.bgRadius = bgRadius },
-        "showShadow" to { h -> h.showShadow = showShadow },
-        "shadowColor" to { h ->
-            h.shadowPolyColor = shadowColor
-        },
-        "shadowOffsetX" to { h -> h.shadowOffsetX = shadowOffsetX },
-        "shadowOffsetY" to { h -> h.shadowOffsetY = shadowOffsetY },
-        "padTop" to { h -> h.padTop = padTop },
-        "padBottom" to { h -> h.padBottom = padBottom },
-        "padLeft" to { h -> h.padLeft = padLeft },
-        "padRight" to { h -> h.padRight = padRight },
-        "useGuiScale" to { h -> h.useGuiScale = useGuiScale },
-        "customScale" to { h -> h.customScale = customScale },
+    private val styleOptions = listOf(
+        "font", "textColor", "textScale", "textWeight", "caseType", "textBold", "textItalic", "textUnderline",
+        "showBackground", "bgColor", "bgRadius", "showShadow", "shadowColor", "shadowOffsetX", "shadowOffsetY",
+        "padTop", "padBottom", "padLeft", "padRight", "useGuiScale", "customScale",
     )
 
     override fun initialize(byConfigManager: Boolean) {
@@ -137,13 +108,42 @@ object GlobalConfig : Config(
             if (useGuiScale) Property.Display.DISABLED else Property.Display.SHOWN
         }
 
-        for ((option, apply) in appliers) {
+        for (option in styleOptions) {
             addCallback(option) { _: Any? ->
-                broadcast(apply)
+                pushDefaults()
                 false
             }
         }
     }
 
-    private fun broadcast(apply: (Hud) -> Unit) = HudStyles.applyToAll(id, apply)
+    override fun onInitialized(tree: Tree) {
+        super.onInitialized(tree)
+        pushDefaults()
+    }
+
+    private fun pushDefaults() = HudStyles.setDefault(id, toHudStyle())
+
+    private fun toHudStyle() = HudStyles.getDefault(id).copy(
+        font = font,
+        textColor = textColor,
+        textScale = textScale,
+        textWeight = textWeight,
+        caseType = caseType,
+        textBold = textBold,
+        textItalic = textItalic,
+        textUnderline = textUnderline,
+        background = showBackground,
+        backgroundColor = bgColor,
+        radius = bgRadius,
+        shadow = showShadow,
+        shadowColor = shadowColor,
+        shadowOffsetX = shadowOffsetX,
+        shadowOffsetY = shadowOffsetY,
+        paddingTop = padTop,
+        paddingBottom = padBottom,
+        paddingLeft = padLeft,
+        paddingRight = padRight,
+        useGuiScale = useGuiScale,
+        scale = customScale,
+    )
 }
