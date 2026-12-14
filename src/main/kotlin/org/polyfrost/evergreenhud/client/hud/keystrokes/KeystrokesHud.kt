@@ -9,6 +9,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import net.minecraft.client.KeyMapping
 import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.composables.NodeCanvas
@@ -23,7 +24,9 @@ import org.polyfrost.compose.composables.margin
 import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.layout.PolyAlign
 import org.polyfrost.compose.mc.McFontQueue
+import org.polyfrost.compose.render.FontManager
 import org.polyfrost.compose.render.PolyColor
+import org.polyfrost.compose.render.PolyFont
 import org.polyfrost.compose.render.snappedRect
 import org.polyfrost.evergreenhud.client.utils.SCHEMA_CONTENT_SCALE
 import org.polyfrost.evergreenhud.client.utils.addHudSchema
@@ -149,6 +152,9 @@ class KeystrokesHud : Hud(
     )
     var cpsMode = CPS_NONE
 
+    @Slider(title = "CPS Text Size", description = "Size of the Small click counter, relative to the key text.", min = 0.25F, max = 1F, step = 0.05F)
+    var cpsScale = CPS_SCALE
+
     @Slider(title = "Key Spacing", description = "Gap between keys.", min = 0F, max = 10F, step = 0.5F)
     var keyGap = DEFAULT_GAP
 
@@ -240,6 +246,9 @@ class KeystrokesHud : Hud(
             addDependency("cpsMode", null) {
                 if (showClicks) Property.Display.SHOWN else Property.Display.DISABLED
             }
+            addDependency("cpsScale", null) {
+                if (showClicks && cpsMode == CPS_SMALL) Property.Display.SHOWN else Property.Display.HIDDEN
+            }
             for (option in listOf("spaceH", "spaceLineW", "spaceLineH", "jumpPulse")) {
                 addDependency(option, null) {
                     if (showJump) Property.Display.SHOWN else Property.Display.DISABLED
@@ -257,7 +266,7 @@ class KeystrokesHud : Hud(
                 }
             }
             for (option in listOf(
-                "mode", "rows", "arrows", "cpsMode", "keyGap", "spaceH", "spaceLineW", "spaceLineH", "keyRadius",
+                "mode", "rows", "arrows", "cpsMode", "cpsScale", "keyGap", "spaceH", "spaceLineW", "spaceLineH", "keyRadius",
                 "customBind", "customLabel", "customWidth", "customHeight",
             )) {
                 addCallback(option) {
@@ -523,7 +532,7 @@ class KeystrokesHud : Hud(
         val fg = keyFg(progress.text.floatValue)
         NodeBox(modifier = keyModifier(w, h, align).clip(keyRadius.coerceAtLeast(0f))) {
             KeyBackground(progress.bg.floatValue, w, h)
-            val subScale = textScale * CPS_SCALE
+            val subScale = if (sub == null) 0f else remember(applyCase(sub), w, h, cpsScale, textScale, font, getPoppinsFontName(), FontManager.revision) { fitSubScale(sub, w, h) }
             if (font == Font.Minecraft) {
                 val lineH = McFontQueue.measureTextHeight(textScale)
                 val lineGap = LINE_GAP * textScale
@@ -540,6 +549,29 @@ class KeystrokesHud : Hud(
                 }
             }
         }
+    }
+
+    private fun fitSubScale(sub: String, w: Float, h: Float): Float {
+        val scale = textScale * cpsScale
+        val text = applyCase(sub)
+        val textW: Float
+        val textH: Float
+        val roomH: Float
+        if (font == Font.Minecraft) {
+            textW = McFontQueue.measureTextWidth(text, scale) - scale
+            textH = McFontQueue.measureTextHeight(scale)
+            roomH = h - McFontQueue.measureTextHeight(textScale) - LINE_GAP * textScale
+        } else {
+            val subFont = PolyFont(getPoppinsFontName(), FONT * scale)
+            textW = subFont.measureTextWidth(text)
+            textH = subFont.metrics.let { it.descent - it.ascent }
+            val labelH = textH * textScale / scale
+            roomH = h - labelH - LINE_GAP * textScale
+        }
+        var fit = scale
+        if (textW > w) fit = minOf(fit, scale * w / textW)
+        if (roomH > 0f && textH > roomH) fit = minOf(fit, scale * roomH / textH)
+        return fit
     }
 
     @Composable
