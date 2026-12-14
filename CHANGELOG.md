@@ -1,4 +1,6 @@
 ## Unreleased changes
+- The Background style now works on the Keystrokes HUD, including borders, and replaces its unpressed key color, text color and corner radius settings. Existing HUDs are converted so they look the same as before
+- The Text style color now applies to Potion Effects names and durations, unless Separate Name/Duration Formatting is on
 - Hid the prefix, suffix and brackets options on the Custom Text and Item Lore HUDs, which didn't do anything
 - Fixed TPS format string changes not showing until the next sample, and accuracy changes dropping the format string
 - Fixed the Ping HUD preview showing -1ms
@@ -7,6 +9,7 @@
 - Fixed the media HUD's Album Art Background settings not updating right away
 - Fixed the Shape and Custom Image HUDs not updating right away when their settings change
 - Fixed Keystrokes showing the old key names after rebinding a key
+- Fixed the global text color overwriting the Clock HUD's hand colors
 
 ## 3.10.4
 - Fixed the media and lyrics HUD playhead drifting when the playback speed isn't 1x
