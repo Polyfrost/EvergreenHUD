@@ -9,6 +9,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import net.minecraft.client.KeyMapping
 import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.composables.NodeCanvas
@@ -530,7 +531,7 @@ class KeystrokesHud : Hud(
         val fg = keyFg(progress.text.floatValue)
         NodeBox(modifier = keyModifier(w, h, align).clip(keyRadius.coerceAtLeast(0f))) {
             KeyBackground(progress.bg.floatValue, w, h)
-            val subScale = if (sub == null) 0f else fitSubScale(sub, w, h)
+            val subScale = if (sub == null) 0f else remember(applyCase(sub), w, h, cpsScale, textScale, font, getPoppinsFontName()) { fitSubScale(sub, w, h) }
             if (font == Font.Minecraft) {
                 val lineH = McFontQueue.measureTextHeight(textScale)
                 val lineGap = LINE_GAP * textScale
@@ -564,7 +565,7 @@ class KeystrokesHud : Hud(
             textW = subFont.measureTextWidth(text)
             textH = subFont.metrics.let { it.descent - it.ascent }
             val labelH = textH * textScale / scale
-            roomH = maxOf(h - labelH - LINE_GAP * textScale, labelH * CPS_SCALE)
+            roomH = maxOf(h - labelH - LINE_GAP * textScale, labelH * cpsScale)
         }
         var fit = scale
         if (textW > w) fit = minOf(fit, scale * w / textW)
