@@ -198,7 +198,7 @@ class PotionEffectsHud : Hud(
         private val measureClock = PolyComposeClock()
 
         //? if > 1.8.9 {
-        private fun iconFor(id: ResourceLocation): String? = id.toString().takeIf { McSprites.mobEffectSprite(it) != null }
+        private fun iconFor(id: ResourceLocation): String? = id.toString().takeIf { McSprites.mobEffectSprite(it) != null || McSprites.mobEffect(it) != null }
         //?} else {
         /*private val iconCache = HashMap<Int, PolyBitmap?>()
 
