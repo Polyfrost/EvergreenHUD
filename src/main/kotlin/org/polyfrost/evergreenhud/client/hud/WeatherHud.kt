@@ -79,7 +79,7 @@ class WeatherHud : SpacedTextHud(
                 "#temp",
                 "#temp (feels like #feels)",
                 "#cond, #temp, #wind",
-                "#cond, #temp (feels like #feels), #humidity humidity, #wind, #precip",
+                "#cond, #temp (feels like #feels), #humidity humidity, #wind, #precip, #daynight",
             )
             RealWeather.ensureStarted()
             applyLocation()

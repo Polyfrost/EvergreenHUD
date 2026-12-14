@@ -72,7 +72,7 @@ class EffectComponentSettings : EffectComponentValues {
     @Switch(title = "Show Effect(s)", subcategory = "Filtering")
     override var showEffects = true
 
-    @MultiSelectDropdown(title = "Beacon Effects", subcategory = "Filtering", options = ["Show beacon effects", "Show other effects"])
+    @MultiSelectDropdown(title = "Beacon & Conduit Effects", subcategory = "Filtering", options = ["Show beacon and conduit effects", "Show other effects"])
     override var ambientFilter = booleanArrayOf(true, true)
 
     @MultiSelectDropdown(title = "Effect Categories", subcategory = "Filtering", options = ["Show all beneficial", "Show all neutral", "Show all harmful"])

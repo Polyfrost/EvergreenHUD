@@ -68,9 +68,13 @@ abstract class SpacedTextHud(
         val preset = getProperty("formatPreset")
         val format = getProperty("formatString")
         val custom = formats.size
-        preset.setAsSilently(formats.indexOf(format.getAs<String>()).takeIf { it >= 0 } ?: custom)
+        var current = formats.indexOf(format.getAs<String>()).takeIf { it >= 0 } ?: custom
+        var lastCustom: String? = null
+        preset.setAsSilently(current)
         addCallback("formatPreset") { i: Int ->
-            if (i < custom) format.setAs(formats[i])
+            if (current == custom) lastCustom = format.getAs<String>()
+            if (i < custom) format.setAs(formats[i]) else lastCustom?.let { format.setAs(it) }
+            current = i
             false
         }
         hideIf("formatString") { preset.getAs<Int>() != custom }

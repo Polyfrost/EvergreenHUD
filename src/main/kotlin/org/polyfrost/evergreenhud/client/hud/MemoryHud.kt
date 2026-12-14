@@ -19,7 +19,7 @@ class MemoryHud : CachedTextHud(
     )
     var displayType = 0
 
-    @Switch(title = "Always Show Decimals", description = "Shows 1.50 GB instead of 1.5 GB.")
+    @Switch(title = "Always Show Decimals", description = "Shows 1.0 GB instead of 1 GB.")
     var trailingZeros = false
 
     @Number(title = "Update Every (seconds)", description = "Needs a game restart.", min = 0.5F, max = 5F)
