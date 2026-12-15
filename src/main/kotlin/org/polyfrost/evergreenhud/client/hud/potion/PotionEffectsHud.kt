@@ -265,7 +265,7 @@ class PotionEffectsHud : Hud(
         }
         *///?}
 
-        private fun roman(value: Int): String {
+        internal fun roman(value: Int): String {
             if (value < 1 || value > 3999) return value.toString()
             val builder = StringBuilder()
             var left = value
