@@ -2,6 +2,7 @@
 - The Background style now works on the Keystrokes HUD, including borders, and replaces its unpressed key color, text color and corner radius settings. Existing HUDs are converted so they look the same as before
 - The Text style color now applies to Potion Effects names and durations, unless Separate Name/Duration Formatting is on
 - Hid the prefix, suffix and brackets options on the Custom Text and Item Lore HUDs, which didn't do anything
+- Added an Icon Size option to the Potion Effects HUD
 - Fixed TPS format string changes not showing until the next sample, and accuracy changes dropping the format string
 - Fixed the Ping HUD preview showing -1ms
 - Fixed the Direction and Mouse Strokes HUDs rounding off their corners when the background is off
