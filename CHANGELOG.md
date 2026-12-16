@@ -10,6 +10,7 @@
 - Fixed the Shape and Custom Image HUDs not updating right away when their settings change
 - Fixed Keystrokes showing the old key names after rebinding a key
 - Fixed the global text color overwriting the Clock HUD's hand colors
+- Fixed the media HUD buttons taking clicks while a menu like pause or options was open. They now only work in chat and the PolyCompose HUD input screen
 
 ## 3.10.4
 - Fixed the media and lyrics HUD playhead drifting when the playback speed isn't 1x
