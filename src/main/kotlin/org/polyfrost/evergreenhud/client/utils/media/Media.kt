@@ -17,9 +17,10 @@ data class MediaInfo(
     val canToggle: Boolean,
     val artBytes: ByteArray? = null,
     val sampledAtMs: Long = System.currentTimeMillis(),
+    val rate: Double = 1.0,
 ) {
     fun positionAt(nowMs: Long): Long {
-        val elapsed = if (playing) (nowMs - sampledAtMs).coerceAtLeast(0L) else 0L
+        val elapsed = if (playing) ((nowMs - sampledAtMs).coerceAtLeast(0L) * rate).toLong() else 0L
         val position = positionMs + elapsed
         return if (lengthMs > 0) position.coerceAtMost(lengthMs) else position
     }

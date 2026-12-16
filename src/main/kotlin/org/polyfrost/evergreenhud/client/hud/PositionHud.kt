@@ -18,6 +18,7 @@ import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.event.v1.invoke.EventHandler
 import org.polyfrost.oneconfig.api.hud.v1.HudCellText
+import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.TextRun
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
@@ -95,7 +96,9 @@ class PositionHud : GenericNumberHud(
     @Color(title = "Pitch Color", subcategory = "Colors")
     var pitchColor = PolyColor(0xFFFFFFFF.toInt())
 
-    private val facing get() = Facing.parseExact(if (isReal) cameraYaw ?: 0f else yaw.toFloat())
+    // previews show behind the config menu, so real coordinates there would leak on stream
+    private val showsPreview get() = !isReal || HudManager.isEditing
+    private val facing get() = Facing.parseExact(if (showsPreview) yaw.toFloat() else cameraYaw ?: 0f)
     private var px = 0.0
     private var py = 0.0
     private var pz = 0.0
@@ -145,7 +148,7 @@ class PositionHud : GenericNumberHud(
 
     override fun update(): Boolean {
         val player = if (isReal) mc.player else null
-        if (!isReal) {
+        if (showsPreview) {
             px = PREVIEW_X
             py = PREVIEW_Y
             pz = PREVIEW_Z
@@ -164,7 +167,7 @@ class PositionHud : GenericNumberHud(
         val entries = createEntries()
         currentText = entries.joinToString(separator) { it.plain }
         val result = super.update()
-        if (isReal && player == null) return result
+        if (!showsPreview && player == null) return result
 
         val aligned = alignDirection && showDirection && displayMode == 0
         linesState.value = buildLines(entries)

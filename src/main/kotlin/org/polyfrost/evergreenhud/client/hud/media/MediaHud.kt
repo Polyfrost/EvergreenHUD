@@ -4,6 +4,7 @@ package org.polyfrost.evergreenhud.client.hud.media
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.composables.PolyModifier
@@ -11,7 +12,12 @@ import org.polyfrost.compose.composables.padding
 import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.render.FontManager
 import org.polyfrost.compose.render.PolyColor
+import org.polyfrost.evergreenhud.client.utils.SCHEMA_CONTENT_SCALE
+import org.polyfrost.evergreenhud.client.utils.addHudSchema
 import org.polyfrost.evergreenhud.client.utils.applyCase
+import org.polyfrost.evergreenhud.client.utils.migrateContentScale
+import org.polyfrost.evergreenhud.client.utils.migrateHudSchema
+import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.copy
 import org.polyfrost.evergreenhud.client.utils.media.MediaCommand
 import org.polyfrost.evergreenhud.client.utils.media.MediaInfo
@@ -226,6 +232,8 @@ class MediaHud : Hud(
 
     private var pop = mutableFloatStateOf(1f)
 
+    private var revision = mutableIntStateOf(0)
+
     @Transient
     private var popStart = 0L
 
@@ -351,6 +359,15 @@ class MediaHud : Hud(
 
     override fun canMergeBackground(): Boolean = true
 
+    override fun addToSerialized(tree: Tree) {
+        super.addToSerialized(tree)
+        tree.addHudSchema()
+    }
+
+    override fun migrateLoaded(saved: Tree): Boolean = migrateHudSchema(saved) { from ->
+        if (from < SCHEMA_CONTENT_SCALE) migrateContentScale()
+    }
+
     override fun setup() {
         super.setup()
         tree?.getProp("staticW")?.addMetadata("default", naturalWidth())
@@ -372,6 +389,7 @@ class MediaHud : Hud(
         for (option in options) {
             addCallback(option) {
                 styleDirty = true
+                revision.intValue++
                 updateAndRecalculate()
             }
         }
@@ -591,7 +609,7 @@ class MediaHud : Hud(
         if (jumped) {
             shownPosition = target
         } else {
-            val predicted = shownPosition + dt
+            val predicted = shownPosition + dt * info.rate
             val eased = predicted + (target - predicted) * (1.0 - exp(-dt / SMOOTHING_MS))
             shownPosition = maxOf(eased, shownPosition)
         }
@@ -601,22 +619,20 @@ class MediaHud : Hud(
 
     private val isStatic: Boolean get() = staticWidth && staticW > 0f && staticH > 0f
 
-    private val baseScale: Float get() = textScale.coerceAtLeast(0.01f)
-
     private val cardScale: Float
         get() = if (isStatic) {
             ((staticH - padTop - padBottom) / (MediaCardLayout.height(seekPosition) + 2f * MediaCardLayout.INSET)).coerceAtLeast(0.01f)
         } else {
-            baseScale
+            1f
         }
 
     private fun naturalWidth(): Float {
         val state = card.value ?: read() ?: return 0f
         val text = textWidth(state, cardFont())
-        return padLeft + padRight + (MediaCardLayout.width(showAlbumArt, text) + 2f * MediaCardLayout.INSET) * baseScale
+        return padLeft + padRight + MediaCardLayout.width(showAlbumArt, text) + 2f * MediaCardLayout.INSET
     }
 
-    private fun naturalHeight(): Float = padTop + padBottom + (MediaCardLayout.height(seekPosition) + 2f * MediaCardLayout.INSET) * baseScale
+    private fun naturalHeight(): Float = padTop + padBottom + MediaCardLayout.height(seekPosition) + 2f * MediaCardLayout.INSET
 
     private fun cardTextWidth(state: MediaCardState): Float {
         if (!isStatic) {
@@ -714,6 +730,7 @@ class MediaHud : Hud(
 
     @Composable
     override fun Content() {
+        revision.intValue
         val current = card.value ?: return
         val cardStyle = style.value ?: return
         val scale = cardScale
@@ -758,6 +775,8 @@ class MediaHud : Hud(
             artAlpha = artBackgroundOpacity / 100f,
             artBounds = merged?.artBounds ?: bounds,
             roundedCorners = merged?.roundedCorners ?: ALL_CORNERS,
+            border = borderPolyColor.takeIf { showColor && borderEnabled && borderSize > 0f && hasBorder() },
+            borderSize = borderSize / scale,
         )
     }
 
