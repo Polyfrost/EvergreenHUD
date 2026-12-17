@@ -333,7 +333,7 @@ class KeystrokesHud : Hud(
         }
 
         if (isCustom) {
-            if (screenOpen()) {
+            if (!keysInMenus && screenOpen()) {
                 keys.downKeys.clear()
                 keys.downMouse.clear()
             }
