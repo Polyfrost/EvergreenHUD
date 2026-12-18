@@ -171,6 +171,12 @@ class KeystrokesHud : Hud(
     @Switch(title = "Per-Tick Updates", description = "Update keys once per game tick instead of in real time.")
     var perTick = false
 
+    //? if = 1.8.9 {
+    /*@Switch(title = "Show Keys In Menus", description = "Light up keys pressed while chat or a menu is open.")
+    var keysInMenus = true
+    *///?} else
+    private val keysInMenus = false
+
     @Slider(title = "Background Fade In (ms)", description = "Background fade time when pressed.", min = 0F, max = 250F, step = 1F)
     var bgFadeInMs = 75f
 
@@ -255,6 +261,11 @@ class KeystrokesHud : Hud(
             addDependency("keyGap", null) {
                 if (isCustom) Property.Display.DISABLED else Property.Display.SHOWN
             }
+            //? if = 1.8.9 {
+            /*addDependency("keysInMenus", null) {
+                if (isCustom || perTick) Property.Display.DISABLED else Property.Display.SHOWN
+            }
+            *///?}
             for (option in listOf("customBind", "customLabel", "customWidth", "customHeight")) {
                 addDependency(option, null) {
                     if (isCustom) Property.Display.SHOWN else Property.Display.DISABLED
@@ -363,7 +374,7 @@ class KeystrokesHud : Hud(
         }
 
         var bit = 0
-        fun poll(state: KeyFade, key: KeyMapping) = pollTo(state, pressed(bit++, isReal && if (perTick) key.isDown else key.isHeld()))
+        fun poll(state: KeyFade, key: KeyMapping) = pollTo(state, pressed(bit++, isReal && if (perTick) key.isDown else key.isHeld(keysInMenus)))
         poll(keys.forward, o.keyUp)
         poll(keys.left, o.keyLeft)
         poll(keys.back, o.keyDown)
@@ -391,7 +402,7 @@ class KeystrokesHud : Hud(
     }
 
     private fun jumpShown(key: KeyMapping, now: Long): Boolean {
-        val held = if (perTick) key.isDown else key.isHeld()
+        val held = if (perTick) key.isDown else key.isHeld(keysInMenus)
         if (!held) {
             keys.jumpWasHeld = false
             return false
