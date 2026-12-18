@@ -343,7 +343,7 @@ class KeystrokesHud : Hud(
                 keys.downMouse.clear()
             }
             pollTo(keys.custom, pressed(CUSTOM_BIT, customBind.test(keys.downKeys, keys.downMouse, heldMods())))
-            keys.liveMask = liveMask
+            keys.presses.live = liveMask
             return changed
         }
 
@@ -373,7 +373,7 @@ class KeystrokesHud : Hud(
         poll(keys.use, o.keyUse)
         poll(keys.sprint, o.keySprint)
         poll(keys.sneak, o.keyShift)
-        keys.liveMask = liveMask
+        keys.presses.live = liveMask
         if (showClicks && cpsMode != CPS_NONE) {
             fun pollCps(clicks: ArrayList<Long>, cps: MutableState<Int>, replayedCps: Int?): Int {
                 clicks.fastRemoveIfReversed { now - it > 1_000_000_000 }
@@ -661,24 +661,29 @@ private class KeyState {
 
     var lastNanos = KeyframeSync.nanoTime()
 
-    var liveMask = 0
-        set(value) {
-            field = value
-            sampledMask = sampledMask or value
-        }
-
-    // Keyframe samples once per tick, so presses released between samples are latched until the next one
-    private var sampledMask = 0
+    val presses = PressLatch()
 
     var liveAttackCps = 0
 
     var liveUseCps = 0
 
-    fun playbackSample(): String {
-        val mask = sampledMask
-        sampledMask = liveMask
-        return "$mask,$liveAttackCps,$liveUseCps"
-    }
+    fun playbackSample(): String = "${presses.sample()},$liveAttackCps,$liveUseCps"
+}
+
+/**
+ * Keyframe samples once per tick. A sample is the keys held now plus keys pressed since the last sample,
+ * so taps shorter than a tick are kept and releases are not delayed.
+ */
+internal class PressLatch {
+    var live = 0
+        set(value) {
+            pressed = pressed or (value and field.inv())
+            field = value
+        }
+
+    private var pressed = 0
+
+    fun sample(): Int = (live or pressed).also { pressed = 0 }
 }
 
 object LocalJump {
