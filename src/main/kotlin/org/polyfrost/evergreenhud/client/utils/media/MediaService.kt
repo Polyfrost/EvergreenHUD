@@ -175,6 +175,7 @@ object MediaService {
             it.writeBoolean(info.canNext)
             it.writeBoolean(info.canToggle)
             it.writeLong(info.sampledAtMs)
+            it.writeDouble(info.rate)
         }
         return Base64.getEncoder().encodeToString(bytes.toByteArray())
     }
@@ -192,6 +193,7 @@ object MediaService {
             canNext = it.readBoolean(),
             canToggle = it.readBoolean(),
             sampledAtMs = it.readLong(),
+            rate = it.readDouble(),
         )
     }
 

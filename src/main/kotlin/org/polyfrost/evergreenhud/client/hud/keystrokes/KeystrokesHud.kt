@@ -368,7 +368,7 @@ class KeystrokesHud : Hud(
         poll(keys.left, o.keyLeft)
         poll(keys.back, o.keyDown)
         poll(keys.right, o.keyRight)
-        if (jumpPulse) pollTo(keys.jump, if (isReal && jumpShown(o.keyJump, now)) 1f else 0f) else poll(keys.jump, o.keyJump)
+        if (jumpPulse) pollTo(keys.jump, pressed(bit++, isReal && jumpShown(o.keyJump, now))) else poll(keys.jump, o.keyJump)
         poll(keys.attack, o.keyAttack)
         poll(keys.use, o.keyUse)
         poll(keys.sprint, o.keySprint)
