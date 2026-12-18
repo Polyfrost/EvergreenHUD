@@ -574,6 +574,9 @@ class KeystrokesHud : Hud(
             text,
             color = color,
             fontSize = FONT * scale,
+            shadow = showShadow,
+            shadowColor = shadowPolyColor,
+            shadowOffset = shadowOffsetX,
             font = getPoppinsFontName(),
             modifier = PolyModifier.align(PolyAlign.Center),
         )
