@@ -489,6 +489,8 @@ class KeystrokesHud : Hud(
 
     private fun keyFg(progress: Float): PolyColor = blend(textPolyColor, pressedText, progress)
 
+    private fun textShadow(fg: PolyColor): PolyColor = shadowPolyColor.multiplyAlpha(fg.alphaF)
+
     private fun keyBg(progress: Float): PolyColor =
         blend(if (showBackground) bgPolyColor else PolyColor(pressedBg.rawArgb and 0x00FFFFFF), pressedBg, progress)
 
@@ -575,7 +577,7 @@ class KeystrokesHud : Hud(
             color = color,
             fontSize = FONT * scale,
             shadow = showShadow,
-            shadowColor = shadowPolyColor,
+            shadowColor = textShadow(color),
             shadowOffset = shadowOffsetX,
             font = getPoppinsFontName(),
             modifier = PolyModifier.align(PolyAlign.Center),
@@ -586,14 +588,18 @@ class KeystrokesHud : Hud(
     private fun SpaceKey(progress: KeyFade, w: Float, h: Float) {
         keys.rev.value
         val fg = keyFg(progress.text.floatValue)
+        val mcFont = font == Font.Minecraft
+        val shadow = if (!showShadow) null else if (mcFont) fg.darken(0.75f) else textShadow(fg)
+        val shadowOffset = if (mcFont) 1f else shadowOffsetX
         NodeBox(modifier = keyModifier(w, h)) {
             KeyBackground(progress.bg.floatValue, w, h)
             NodeCanvas(PolyModifier.size(w, h)) { x, y, cw, ch ->
                 val half = spaceLineW / 2f
-                val cx = x + cw / 2f
-                val cy = y + ch / 2f - 0.5f
-                if (showShadow && font == Font.Minecraft) {
-                    line(cx - half + 1f, cy + 1f, cx + half + 1f, cy + 1f, fg.darken(0.75f), spaceLineH)
+                val key = snappedRect(x, y, cw, ch)
+                val cx = key[0] + key[2] / 2f
+                val cy = key[1] + key[3] / 2f
+                if (shadow != null) {
+                    line(cx - half + shadowOffset, cy + shadowOffset, cx + half + shadowOffset, cy + shadowOffset, shadow, spaceLineH)
                 }
                 line(cx - half, cy, cx + half, cy, fg, spaceLineH)
             }
