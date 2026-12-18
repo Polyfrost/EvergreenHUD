@@ -13,6 +13,8 @@ object FrameTimeHelper {
 
     private const val SAMPLE_NANOS = 100_000_000L
 
+    private const val RECENT_WINDOW_NANOS = 50_000_000L
+
     private const val LOWS_SAMPLE_NANOS = 1_000_000_000L
 
     private const val LOWS_REQUEST_NANOS = 10_000_000_000L
@@ -22,6 +24,7 @@ object FrameTimeHelper {
     private var lastTime = System.nanoTime()
     private val frameTimes = FrameWindow(WINDOW_NANOS)
     private val lowsFrameTimes = FrameWindow(LOWS_WINDOW_NANOS)
+    private val recentFrameTimes = FrameWindow(RECENT_WINDOW_NANOS)
     private var lastSample = 0L
     private var lastLowsSample = 0L
     private var low1 = 0.0
@@ -40,6 +43,12 @@ object FrameTimeHelper {
     var baselineFps: Double = 0.0
         private set
 
+    val recentFps: Double
+        get() {
+            val sum = recentFrameTimes.sum
+            return if (sum > 0L) recentFrameTimes.size * 1_000_000_000.0 / sum else 0.0
+        }
+
     fun requestLows() {
         lowsWantedUntil = System.nanoTime() + LOWS_REQUEST_NANOS
     }
@@ -52,6 +61,7 @@ object FrameTimeHelper {
 
             frameTimes.add(frameTime)
             lowsFrameTimes.add(frameTime)
+            recentFrameTimes.add(frameTime)
 
             if (now - lastSample < SAMPLE_NANOS) return@eventHandler
             lastSample = now

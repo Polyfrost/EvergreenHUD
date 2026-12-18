@@ -22,6 +22,9 @@ class CpsHud : CachedTextHud(
     category = Category.INFO,
     defaultText = "0 | 0",
 ) {
+    override val searchTags: List<String>
+        get() = listOf("clicks", "clicks per second", "click counter")
+
     @Text(title = "CPS Button Divider")
     var divider = " | "
 
