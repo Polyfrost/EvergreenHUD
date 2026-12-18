@@ -171,7 +171,7 @@ class KeystrokesHud : Hud(
 
     //? if = 1.8.9 {
     /*@Switch(title = "Show Keys In Menus", description = "Light up keys pressed while chat or a menu is open.")
-    var keysInMenus = false
+    var keysInMenus = true
     *///?} else
     private val keysInMenus = false
 
@@ -258,6 +258,11 @@ class KeystrokesHud : Hud(
             addDependency("keyGap", null) {
                 if (isCustom) Property.Display.DISABLED else Property.Display.SHOWN
             }
+            //? if = 1.8.9 {
+            /*addDependency("keysInMenus", null) {
+                if (isCustom || perTick) Property.Display.DISABLED else Property.Display.SHOWN
+            }
+            *///?}
             for (option in listOf("customBind", "customLabel", "customWidth", "customHeight")) {
                 addDependency(option, null) {
                     if (isCustom) Property.Display.SHOWN else Property.Display.DISABLED
@@ -333,7 +338,7 @@ class KeystrokesHud : Hud(
         }
 
         if (isCustom) {
-            if (!keysInMenus && screenOpen()) {
+            if (screenOpen()) {
                 keys.downKeys.clear()
                 keys.downMouse.clear()
             }

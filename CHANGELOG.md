@@ -9,7 +9,7 @@
 - Fixed the media HUD's Album Art Background settings not updating right away
 - Fixed the Shape and Custom Image HUDs not updating right away when their settings change
 - Fixed Keystrokes showing the old key names after rebinding a key
-- Fixed Keystrokes lighting up keys you press while typing in chat or clicking in a menu on 1.8.9; turn on Show Keys In Menus to keep showing them
+- Added a Show Keys In Menus option to Keystrokes on 1.8.9; turn it off to stop keys lighting up while typing in chat or clicking in a menu
 - Fixed the global text color overwriting the Clock HUD's hand colors
 
 ## 3.10.4

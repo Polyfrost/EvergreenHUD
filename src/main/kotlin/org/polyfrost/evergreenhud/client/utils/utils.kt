@@ -90,7 +90,7 @@ fun KeyMapping.matchesKeyCode(keyCode: Int): Boolean {
     //return this.keyCode == KeyCodes.toLegacy(keyCode)
 }
 
-fun KeyMapping.isHeld(inScreens: Boolean = false): Boolean {
+fun KeyMapping.isHeld(inScreens: Boolean): Boolean {
     //? if = 1.8.9 {
     /*if (!inScreens && mc.screen != null) return false
     if (keyCode < 0) {
