@@ -18,6 +18,12 @@ private const val PREVIEW_BASELINE = 144.0
 private const val PREVIEW_FPS = 141
 private val PREVIEW_DATA = FrameTimeHelper.FrameData(0.08, 7_142_857.0, 7_092_198.0, 8_000_000.0, 9_000_000.0, 9_500_000.0, 12_000_000.0, 0)
 
+internal fun leadsWithCurrentFps(format: String): Boolean {
+    val cur = format.indexOf("#cur")
+    val fps = format.indexOf("#fps")
+    return cur >= 0 && (fps < 0 || cur < fps)
+}
+
 class FpsHud : GenericNumberHud(
     title = "FPS",
     category = Category.INFO,
@@ -38,6 +44,9 @@ class FpsHud : GenericNumberHud(
     private var hideAboveNumber = 0
 
     private var inRange = true
+    private var shown = 0.0
+    private var parsedFormat: String? = null
+    private var leadsWithCurrent = false
 
     init {
         accuracy = 0
@@ -64,15 +73,22 @@ class FpsHud : GenericNumberHud(
     private val baseline get() = if (isReal) FrameTimeHelper.baselineFps else PREVIEW_BASELINE
 
     override fun getText(): String {
-        val hiddenByRange = baseline > 0.0 && qualityPercent(fps.toFloat(), baseline).let { it < showRange[0] || it > showRange[1] }
-        val hiddenByNumber = hideAboveNumber > 0 && fps > hideAboveNumber
+        val current = if (isReal) FrameTimeHelper.recentFps else PREVIEW_FPS.toDouble()
+        val text = formatString
+        if (text !== parsedFormat) {
+            parsedFormat = text
+            leadsWithCurrent = leadsWithCurrentFps(text)
+        }
+        shown = if (leadsWithCurrent) current else fps.toDouble()
+        val hiddenByRange = baseline > 0.0 && qualityPercent(shown.toFloat(), baseline).let { it < showRange[0] || it > showRange[1] }
+        val hiddenByNumber = hideAboveNumber > 0 && shown > hideAboveNumber
 
         inRange = !hiddenByRange && !hiddenByNumber
         if (isReal && "#low" in formatString) FrameTimeHelper.requestLows()
 
         return StringBuilder().append(formatString)
             .replace("#fps", format(fps))
-            .replace("#cur", format(if (isReal) FrameTimeHelper.recentFps else PREVIEW_FPS.toDouble()))
+            .replace("#cur", format(current))
             .replace("#avg", format(data.averageFps))
             .replace("#med", format(data.medianFps))
             .replace("#p50", format(data.medianFps))
@@ -92,7 +108,7 @@ class FpsHud : GenericNumberHud(
     override fun valueColor(): PolyColor? {
         val baseline = baseline
         if (!colorByValue || baseline <= 0.0) return null
-        return qualityColor(quality(fps.toFloat(), (baseline * WORST_RATIO).toFloat(), baseline.toFloat()))
+        return qualityColor(quality(shown.toFloat(), (baseline * WORST_RATIO).toFloat(), baseline.toFloat()))
     }
 
     private fun qualityPercent(fps: Float, baseline: Double): Float {
