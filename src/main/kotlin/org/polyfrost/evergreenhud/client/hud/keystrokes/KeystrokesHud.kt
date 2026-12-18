@@ -662,12 +662,23 @@ private class KeyState {
     var lastNanos = KeyframeSync.nanoTime()
 
     var liveMask = 0
+        set(value) {
+            field = value
+            sampledMask = sampledMask or value
+        }
+
+    // Keyframe samples once per tick, so presses released between samples are latched until the next one
+    private var sampledMask = 0
 
     var liveAttackCps = 0
 
     var liveUseCps = 0
 
-    fun playbackSample(): String = "$liveMask,$liveAttackCps,$liveUseCps"
+    fun playbackSample(): String {
+        val mask = sampledMask
+        sampledMask = liveMask
+        return "$mask,$liveAttackCps,$liveUseCps"
+    }
 }
 
 object LocalJump {
