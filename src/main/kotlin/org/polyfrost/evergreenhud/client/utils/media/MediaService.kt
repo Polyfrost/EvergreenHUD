@@ -140,7 +140,11 @@ object MediaService {
     private object Replayed {
         private var infoValue: String? = null
         private var info: MediaInfo? = null
+
+        @Volatile
         private var artValue: String? = null
+
+        @Volatile
         private var art: Artwork? = null
 
         fun info(): MediaInfo? {
@@ -156,7 +160,11 @@ object MediaService {
             val value = KeyframeSync.replayed(ART_CHANNEL)
             if (value != artValue) {
                 artValue = value
-                art = value?.let { runCatching { artwork(Base64.getDecoder().decode(it)) }.getOrNull() }
+                // The executor runs in order, so the task for the newest value always writes last
+                executor.execute {
+                    if (artValue != value) return@execute
+                    art = value?.let { runCatching { artwork(Base64.getDecoder().decode(it)) }.getOrNull() }
+                }
             }
             return art
         }
