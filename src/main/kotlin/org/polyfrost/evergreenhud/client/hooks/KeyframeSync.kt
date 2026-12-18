@@ -5,6 +5,9 @@ import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import java.lang.ref.WeakReference
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.Collections
 import java.util.WeakHashMap
 import java.util.function.BiConsumer
@@ -14,6 +17,8 @@ import java.util.function.LongSupplier
 import java.util.function.Supplier
 
 object KeyframeSync {
+    private const val WALL_CLOCK = "evergreenhud:wall_clock"
+
     private val share = FabricLoader.getInstance().objectShare
 
     private val tracked: MutableSet<Synced> = Collections.newSetFromMap(WeakHashMap())
@@ -24,7 +29,10 @@ object KeyframeSync {
 
     fun initialize() {
         if (!FabricLoader.getInstance().isModLoaded("keyframe")) return
-        register("evergreenhud:wall_clock") { System.currentTimeMillis().toString() }
+        register(WALL_CLOCK) {
+            val now = System.currentTimeMillis()
+            "$now,${ZoneId.systemDefault().rules.getOffset(Instant.ofEpochMilli(now)).totalSeconds}"
+        }
         eventHandler { _: TickEvent.End ->
             val now = replaying
             if (!now && !wasReplaying) return@eventHandler
@@ -54,7 +62,12 @@ object KeyframeSync {
 
     private var wallBaseNanos = 0L
 
-    fun replayedWallClock(): Long? = replayed("evergreenhud:wall_clock")?.toLongOrNull()
+    private fun replayedWall(): List<String>? = replayed(WALL_CLOCK)?.split(',')
+
+    fun replayedWallClock(): Long? = replayedWall()?.getOrNull(0)?.toLongOrNull()
+
+    fun replayedWallOffset(): ZoneOffset? =
+        replayedWall()?.getOrNull(1)?.toIntOrNull()?.let { runCatching { ZoneOffset.ofTotalSeconds(it) }.getOrNull() }
 
     fun wallMillis(): Long {
         val recorded = replayedWallClock() ?: return System.currentTimeMillis()

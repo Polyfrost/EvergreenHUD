@@ -39,7 +39,7 @@ private const val DETAIL_NUMBERS = 2
 private const val PREVIEW_MILLIS = (10L * 3600L + 9L * 60L + 30L) * 1000L
 
 private fun millisOfDay(zone: ZoneId): Long {
-    val time = if (KeyframeSync.replaying) Instant.ofEpochMilli(KeyframeSync.wallMillis()).atZone(zone).toLocalTime() else LocalTime.now(zone)
+    val time = if (KeyframeSync.replaying) Instant.ofEpochMilli(KeyframeSync.wallMillis()).atZone(KeyframeSync.replayedWallOffset() ?: zone).toLocalTime() else LocalTime.now(zone)
     return time.toNanoOfDay() / 1_000_000L
 }
 
