@@ -15,6 +15,7 @@ import org.polyfrost.evergreenhud.client.hooks.KeyframeSync
 import org.polyfrost.evergreenhud.client.hooks.EnderChestTracker
 import org.polyfrost.evergreenhud.client.hooks.PlayerPreviewOffscreen
 import org.polyfrost.evergreenhud.client.hud.*
+import org.polyfrost.evergreenhud.client.hud.armor.*
 import org.polyfrost.evergreenhud.client.hud.item.VanillaTextures
 import org.polyfrost.evergreenhud.client.hud.battery.BatteryHud
 import org.polyfrost.evergreenhud.client.utils.battery.Battery
@@ -47,6 +48,7 @@ import org.polyfrost.oneconfig.utils.v1.dsl.mc
 
 object EvergreenHudClient : ClientModInitializer {
     override fun onInitializeClient() {
+        ArmorMigration.register()
         FrameTimeHelper.initialize()
         PlayerPreviewOffscreen.initialize()
         VanillaTextures.initialize()
@@ -57,7 +59,6 @@ object EvergreenHudClient : ClientModInitializer {
         GlobalConfig.preload()
 
         val huds = listOf<() -> Hud>(
-            ::ArmorHud,
             ::BiomeHud, ::BlockAboveHud, ::CCounterHud,
             ::ClockHud, ::DigitalClockHud, ::ComboHud, ::CpsHud,
             ::CustomImageHud, ::CustomTextHud,
@@ -71,7 +72,10 @@ object EvergreenHudClient : ClientModInitializer {
             ::ShapeHud, ::SocialStatsHud, ::SpeedHud, ::TpsHud, ::WeatherHud,
         )
 
+        ArmorPiece.entries.forEach { register(it.newHud) }
         huds.forEach { register(it) }
+
+        ArmorLayout.registerGroup()
 
         register(::BatteryHud) { Battery.isSupported() }
         register(::MediaHud) { MediaService.isSupported() }
