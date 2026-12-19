@@ -1,35 +1,29 @@
 plugins {
     id("dev.kikugie.stonecutter")
+    id("org.polyfrost.mod.root")
 }
 
-stonecutter active "26.4" /* [SC] DO NOT EDIT */
+stonecutter active "26.4-fabric" /* [SC] DO NOT EDIT */
+
+polyfrost {
+    replacements {
+        legacyNames()
+    }
+    format { ratchetFrom = "origin/oneconfig" }
+}
 
 stonecutter parameters {
-    swaps["mod_version"] = "\"${property("mod.version")}\";"
-    swaps["minecraft"] = "\"${node.metadata.version}\";"
-    constants["release"] = property("mod.id") != "template"
-    if (current.version != "1.8.9") {
-        dependencies["fapi"] = node.project.property("deps.fabric_api") as String
-    }
-
     replacements {
+        // OneConfig's stand-in, except where vanilla's own component is imported under an alias
         string(eval(current.version, "= 1.8.9")) {
             replace(
-                "com.mojang.blaze3d.platform.InputConstants",
-                "org.polyfrost.oneconfig.internal.legacy.InputConstants",
+                "import net.minecraft.network.chat.Component\n",
+                "import org.polyfrost.oneconfig.internal.legacy.chat.Component\n",
             )
             replace(
-                "net.minecraft.network.chat.Component",
-                "org.polyfrost.oneconfig.internal.legacy.chat.Component",
+                "import net.minecraft.network.chat.Component;",
+                "import org.polyfrost.oneconfig.internal.legacy.chat.Component;",
             )
-            replace(
-                "com.mojang.blaze3d.platform.NativeImage",
-                "org.polyfrost.oneconfig.internal.legacy.NativeImage",
-            )
-        }
-
-        string(current.parsed < "1.21.11") {
-            replace("net.minecraft.Util", "net.minecraft.util.Util")
         }
 
         string(current.parsed < "26.3") {
@@ -38,9 +32,4 @@ stonecutter parameters {
             replace("com.mojang.renderpearl.api.GpuFormat", "com.mojang.blaze3d.GpuFormat")
         }
     }
-}
-
-stonecutter tasks {
-    order("publishModrinth")
-    order("publishCurseforge")
 }

@@ -1,12 +1,11 @@
 package org.polyfrost.evergreenhud.client.utils.battery
 
 import com.sun.jna.Library
-import com.sun.jna.Native
 import com.sun.jna.Pointer
 import com.sun.jna.ptr.IntByReference
+import org.polyfrost.evergreenhud.client.utils.loadNative
 import kotlin.math.roundToInt
 
-@Suppress("FunctionName")
 object MacBattery {
     private const val UTF8 = 0x08000100
     private const val CF_NUMBER_INT = 9
@@ -75,9 +74,11 @@ object MacBattery {
         return if (CF.INSTANCE.CFNumberGetValue(number, CF_NUMBER_INT, out).toInt() != 0) out.value else null
     }
 
+    // JNA binds each method to the native function of the same name
+    @Suppress("FunctionName")
     private interface IOKit : Library {
         companion object {
-            val INSTANCE: IOKit = Native.loadLibrary("IOKit", IOKit::class.java) as IOKit
+            val INSTANCE: IOKit = loadNative<IOKit>("IOKit")
         }
 
         fun IOPSCopyPowerSourcesInfo(): Pointer?
@@ -86,9 +87,11 @@ object MacBattery {
         fun IOPSGetTimeRemainingEstimate(): Double
     }
 
+    // JNA binds each method to the native function of the same name
+    @Suppress("FunctionName")
     private interface CF : Library {
         companion object {
-            val INSTANCE: CF = Native.loadLibrary("CoreFoundation", CF::class.java) as CF
+            val INSTANCE: CF = loadNative<CF>("CoreFoundation")
         }
 
         fun CFArrayGetCount(array: Pointer): Long
@@ -103,7 +106,7 @@ object MacBattery {
 
     private interface ObjC : Library {
         companion object {
-            val INSTANCE: ObjC = Native.loadLibrary("objc", ObjC::class.java) as ObjC
+            val INSTANCE: ObjC = loadNative<ObjC>("objc")
         }
 
         fun objc_getClass(name: String): Pointer

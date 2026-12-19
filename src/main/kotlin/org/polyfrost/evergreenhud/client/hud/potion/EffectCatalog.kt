@@ -3,7 +3,7 @@ package org.polyfrost.evergreenhud.client.hud.potion
 //? if > 1.8.9 {
 import net.minecraft.core.registries.BuiltInRegistries
 //?} else {
-/*import net.minecraft.client.resource.language.I18n
+/*import net.minecraft.client.resources.language.I18n
 import net.minecraft.entity.living.effect.StatusEffect
 *///?}
 
@@ -58,7 +58,7 @@ object EffectCatalog {
         }
         //?} else {
         /*for (effect in StatusEffect.BY_ID.filterNotNull()) {
-            entries += Entry(pathOf(effect.id), I18n.translate(effect.translationKey), if (effect.isHarmful) "harmful" else "beneficial")
+            entries += Entry(pathOf(effect.id), I18n.get(effect.translationKey), if (effect.isHarmful) "harmful" else "beneficial")
         }
         *///?}
         return entries

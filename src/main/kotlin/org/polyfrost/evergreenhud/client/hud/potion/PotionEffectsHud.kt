@@ -15,13 +15,11 @@ import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.Identifier as ResourceLocation
 import net.minecraft.world.effect.MobEffect
 import net.minecraft.world.effect.MobEffectCategory
-import net.minecraft.world.effect.MobEffectInstance
 import org.polyfrost.compose.minecraft.mc.McSprites
 import org.polyfrost.compose.render.RenderContext
 //?} else {
-/*import net.minecraft.client.resource.language.I18n
+/*import net.minecraft.client.resources.language.I18n
 import net.minecraft.entity.living.effect.StatusEffect
-import net.minecraft.entity.living.effect.StatusEffectInstance as MobEffectInstance
 import net.ornithemc.osl.core.api.util.NamespacedIdentifiers
 import net.ornithemc.osl.resource.loader.api.client.ClientResourceLoaderEvents
 import net.ornithemc.osl.resource.loader.api.resource.manager.ResourceManager
@@ -32,6 +30,7 @@ import org.polyfrost.oneconfig.api.platform.v1.Platform
 import java.util.function.BiConsumer
 import kotlin.math.roundToInt
 *///?}
+import net.minecraft.world.effect.MobEffectInstance
 import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.composables.NodeCanvas
 import org.polyfrost.compose.composables.NodeColumn
@@ -464,8 +463,10 @@ class PotionEffectsHud : Hud(
     }
 
     private fun claim(prop: Property<*>): Property<Any?> {
+        // OneConfig keeps conditions and callbacks in raw lists that reflection returns untyped
         @Suppress("UNCHECKED_CAST")
         (PROPERTY_CONDITIONS.get(prop) as MutableList<Any>?)?.removeIf { it is OwnedCondition && it.owner !== this }
+        // same for the callbacks
         @Suppress("UNCHECKED_CAST")
         (PROPERTY_CALLBACKS.get(prop) as MutableList<Any>?)?.removeIf { it is OwnedCallback<*> && it.owner !== this }
         return Property.recast(prop)
@@ -868,7 +869,7 @@ class PotionEffectsHud : Hud(
         //? if > 1.8.9 {
         return effect.effect.value().displayName.string
         //?} else
-        //return I18n.translate(StatusEffect.BY_ID[effect.id].translationKey)
+        //return I18n.get(StatusEffect.BY_ID[effect.id].translationKey)
     }
 
     private fun displayNameOf(effect: MobEffectInstance): String =
@@ -1547,7 +1548,8 @@ class PotionEffectsHud : Hud(
         val categoryScope = when (mobEffect.category) {
             MobEffectCategory.BENEFICIAL -> categoryScopes.beneficial
             MobEffectCategory.NEUTRAL -> categoryScopes.neutral
-            MobEffectCategory.HARMFUL -> categoryScopes.harmful
+            // also takes the null 1.21.1's unannotated getter could return
+            else -> categoryScopes.harmful
         }
         //?} else {
         /*val statusEffect = StatusEffect.BY_ID[effect.id]
@@ -1597,6 +1599,7 @@ class PotionEffectsHud : Hud(
         prop.addMetadata("labels", fields.associateWith { t.getProp(it)?.title ?: it })
     }
 
+    // Tree.theMap is a LinkedHashMap<String, Node>, read through reflection
     @Suppress("UNCHECKED_CAST")
     private fun stripProperty(t: Tree, key: String) {
         val theMapField = Tree::class.java.getDeclaredField("theMap")

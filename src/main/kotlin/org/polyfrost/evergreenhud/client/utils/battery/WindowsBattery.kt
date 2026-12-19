@@ -1,9 +1,10 @@
 package org.polyfrost.evergreenhud.client.utils.battery
 
 import com.sun.jna.Library
-import com.sun.jna.Native
 import com.sun.jna.Structure
+import org.polyfrost.evergreenhud.client.utils.loadNative
 
+// JNA binds functions and struct fields by their native names
 @Suppress("ClassName", "FunctionName", "PropertyName")
 object WindowsBattery {
     fun obtain(): Battery {
@@ -21,12 +22,13 @@ object WindowsBattery {
 
     private interface Kernel32 : Library {
         companion object {
-            val INSTANCE: Kernel32 = Native.loadLibrary("Kernel32", Kernel32::class.java) as Kernel32
+            val INSTANCE: Kernel32 = loadNative<Kernel32>("Kernel32")
         }
 
         fun GetSystemPowerStatus(result: SYSTEM_POWER_STATUS): Boolean
     }
 
+    // JNA fills every field of the native struct, including the ones nothing reads
     @Suppress("unused")
     class SYSTEM_POWER_STATUS : Battery, Structure() {
         @JvmField var ACLineStatus: Byte = 0

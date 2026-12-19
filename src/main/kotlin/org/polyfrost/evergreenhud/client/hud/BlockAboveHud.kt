@@ -5,7 +5,11 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.sounds.SoundEvents
 //?}
-import net.minecraft.world.level.block.*
+import net.minecraft.world.level.block.BannerBlock
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.SignBlock
+import net.minecraft.world.level.block.VineBlock
 import org.polyfrost.evergreenhud.client.BlockPositionChangedEvent
 import org.polyfrost.evergreenhud.client.utils.CachedTextHud
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider

@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(ClientPacketListener.class)
 public class Mixin_ClientPacketListener_ForcePingSample {
     @Unique
-    private int evergreen$ticksSinceSample = Integer.MAX_VALUE;
+    private int evergreenhud$ticksSinceSample = Integer.MAX_VALUE;
 
     @ModifyExpressionValue(
             method = "tick",
@@ -20,22 +20,16 @@ public class Mixin_ClientPacketListener_ForcePingSample {
                     target = "Lnet/minecraft/client/gui/components/DebugScreenOverlay;showNetworkCharts()Z"
             )
     )
-    private boolean evergreen$forcePingSample(boolean original) {
+    private boolean evergreenhud$forcePingSample(boolean original) {
         if (original) return true;
         int interval = PingHud.sampleIntervalTicks();
         if (interval < 0) return false;
-        if (evergreen$ticksSinceSample >= interval) {
-            evergreen$ticksSinceSample = 0;
+        if (evergreenhud$ticksSinceSample >= interval) {
+            evergreenhud$ticksSinceSample = 0;
             return true;
         }
-        evergreen$ticksSinceSample++;
+        evergreenhud$ticksSinceSample++;
         return false;
     }
 }
-//?} else {
-/*import net.minecraft.SharedConstants;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(SharedConstants.class)
-public class Mixin_ClientPacketListener_ForcePingSample {}
-*///?}
+//?}

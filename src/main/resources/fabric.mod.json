@@ -11,8 +11,8 @@
         "sources": "https://github.com/Polyfrost/EvergreenHUD",
         "issues": "https://github.com/Polyfrost/EvergreenHUD/issues"
     },
-    "environment": "*",
-    "accessWidener": "evergreenhud.classtweaker",
+    "environment": "client",
+    "accessWidener": "evergreenhud.ct",
     "entrypoints": {
         "client": [
             {

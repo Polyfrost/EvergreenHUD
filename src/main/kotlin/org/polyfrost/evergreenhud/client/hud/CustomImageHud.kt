@@ -22,7 +22,8 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.fromFile
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.fromFile
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import kotlin.math.min
 import java.io.File as JFile
@@ -175,6 +176,8 @@ class CustomImageHud : Hud(
         rectStroke(x, y, width, height, PLACEHOLDER_OUTLINE, 1f, cornerRadius)
     }
 
+    // design-ui marks its image loader experimental
+    @OptIn(ExperimentalDesignUiApi::class)
     private fun image(): PolyBitmap? {
         val path = imagePath.trim()
         if (path.isEmpty()) {
