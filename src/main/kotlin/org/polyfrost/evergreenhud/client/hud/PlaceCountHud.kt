@@ -44,5 +44,4 @@ class PlaceCountHud : CachedTextHud(
     override fun updateFrequency(): Long {
         return 50.milliseconds.inWholeNanoseconds
     }
-
 }

@@ -161,7 +161,6 @@ class DirectionHud : Hud(
         return (bearing / step).roundToInt() * step
     }
 
-
     @Composable
     override fun Content() {
         val modifier = hudBackground(PolyModifier.size(compassWidth, compassHeight))

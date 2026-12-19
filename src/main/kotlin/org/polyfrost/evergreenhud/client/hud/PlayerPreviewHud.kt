@@ -78,7 +78,6 @@ class PlayerPreviewHud : Hud(
         }
     }
 
-
     override fun update(): Boolean = queue(if (isReal) effectiveScale else 1f)
 
     private fun queue(scale: Float): Boolean {

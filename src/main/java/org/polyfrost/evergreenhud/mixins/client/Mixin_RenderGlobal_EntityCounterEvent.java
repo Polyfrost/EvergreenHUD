@@ -31,7 +31,8 @@ import net.minecraft.client.renderer.state.level.LevelRenderState;
 public abstract class Mixin_RenderGlobal_EntityCounterEvent {
 
     //? if > 1.8.9 {
-    @Shadow private ClientLevel level;
+    @Shadow
+    private ClientLevel level;
     //?} else
     //@Shadow private int entityCount;
 
@@ -48,7 +49,7 @@ public abstract class Mixin_RenderGlobal_EntityCounterEvent {
             /*method = "renderLevel",
             *///?} else
             method = "extractVisibleEntities",
-        at = @At("TAIL")
+            at = @At("TAIL")
     )
     private void evergreenhud$readEntityRenderCount(CallbackInfo ci) {
         EntityCounterEvent.setRendered(

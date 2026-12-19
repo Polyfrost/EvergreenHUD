@@ -107,9 +107,13 @@ class InventoryHud : Hud(
             List(ROWS * COLS) { i ->
                 when (i) {
                     0 -> ItemStack(Items.DIAMOND, 32)
+
                     1 -> ItemStack(Items.ENCHANTED_BOOK)
+
                     9 -> ItemStack(Items.GOLDEN_APPLE, 8)
+
                     11 -> ItemStack(Items.DIAMOND_PICKAXE)
+
                     //~ if = 1.8.9 'ItemStack.EMPTY' -> 'null'
                     else -> ItemStack.EMPTY
                 }
@@ -256,7 +260,9 @@ class InventoryHud : Hud(
     private fun syncContents(): Boolean = when (type) {
         //? if > 1.8.9
         HELD_SHULKER -> syncShulker()
+
         ENDER_CHEST -> sync(if (!isReal) exampleContents else EnderChestTracker.contents().orEmpty())
+
         else -> if (!isReal) {
             sync(exampleContents)
         } else {
@@ -348,7 +354,9 @@ class InventoryHud : Hud(
 
     private fun titleText(): String = when (type) {
         PLAYER -> "Inventory"
+
         ENDER_CHEST -> "Ender Chest"
+
         //? if > 1.8.9 {
         else -> shulker()?.hoverName?.string ?: "Shulker Box"
         //?} else

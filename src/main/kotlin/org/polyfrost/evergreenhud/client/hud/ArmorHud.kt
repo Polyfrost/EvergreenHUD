@@ -86,6 +86,7 @@ class ArmorHud : Hud(
         private val exampleLeggings by lazy { ItemStack(Items.DIAMOND_LEGGINGS) }
         private val exampleBoots by lazy { ItemStack(Items.DIAMOND_BOOTS) }
         private val exampleMainHand by lazy { ItemStack(Items.DIAMOND_SWORD) }
+
         //? if > 1.8.9
         private val exampleOffhand by lazy { ItemStack(Items.SHIELD) }
     }
@@ -274,8 +275,10 @@ class ArmorHud : Hud(
             stack in mend -> mend[stack].toString()
             //~ if = 1.8.9 'Items.BOW || stack.item == Items.CROSSBOW)' -> 'Items.BOW)'
             showArrowCount && (stack.item == Items.BOW || stack.item == Items.CROSSBOW) -> arrowCount().toString()
+
             //~ if = 1.8.9 'carried(stack.item)' -> 'carried(stack)'
             countHeld && slot.inHand -> carried(stack.item).takeIf { it > 1 }?.toString()
+
             else -> null
         }
         return Entry(stack, text, color, count)
@@ -303,6 +306,7 @@ class ArmorHud : Hud(
     private fun equippedItems(): ArrayList<Slot> {
         val list = ArrayList<Slot>(6)
         val player = mc.player ?: return list
+
         //? if > 1.8.9 {
         fun add(slot: EquipmentSlot, inHand: Boolean = false) =
             player.getItemBySlot(slot).let { if (!it.isEmpty) list.add(Slot(it, inHand)) }
@@ -325,10 +329,14 @@ class ArmorHud : Hud(
 
     private fun infoText(stack: ItemStack): String = when (extraInfo) {
         DURABILITY -> if (stack.isDamageableItem) (stack.maxDamage - stack.damageValue).toString() else ""
+
         DURABILITY_PERCENT -> if (stack.isDamageableItem) "${durabilityPercent(stack)}%" else ""
+
         NAME -> stack.hoverName.string
+
         //~ if = 1.8.9 'carried(stack.item)' -> 'carried(stack)'
         ITEM_COUNT -> carried(stack.item).toString()
+
         else -> ""
     }
 

@@ -32,10 +32,15 @@ object WindowsBattery {
     @Suppress("unused")
     class SYSTEM_POWER_STATUS : Battery, Structure() {
         @JvmField var ACLineStatus: Byte = 0
+
         @JvmField var BatteryFlag: Byte = 0
+
         @JvmField var BatteryLifePercent: Byte = 0
+
         @JvmField var SystemStatusFlag: Byte = 0
+
         @JvmField var BatteryLifeTime: Int = 0
+
         @JvmField var BatteryFullLifeTime: Int = 0
 
         val hasBattery

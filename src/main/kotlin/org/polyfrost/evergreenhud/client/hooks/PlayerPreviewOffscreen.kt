@@ -98,6 +98,7 @@ object PlayerPreviewOffscreen {
     private var loggedResolveFailure = false
 
     @JvmField var rendering = false
+
     @JvmField var nameTag = false
 
     fun initialize() {

@@ -20,13 +20,13 @@ public class Mixin_Gui_HideVanillaEffects {
     //~ if < 26 'extractEffects' -> 'renderEffects'
     @WrapMethod(method = "extractEffects")
     private void evergreenhud$inline$hideVanillaEffects(
-        //? if < 26
-        //GuiGraphics graphics,
-        //? if >= 26
-        GuiGraphicsExtractor graphics,
-        //? if < 26.4
-        //DeltaTracker deltaTracker,
-        Operation<Void> original
+            //? if < 26
+            //GuiGraphics graphics,
+            //? if >= 26
+            GuiGraphicsExtractor graphics,
+            //? if < 26.4
+            //DeltaTracker deltaTracker,
+            Operation<Void> original
     ) {
         if (PotionEffectsHud.shouldHideVanillaEffects()) return;
         //? if < 26.4 {

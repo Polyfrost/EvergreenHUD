@@ -155,7 +155,6 @@ private data class GlyphMark(
     val glow: Float,
 )
 
-
 private data class LyricsFrame(
     val width: Float,
     val height: Float,

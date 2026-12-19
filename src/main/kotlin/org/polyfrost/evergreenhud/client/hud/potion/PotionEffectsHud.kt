@@ -836,13 +836,20 @@ class PotionEffectsHud : Hud(
             NAME -> effects.map { it to displayNameOf(it) }
                 .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.second })
                 .map { it.first }
+
             DURATION -> effects.sortedBy { if (it.isInfiniteDuration) Int.MAX_VALUE else it.duration }
+
             AMPLIFIER -> effects.sortedByDescending { amplifierOf(it) }
+
             AMBIENT_EFFECTS -> effects.sortedBy { it.isAmbient }
+
             //? if > 1.8.9 {
             BENEFICIAL_EFFECTS -> effects.sortedByDescending { it.effect.value().category == MobEffectCategory.BENEFICIAL }
+
             NEUTRAL_EFFECTS -> effects.sortedByDescending { it.effect.value().category == MobEffectCategory.NEUTRAL }
+
             HARMFUL_EFFECTS -> effects.sortedByDescending { it.effect.value().category == MobEffectCategory.HARMFUL }
+
             //?} else {
             //BENEFICIAL_EFFECTS -> effects.sortedByDescending { !StatusEffect.BY_ID[it.id].isHarmful }
             //NEUTRAL_EFFECTS -> effects
@@ -1099,11 +1106,13 @@ class PotionEffectsHud : Hud(
                 val iconGap = if (row.icon != null && hasText) row.iconGap else 0f
                 when (mode) {
                     MODE_STACKED -> maxOf(if (row.icon != null) iconWidth else 0f, nameWidth, durationWidth)
+
                     MODE_SINGLE_LINE -> {
                         val gapWidth = if (row.name != null && row.duration != null) charWidth(scale) else 0f
                         val textWidth = nameWidth + gapWidth + durationWidth
                         (if (hasAnyIcon) iconWidth else 0f) + iconGap + textWidth
                     }
+
                     else -> (if (hasAnyIcon) iconWidth else 0f) + iconGap + maxOf(nameWidth, durationWidth)
                 }
             }
@@ -1166,10 +1175,10 @@ class PotionEffectsHud : Hud(
     }
 
     /**
-    * a full shadow outlines the text past its bounds on every side, so pad only the edges where the text sits closer to the HUD's edge than the outline reaches
-    * the configured padding already counts towards that distance, so only the remaining deficit is added
-    * only the rows on the outer edge of the list matter for the edge they lie along
-    **/
+     * a full shadow outlines the text past its bounds on every side, so pad only the edges where the text sits closer to the HUD's edge than the outline reaches
+     * the configured padding already counts towards that distance, so only the remaining deficit is added
+     * only the rows on the outer edge of the list matter for the edge they lie along
+     **/
     private fun outlineInsets(list: List<Row>, scale: Float, rowWidth: Float, layout: Layout): PolyInsets {
         if (!showShadow || !fullShadow) return PolyInsets()
         val poppins = if (font == Font.Minecraft) null else PolyFont(getPoppinsFontName(), FONT_SIZE * scale)
@@ -1547,7 +1556,9 @@ class PotionEffectsHud : Hud(
         val id = BuiltInRegistries.MOB_EFFECT.getKey(mobEffect)
         val categoryScope = when (mobEffect.category) {
             MobEffectCategory.BENEFICIAL -> categoryScopes.beneficial
+
             MobEffectCategory.NEUTRAL -> categoryScopes.neutral
+
             // also takes the null 1.21.1's unannotated getter could return
             else -> categoryScopes.harmful
         }
@@ -1562,14 +1573,18 @@ class PotionEffectsHud : Hud(
             when (entry) {
                 //? if > 1.8.9 {
                 BENEFICIAL_EFFECTS -> categoryScope.takeIf { mobEffect.category == MobEffectCategory.BENEFICIAL }
+
                 NEUTRAL_EFFECTS -> categoryScope.takeIf { mobEffect.category == MobEffectCategory.NEUTRAL }
+
                 HARMFUL_EFFECTS -> categoryScope.takeIf { mobEffect.category == MobEffectCategory.HARMFUL }
+
                 //?} else {
                 //BENEFICIAL_EFFECTS -> categoryScope.takeIf { !harmful }
                 //NEUTRAL_EFFECTS -> null
                 //HARMFUL_EFFECTS -> categoryScope.takeIf { harmful }
                 //?}
                 AMBIENT_EFFECTS -> categoryScopes.ambient.takeIf { effect.isAmbient }
+
                 else -> {
                     val path = EffectCatalog.titleToPath[entry]
                     //~ if = 1.8.9 'id != null && id.path == path' -> 'id == path'

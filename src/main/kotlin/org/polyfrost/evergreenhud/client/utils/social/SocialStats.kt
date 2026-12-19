@@ -181,7 +181,6 @@ object SocialStats {
         }
 
         return try {
-
             val subscribers = count(counts, "subscribers") ?: count(counts, "apisubscribers") ?: return null
             Stats(
                 count = subscribers,
@@ -243,7 +242,6 @@ object SocialStats {
         // TODO: Look into different APIs? Nothing wrong with this one per se but I didn't proper consider other options.
         val followers = twitchNumber("https://decapi.me/twitch/followcount/$name", entry) ?: return null
         val viewers = if (entry.wantsViewers) {
-
             // TODO: Look into different APIs? Nothing wrong with this one per se but I didn't proper consider other options.
             twitchNumber("https://decapi.me/twitch/viewercount/$name", entry, offlineIsZero = true) ?: 0L
         } else {

@@ -80,8 +80,8 @@ class BlockAboveHud : CachedTextHud(
             pos.move(Direction.UP)
             //? if > 1.21.1
             if (pos.y > level.maxY) {
-            //? if <= 1.21.1
-            //if (pos.y > level.maxBuildHeight) {
+                //? if <= 1.21.1
+                //if (pos.y > level.maxBuildHeight) {
                 break
             }
 

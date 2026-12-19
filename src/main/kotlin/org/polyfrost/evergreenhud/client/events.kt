@@ -32,5 +32,4 @@ data object EntityCounterEvent : Event {
 
     @JvmStatic
     var rendered = 0
-
 }

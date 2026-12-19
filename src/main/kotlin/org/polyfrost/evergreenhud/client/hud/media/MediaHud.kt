@@ -67,6 +67,7 @@ private const val SEEK_STEPS = 2000L
 
 private const val MAX_POSITION_STEP_MS = 250L
 private const val VANILLA_EFFECTS_MARGIN = 1f
+
 //? if > 1.8.9 {
 private const val VANILLA_EFFECTS_BOTTOM = 51f
 private const val VANILLA_EFFECTS_GAP = 2f
