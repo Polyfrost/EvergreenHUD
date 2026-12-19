@@ -14,6 +14,7 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Checkbox
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color
 import org.polyfrost.oneconfig.api.config.v1.annotations.RadioButton
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
+import org.polyfrost.oneconfig.api.config.v1.annotations.Text
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.event.v1.invoke.EventHandler
@@ -47,6 +48,9 @@ class PositionHud : GenericNumberHud(
         options = ["Vertical", "Horizontal"]
     )
     var displayMode = 0
+
+    @Text(title = "Separator", description = "Text used to separate values.")
+    var separator = ", "
 
     @RadioButton(
         title = "Dimension",
@@ -122,11 +126,13 @@ class PositionHud : GenericNumberHud(
             updateWhenChanged("showPitch")
             updateWhenChanged("showAxis")
             updateWhenChanged("displayMode")
+            updateWhenChanged("separator")
             updateWhenChanged("dimensionMode")
             updateWhenChanged("perAxisColors")
             tickHandler = eventHandler { _: TickEvent.End -> updateAndRecalculate() }
 
             hideIf("alignDirection") { !showDirection || displayMode != 0 }
+            hideIf("separator") { displayMode == 0 }
             hideIf("perAxisColors") { !showAxis }
             hideIf("xColor") { !perAxisColors || !showAxis || !showX }
             hideIf("yColor") { !perAxisColors || !showAxis || !showY }
@@ -165,7 +171,7 @@ class PositionHud : GenericNumberHud(
         }
 
         val entries = createEntries()
-        currentText = entries.joinToString(separator) { it.plain }
+        currentText = entries.joinToString(if (displayMode == 0) "\n" else separator) { it.plain }
         val result = super.update()
         if (!showsPreview && player == null) return result
 
@@ -191,8 +197,6 @@ class PositionHud : GenericNumberHud(
         }
     }
 
-    private val separator get() = if (displayMode == 0) "\n" else ", "
-
     private class Entry(val label: String, val value: String, val direction: String?, val color: PolyColor?) {
         val plain get() = label + value + (direction ?: "")
     }
@@ -214,7 +218,7 @@ class PositionHud : GenericNumberHud(
             else -> {
                 val line = ArrayList<MutableList<TextRun>>(entries.size * 2)
                 for ((i, entry) in entries.withIndex()) {
-                    if (i > 0) line.add(mutableListOf(run(", ")))
+                    if (i > 0) line.add(mutableListOf(run(separator)))
                     line.addAll(cells(entry))
                 }
                 mutableListOf(line)
