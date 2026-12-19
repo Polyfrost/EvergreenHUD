@@ -50,7 +50,6 @@ import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
-import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -310,7 +309,7 @@ class ArmorHud : Hud(
     }
 
     private fun durabilityPercent(stack: ItemStack): Int =
-        ceil((stack.maxDamage - stack.damageValue).toFloat() / stack.maxDamage.toFloat() * 100f).toInt()
+        (((stack.maxDamage - stack.damageValue) * 100L + stack.maxDamage - 1) / stack.maxDamage).toInt()
 
     private fun arrowCount(): Int {
         if (!isReal) return 64
