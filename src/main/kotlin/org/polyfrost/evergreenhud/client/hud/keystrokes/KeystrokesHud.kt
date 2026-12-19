@@ -7,15 +7,11 @@ import org.polyfrost.evergreenhud.client.hooks.KeyframeSync
 import com.mojang.blaze3d.platform.InputConstants
 //? if = 1.8.9
 //import org.polyfrost.oneconfig.internal.legacy.KeyCodes
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import net.minecraft.client.KeyMapping
 import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.composables.NodeCanvas
 import org.polyfrost.compose.composables.NodeColumn
 import org.polyfrost.compose.composables.NodeMcText
-import org.polyfrost.compose.composables.NodeRow
 import org.polyfrost.compose.composables.NodeText
 import org.polyfrost.compose.composables.PolyModifier
 import org.polyfrost.compose.composables.align
@@ -74,21 +70,6 @@ private const val DEFAULT_SPACE_LINE_W = 11f
 private const val DEFAULT_SPACE_LINE_H = 1f
 private const val FONT = 8f
 
-private const val CPS_NONE = 0
-private const val CUSTOM_BIT = 9
-private const val CPS_SMALL = 1
-private const val CPS_LARGE = 2
-private const val CPS_ONLY = 3
-
-private const val ROW_MOVEMENT = "Movement"
-private const val ROW_SPACEBAR = "Spacebar"
-private const val ROW_MOUSE = "Mouse"
-private const val ROW_SPRINT = "Sprint"
-private const val ROW_SNEAK = "Sneak"
-
-private const val MODE_NORMAL = 0
-private const val MODE_CUSTOM = 1
-
 private const val UNKNOWN_KEY = "?"
 
 private const val JUMP_PULSE_NS = 75_000_000L
@@ -96,10 +77,14 @@ private const val JUMP_IDLE_NS = 1_000_000_000L
 
 private const val JUMP_HOLD_BACKDATE_NS = 100_000_000L
 
+private const val REPLAYED_KEYS = 31
+
 private const val UP = "▲"
 private const val DOWN = "▼"
 private const val LEFT = "◀"
 private const val RIGHT = "▶"
+
+private val LAYOUT_OPTIONS = listOf("mode", "rows", "cpsMode", "spaceH", "customBind", "customLabel", "customWidth", "customHeight")
 
 private val ARROW_CODES = intArrayOf(InputConstants.KEY_UP, InputConstants.KEY_DOWN, InputConstants.KEY_LEFT, InputConstants.KEY_RIGHT)
 
@@ -165,7 +150,7 @@ class KeystrokesHud : Hud(
     @Slider(title = "Spacebar Line Thickness", description = "Thickness of the spacebar line.", min = 0.5F, max = 6F, step = 0.5F)
     var spaceLineH = DEFAULT_SPACE_LINE_H
 
-    @Switch(title = "Show Each Jump", description = "While the spacebar is held, flash it once per jump instead of keeping it lit.")
+    @Switch(title = "Show Each Jump", description = "While a jump key is held, flash it once per jump instead of keeping it lit.")
     var jumpPulse = false
 
     @Switch(title = "Per-Tick Updates", description = "Update keys once per game tick instead of in real time.")
@@ -196,6 +181,12 @@ class KeystrokesHud : Hud(
     private val showClicks: Boolean get() = !isCustom && ROW_MOUSE in rows
 
     @Transient
+    private var grid = KeyGridModel()
+
+    @Transient
+    private var gridBuilt = false
+
+    @Transient
     private var keys = KeyState()
 
     @Transient
@@ -204,7 +195,10 @@ class KeystrokesHud : Hud(
     override fun defaultPosition(): Pair<Float, Float> = 0f to 0f
 
     override fun onCloned() {
-        customBind = customBind.copyWith(customBind.keyCodes?.copyOf(), customBind.mouseBtns?.copyOf(), customBind.mods)
+        rows = rows.copyOf()
+        grid = KeyGridModel()
+        rebuildGrid()
+        customBind = customBind.copied()
         keys = KeyState()
         handlers = ArrayList(2)
     }
@@ -234,6 +228,7 @@ class KeystrokesHud : Hud(
 
     override fun setup() {
         super.setup()
+        rebuildGrid()
         if (isReal) {
             KeyframeSync.channel(this, "keys")?.let { id -> KeyframeSync.register(keys, id, KeyState::playbackSample) }
             tree?.getProp("customBind")?.addMetadata(KeybindMetadata.NO_MIRROR, true)
@@ -260,20 +255,25 @@ class KeystrokesHud : Hud(
                     if (isCustom) Property.Display.SHOWN else Property.Display.DISABLED
                 }
             }
-            for (option in listOf(
-                "mode", "rows", "arrows", "cpsMode", "keyGap", "spaceH", "spaceLineW", "spaceLineH",
-                "customBind", "customLabel", "customWidth", "customHeight",
-            )) {
+            for (option in LAYOUT_OPTIONS) {
+                addCallback(option) {
+                    rebuildGrid()
+                    keys.rev.value++
+                    keys.dirty = true
+                }
+            }
+            for (option in listOf("arrows", "keyGap", "spaceLineW", "spaceLineH")) {
                 addCallback(option) {
                     keys.rev.value++
                     keys.dirty = true
                 }
             }
+
             handlers.add(eventHandler { (btn, state): MouseInputEvent ->
                 when (state) {
                     1 -> {
                         keys.downMouse.add(btn)
-                        onClick { it.matchesMouseButton(btn) }
+                        onClick { key, mapping -> mapping?.matchesMouseButton(btn) ?: (key.bind.mouseBtns?.contains(btn) == true) }
                     }
 
                     0 -> keys.downMouse.remove(btn)
@@ -283,7 +283,7 @@ class KeystrokesHud : Hud(
                 when (state) {
                     1 -> {
                         keys.downKeys.add(key)
-                        if (key != 0) onClick { it.matchesKeyCode(key) }
+                        if (key != 0) onClick { k, mapping -> mapping?.matchesKeyCode(key) ?: (k.bind.keyCodes?.contains(key) == true) }
                     }
 
                     0 -> keys.downKeys.remove(key)
@@ -292,23 +292,38 @@ class KeystrokesHud : Hud(
         }
     }
 
+    private fun rebuildGrid() {
+        grid.replace(LegacyLayout.rows(mode, rows, customBind, customLabel, customWidth, customHeight, cpsMode, spaceH))
+        gridBuilt = true
+    }
+
     override fun remove() {
         for (handler in handlers) handler.unregister()
         handlers.clear()
-        keys.attackClicks.clear()
-        keys.useClicks.clear()
+        keys.runtime.clear()
     }
 
-    private inline fun onClick(matches: (KeyMapping) -> Boolean) {
-        if (!showClicks || cpsMode == CPS_NONE) return
-        val o = mc.options ?: return
+    private inline fun onClick(matches: (GridKey, KeyMapping?) -> Boolean) {
         val now = System.nanoTime()
-        if (matches(o.keyAttack)) keys.attackClicks.add(now)
-        if (matches(o.keyUse)) keys.useClicks.add(now)
+        val mods = heldMods()
+        for (r in 0 until grid.rows.size) {
+            val row = grid.rows[r].keys
+            for (k in 0 until row.size) {
+                val key = row[k]
+                if (key.cps != CPS_NONE && key.preset.isInteractive && countsClick(key, mods, matches)) keys.of(key).clicks.add(now)
+            }
+        }
+    }
+
+    private inline fun countsClick(key: GridKey, mods: Byte, matches: (GridKey, KeyMapping?) -> Boolean): Boolean {
+        val mapping = key.preset.mapping()
+        if (!matches(key, mapping)) return false
+        return mapping != null || key.bind.test(keys.downKeys, keys.downMouse, mods)
     }
 
     override fun update(): Boolean {
-        val o = mc.options ?: return false
+        if (mc.options == null) return false
+        if (!gridBuilt) rebuildGrid()
         val now = System.nanoTime()
         val frameNow = KeyframeSync.nanoTime()
         val dtMs = (frameNow - keys.lastNanos).coerceAtLeast(0L) / 1_000_000f
@@ -316,12 +331,21 @@ class KeystrokesHud : Hud(
         val replayed = KeyframeSync.replayed(KeyframeSync.channel(this, "keys"))?.split(',')
         val replayedMask = replayed?.getOrNull(0)?.toIntOrNull()
         var liveMask = 0
-        fun pressed(bit: Int, live: Boolean): Float {
-            if (live) liveMask = liveMask or (1 shl bit)
-            return if (replayedMask?.let { it shr bit and 1 == 1 } ?: live) 1f else 0f
+        fun pressed(index: Int, live: Boolean): Float {
+            val replayable = index < REPLAYED_KEYS
+            if (live && replayable) liveMask = liveMask or (1 shl index)
+            return if (replayedMask != null && replayable) {
+                if (replayedMask shr index and 1 == 1) 1f else 0f
+            } else if (live) 1f else 0f
         }
         var changed = keys.dirty
         keys.dirty = false
+        if (grid.revision != keys.seenRevision) {
+            keys.seenRevision = grid.revision
+            keys.retain(grid.allKeys())
+            keys.rev.value++
+            changed = true
+        }
         fun step(cur: Float, target: Float, inMs: Float, outMs: Float): Float = when {
             cur < target -> (cur + if (inMs <= 0f) 1f else dtMs / inMs).coerceAtMost(target)
             cur > target -> (cur - if (outMs <= 0f) 1f else dtMs / outMs).coerceAtLeast(target)
@@ -337,72 +361,68 @@ class KeystrokesHud : Hud(
             }
         }
 
-        if (isCustom) {
-            if (screenOpen()) {
-                keys.downKeys.clear()
-                keys.downMouse.clear()
-            }
-            pollTo(keys.custom, pressed(CUSTOM_BIT, customBind.test(keys.downKeys, keys.downMouse, heldMods())))
-            keys.presses.live = liveMask
-            return changed
-        }
-
-        val mappings = keys.mappings ?: arrayOf(o.keyUp, o.keyLeft, o.keyDown, o.keyRight, o.keyAttack, o.keyUse, o.keySprint, o.keyShift).also { keys.mappings = it }
+        val screen = screenOpen()
+        val mods = heldMods()
+        var index = 0
         var rebound = false
-        for (i in mappings.indices) {
-            //~ if = 1.8.9 '.saveString()' -> '.keyCode'
-            val bound: Any = mappings[i].saveString()
-            if (keys.bound[i] != bound) {
-                keys.bound[i] = bound
-                rebound = true
+        for (r in 0 until grid.rows.size) {
+            val row = grid.rows[r].keys
+            for (k in 0 until row.size) {
+                val key = row[k]
+                if (!key.preset.isInteractive) continue
+                val rt = keys.of(key)
+                val mapping = key.preset.mapping()
+                if (mapping != null) {
+                    //~ if = 1.8.9 '.saveString()' -> '.keyCode'
+                    val bound: Any = mapping.saveString()
+                    if (rt.bound != bound) {
+                        rt.bound = bound
+                        rebound = true
+                    }
+                }
+                val live = when {
+                    !isReal -> false
+                    mapping == null -> !screen && key.bind.test(keys.downKeys, keys.downMouse, mods)
+                    jumpPulse && key.preset == KeyPreset.JUMP -> jumpShown(rt, mapping, now)
+                    else -> if (perTick) mapping.isDown else mapping.isHeld()
+                }
+                pollTo(rt.fade, pressed(index, live))
+                if (key.cps != CPS_NONE) {
+                    rt.clicks.fastRemoveIfReversed { now - it > 1_000_000_000 }
+                    val shown = replayed?.getOrNull(1 + index)?.toIntOrNull() ?: rt.clicks.size
+                    if (rt.cps.intValue != shown) {
+                        rt.cps.intValue = shown
+                        changed = true
+                    }
+                    keys.liveCps(index, rt.clicks.size)
+                } else {
+                    keys.liveCps(index, 0)
+                }
+                index++
             }
         }
+        keys.interactiveCount = index
+        keys.presses.live = liveMask
         if (rebound) {
             keys.rev.value++
             changed = true
         }
-
-        var bit = 0
-        fun poll(state: KeyFade, key: KeyMapping) = pollTo(state, pressed(bit++, isReal && if (perTick) key.isDown else key.isHeld()))
-        poll(keys.forward, o.keyUp)
-        poll(keys.left, o.keyLeft)
-        poll(keys.back, o.keyDown)
-        poll(keys.right, o.keyRight)
-        if (jumpPulse) pollTo(keys.jump, pressed(bit++, isReal && jumpShown(o.keyJump, now))) else poll(keys.jump, o.keyJump)
-        poll(keys.attack, o.keyAttack)
-        poll(keys.use, o.keyUse)
-        poll(keys.sprint, o.keySprint)
-        poll(keys.sneak, o.keyShift)
-        keys.presses.live = liveMask
-        if (showClicks && cpsMode != CPS_NONE) {
-            fun pollCps(clicks: ArrayList<Long>, cps: MutableState<Int>, replayedCps: Int?): Int {
-                clicks.fastRemoveIfReversed { now - it > 1_000_000_000 }
-                val shown = replayedCps ?: clicks.size
-                if (cps.value != shown) {
-                    cps.value = shown
-                    changed = true
-                }
-                return clicks.size
-            }
-            keys.liveAttackCps = pollCps(keys.attackClicks, keys.attackCps, replayed?.getOrNull(1)?.toIntOrNull())
-            keys.liveUseCps = pollCps(keys.useClicks, keys.useCps, replayed?.getOrNull(2)?.toIntOrNull())
-        }
         return changed
     }
 
-    private fun jumpShown(key: KeyMapping, now: Long): Boolean {
+    private fun jumpShown(rt: KeyRuntime, key: KeyMapping, now: Long): Boolean {
         val held = if (perTick) key.isDown else key.isHeld()
         if (!held) {
-            keys.jumpWasHeld = false
+            rt.jumpWasHeld = false
             return false
         }
-        if (!keys.jumpWasHeld) {
-            keys.jumpWasHeld = true
-            keys.jumpHeldSince = now - JUMP_HOLD_BACKDATE_NS
+        if (!rt.jumpWasHeld) {
+            rt.jumpWasHeld = true
+            rt.jumpHeldSince = now - JUMP_HOLD_BACKDATE_NS
         }
         val last = LocalJump.lastNanos
         val since = now - last
-        return last - keys.jumpHeldSince < 0 || since < JUMP_PULSE_NS || since > JUMP_IDLE_NS
+        return last - rt.jumpHeldSince < 0 || since < JUMP_PULSE_NS || since > JUMP_IDLE_NS
     }
 
     private fun screenOpen(): Boolean = Platform.screen().current<Any?>() != null
@@ -420,63 +440,54 @@ class KeystrokesHud : Hud(
         return mods
     }
 
-    private fun customBindLabel(): String {
-        if (!customBind.isBound) return UNKNOWN_KEY
-        val single = customBind.mods == KeyModifiers.NONE &&
-            customBind.mouseBtns?.isNotEmpty() != true &&
-            customBind.keyCodes?.size == 1
-        if (single) arrowLabel(customBind.keyCodes!![0])?.let { return it }
-        return customBind.displayName()
+    private fun customBindLabel(bind: OneConfigKeybind): String {
+        if (!bind.isBound) return UNKNOWN_KEY
+        val single = bind.mods == KeyModifiers.NONE &&
+            bind.mouseBtns?.isNotEmpty() != true &&
+            bind.keyCodes?.size == 1
+        if (single) arrowLabel(bind.keyCodes!![0])?.let { return it }
+        return bind.displayName()
+    }
+
+    @Composable
+    private fun autoLabel(key: GridKey, useArrows: Boolean): String = when (key.preset) {
+        KeyPreset.FORWARD -> if (useArrows) UP else key.preset.mapping()?.label() ?: UNKNOWN_KEY
+        KeyPreset.LEFT -> if (useArrows) LEFT else key.preset.mapping()?.label() ?: UNKNOWN_KEY
+        KeyPreset.BACK -> if (useArrows) DOWN else key.preset.mapping()?.label() ?: UNKNOWN_KEY
+        KeyPreset.RIGHT -> if (useArrows) RIGHT else key.preset.mapping()?.label() ?: UNKNOWN_KEY
+        KeyPreset.CUSTOM -> customBindLabel(key.bind)
+        else -> key.preset.mapping()?.label() ?: UNKNOWN_KEY
     }
 
     @Composable
     override fun Content() {
         keys.rev.value
-        val o = mc.options ?: return
+        if (mc.options == null) return
         val px = keys.px.value
         fun q(v: Float) = if (px > 0f) (v * px).roundToInt() / px else v
-        val keyW = q(KEY + padLeft + padRight)
-        val keyH = q(KEY + padTop + padBottom)
-        val gap = q(keyGap)
-        val rowW = keyW * 3 + gap * 2
-        val clickW = q((rowW - gap) / 2f)
-        val clickW2 = rowW - gap - clickW
-        val spaceKeyH = q(spaceH + padTop + padBottom)
         val useArrows = arrows && font == Font.Minecraft
+        val fixed = staticWidth && staticW > 0f && staticH > 0f
+        val keyGapQ = q(keyGap)
+        val normalW = if (isCustom) 0f else 3 * q(KEY + padLeft + padRight) + 2 * keyGapQ
+        val layout = layoutGrid(grid.rows, padLeft + padRight, padTop + padBottom, keyGapQ, ::q, if (fixed) q(staticW) else 0f, normalW)
 
-        if (isCustom) {
-            Key(
-                customLabel.ifBlank { customBindLabel() },
-                keys.custom,
-                q(customWidth + padLeft + padRight),
-                q(customHeight + padTop + padBottom),
-            )
-            return
-        }
-
-        NodeColumn(gap = gap) {
-            for (row in rows) when (row) {
-                ROW_MOVEMENT -> {
-                    NodeBox(modifier = PolyModifier.size(rowW, keyH)) {
-                        Key(if (useArrows) UP else o.keyUp.label(), keys.forward, keyW, keyH, PolyAlign.Center)
-                    }
-                    NodeRow(gap = gap) {
-                        Key(if (useArrows) LEFT else o.keyLeft.label(), keys.left, keyW, keyH)
-                        Key(if (useArrows) DOWN else o.keyDown.label(), keys.back, keyW, keyH)
-                        Key(if (useArrows) RIGHT else o.keyRight.label(), keys.right, keyW, keyH)
+        NodeBox(modifier = PolyModifier.size(if (fixed) staticW else layout.w, if (fixed) staticH else layout.h)) {
+            NodeBox(modifier = PolyModifier.size(layout.w, layout.h).align(if (fixed) alignment else PolyAlign.TopLeft)) {
+                for (placed in layout.keys) {
+                    val key = placed.key
+                    if (!key.preset.isInteractive) continue
+                    val rt = keys.of(key)
+                    val mod = PolyModifier.size(placed.w, placed.h).align(PolyAlign.TopLeft).margin(placed.x, placed.y, 0f, 0f)
+                    val label = key.label.ifBlank { autoLabel(key, useArrows) }
+                    val cps = rt.cps.intValue
+                    when {
+                        key.bar -> SpaceKey(rt.fade, placed.w, placed.h, mod)
+                        key.cps == CPS_SMALL -> Key(label, rt.fade, placed.w, placed.h, mod, sub = "$cps CPS")
+                        key.cps == CPS_LARGE -> Key(if (cps > 0) cps.toString() else label, rt.fade, placed.w, placed.h, mod)
+                        key.cps == CPS_ONLY -> Key(cps.toString(), rt.fade, placed.w, placed.h, mod)
+                        else -> Key(label, rt.fade, placed.w, placed.h, mod)
                     }
                 }
-
-                ROW_SPACEBAR -> SpaceKey(keys.jump, rowW, spaceKeyH)
-
-                ROW_MOUSE -> NodeRow(gap = gap) {
-                    ClickKey(o.keyAttack.label(), keys.attack, keys.attackCps.value, clickW, keyH)
-                    ClickKey(o.keyUse.label(), keys.use, keys.useCps.value, clickW2, keyH)
-                }
-
-                ROW_SPRINT -> Key(o.keySprint.label(), keys.sprint, rowW, keyH)
-
-                ROW_SNEAK -> Key(o.keyShift.label(), keys.sneak, rowW, keyH)
             }
         }
     }
@@ -491,12 +502,6 @@ class KeystrokesHud : Hud(
 
     private fun keyBg(progress: Float): PolyColor =
         blend(if (showBackground) bgPolyColor else PolyColor(pressedBg.rawArgb and 0x00FFFFFF), pressedBg, progress)
-
-    private fun keyModifier(w: Float, h: Float, align: PolyAlign? = null): PolyModifier {
-        var mod = PolyModifier.size(w, h)
-        if (align != null) mod = mod.align(align)
-        return mod
-    }
 
     @Composable
     private fun KeyBackground(progress: Float, w: Float, h: Float) {
@@ -518,21 +523,10 @@ class KeystrokesHud : Hud(
     }
 
     @Composable
-    private fun ClickKey(label: String, progress: KeyFade, cps: Int, w: Float, h: Float) {
-        keys.rev.value
-        when (cpsMode) {
-            CPS_SMALL -> Key(label, progress, w, h, sub = "$cps CPS")
-            CPS_LARGE -> Key(if (cps > 0) cps.toString() else label, progress, w, h)
-	        CPS_ONLY -> Key(cps.toString(), progress, w, h)
-            else -> Key(label, progress, w, h)
-        }
-    }
-
-    @Composable
-    private fun Key(label: String, progress: KeyFade, w: Float, h: Float, align: PolyAlign? = null, sub: String? = null) {
+    private fun Key(label: String, progress: KeyFade, w: Float, h: Float, modifier: PolyModifier, sub: String? = null) {
         keys.rev.value
         val fg = keyFg(progress.text.floatValue)
-        NodeBox(modifier = keyModifier(w, h, align).clip(bgRadius.coerceAtLeast(0f))) {
+        NodeBox(modifier = modifier.clip(bgRadius.coerceAtLeast(0f))) {
             KeyBackground(progress.bg.floatValue, w, h)
             val subScale = textScale * CPS_SCALE
             if (font == Font.Minecraft) {
@@ -580,10 +574,10 @@ class KeystrokesHud : Hud(
     }
 
     @Composable
-    private fun SpaceKey(progress: KeyFade, w: Float, h: Float) {
+    private fun SpaceKey(progress: KeyFade, w: Float, h: Float, modifier: PolyModifier) {
         keys.rev.value
         val fg = keyFg(progress.text.floatValue)
-        NodeBox(modifier = keyModifier(w, h)) {
+        NodeBox(modifier = modifier) {
             KeyBackground(progress.bg.floatValue, w, h)
             NodeCanvas(PolyModifier.size(w, h)) { x, y, cw, ch ->
                 val half = spaceLineW / 2f
@@ -620,54 +614,6 @@ class KeystrokesHud : Hud(
             else -> null
         }
     }
-}
-
-private class KeyFade {
-    val bg = mutableFloatStateOf(0f)
-    val text = mutableFloatStateOf(0f)
-}
-
-private class KeyState {
-    val forward = KeyFade()
-    val left = KeyFade()
-    val back = KeyFade()
-    val right = KeyFade()
-    val jump = KeyFade()
-    val attack = KeyFade()
-    val use = KeyFade()
-    val sprint = KeyFade()
-    val sneak = KeyFade()
-    val attackCps = mutableStateOf(0)
-    val useCps = mutableStateOf(0)
-    val attackClicks = ArrayList<Long>(20)
-    val useClicks = ArrayList<Long>(20)
-
-    val downKeys = HashSet<Int>()
-    val downMouse = HashSet<Int>()
-
-    val custom = KeyFade()
-
-    var jumpWasHeld = false
-    var jumpHeldSince = 0L
-
-    var mappings: Array<KeyMapping>? = null
-    val bound = arrayOfNulls<Any>(8)
-
-    val rev = mutableStateOf(0)
-
-    val px = mutableStateOf(0f)
-
-    var dirty = false
-
-    var lastNanos = KeyframeSync.nanoTime()
-
-    val presses = PressLatch()
-
-    var liveAttackCps = 0
-
-    var liveUseCps = 0
-
-    fun playbackSample(): String = "${presses.sample()},$liveAttackCps,$liveUseCps"
 }
 
 /**
