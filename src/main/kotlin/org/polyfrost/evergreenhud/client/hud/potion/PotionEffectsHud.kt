@@ -349,6 +349,9 @@ class PotionEffectsHud : Hud(
     @Slider(title = "Spacing", min = 0F, max = 10F, step = 1F, subcategory = "Dimensions")
     var spacing = 2f
 
+    @Slider(title = "Icon Size", min = 8F, max = ICON * 2, step = 1F, subcategory = "Dimensions")
+    var iconSize = ICON
+
     @RadioButton(title = "Text Alignment", options = ["Auto", "Left", "Center", "Right"], subcategory = "Dimensions")
     var textAlignment = 0
 
@@ -384,9 +387,9 @@ class PotionEffectsHud : Hud(
     private var measureRows = mutableStateOf<List<Row>>(emptyList())
     private var measurer: PolyComposeRuntime? = null
 
-    private data class Layout(val spacing: Float, val horizontal: Boolean, val mode: Int, val align: PolyAlign)
+    private data class Layout(val spacing: Float, val iconSize: Float, val horizontal: Boolean, val mode: Int, val align: PolyAlign)
 
-    private var layoutState = mutableStateOf(Layout(spacing, false, MODE_FULL, PolyAlign.Left))
+    private var layoutState = mutableStateOf(Layout(spacing, iconSize, false, MODE_FULL, PolyAlign.Left))
 
     private var layoutSection = mutableStateOf<Section?>(null)
     private val activeSection: Section get() = layoutSection.value ?: section
@@ -634,7 +637,7 @@ class PotionEffectsHud : Hud(
     override fun canMergeBackground(): Boolean = true
 
     override fun update(): Boolean {
-        layoutState.value = Layout(spacing, direction(), layoutMode(), autoTextAlign())
+        layoutState.value = Layout(spacing, iconSize, direction(), layoutMode(), autoTextAlign())
         val fontsChanged = fontRevision.intValue != FontManager.revision
         if (fontsChanged) fontRevision.intValue = FontManager.revision
         val next = buildRows()
@@ -1095,10 +1098,10 @@ class PotionEffectsHud : Hud(
         val scale = textScale.coerceAtLeast(0.01f)
 
         val fonts = fontRevision.intValue
-        val maxRowWidth = remember(list, scale, font, textWeight, layout.mode, fonts) {
+        val maxRowWidth = remember(list, scale, font, textWeight, layout, fonts) {
             val mode = layout.mode
             val hasAnyIcon = list.any { it.icon != null }
-            val iconWidth = ICON
+            val iconWidth = layout.iconSize
 
             list.maxOf { row ->
                 val nameWidth = row.name?.let { textWidth(it, row.nameStyle, scale) } ?: 0f
@@ -1138,7 +1141,7 @@ class PotionEffectsHud : Hud(
 
     /** mirrors the layout of Effect and StackedEffect, placing the text block within its row **/
     private fun rowBounds(row: Row, scale: Float, rowWidth: Float, layout: Layout, poppins: PolyFont?): RowBounds {
-        val iconSize = if (row.icon != null) ICON else 0f
+        val size = if (row.icon != null) layout.iconSize else 0f
         if (row.name == null && row.duration == null) return RowBounds(false, 0f, 0f, 0f, 0f)
 
         val nameWidth = row.name?.let { textWidth(it, row.nameStyle, scale) } ?: 0f
@@ -1150,7 +1153,7 @@ class PotionEffectsHud : Hud(
 
         if (layout.mode == MODE_STACKED) {
             val textWidth = maxOf(nameWidth, durationWidth)
-            val iconHeight = if (row.icon != null) iconSize + row.iconGap else 0f
+            val iconHeight = if (row.icon != null) size + row.iconGap else 0f
             val left = (rowWidth - textWidth) / 2f
             val bottomAligned = isBottomAligned()
             return RowBounds(true, left, if (bottomAligned) 0f else iconHeight, left, if (bottomAligned) iconHeight else 0f)
@@ -1159,8 +1162,8 @@ class PotionEffectsHud : Hud(
         val singleLine = layout.mode == MODE_SINGLE_LINE
         val textWidth = if (singleLine) nameWidth + durationWidth + (if (lines > 1) charWidth(scale) else 0f) else maxOf(nameWidth, durationWidth)
         val textHeight = if (singleLine) lineHeight else columnHeight
-        val iconWidth = if (row.icon != null) iconSize + row.iconGap else 0f
-        val height = maxOf(iconSize, textHeight)
+        val iconWidth = if (row.icon != null) size + row.iconGap else 0f
+        val height = maxOf(size, textHeight)
         val contentWidth = iconWidth + textWidth
         val rowLeft = when (layout.align) {
             PolyAlign.Center -> (rowWidth - contentWidth) / 2f
@@ -1206,7 +1209,7 @@ class PotionEffectsHud : Hud(
     private fun Effect(row: Row, scale: Float, maxRowWidth: Float, layout: Layout) {
         val mode = layout.mode
         if (mode == MODE_STACKED) {
-            StackedEffect(row, scale, maxRowWidth, layout.horizontal)
+            StackedEffect(row, scale, maxRowWidth, layout)
             return
         }
 
@@ -1216,7 +1219,7 @@ class PotionEffectsHud : Hud(
         val rowModifier = remember(align) { PolyModifier.align(align) }
 
         val iconBlock: @Composable () -> Unit = {
-            if (row.icon != null) Icon(row.icon, ICON, style.alpha, style.iconBlink)
+            if (row.icon != null) Icon(row.icon, layout.iconSize, style.alpha, style.iconBlink, modifier = CENTERED)
         }
 
         NodeBox(modifier = boxModifier) {
@@ -1256,12 +1259,12 @@ class PotionEffectsHud : Hud(
     }
 
     @Composable
-    private fun StackedEffect(row: Row, scale: Float, maxWidth: Float, horizontal: Boolean) {
+    private fun StackedEffect(row: Row, scale: Float, maxWidth: Float, layout: Layout) {
         val style = remember(row) { styleFor(row) }
         val reversed = isBottomAligned()
 
         val iconBlock: @Composable () -> Unit = {
-            if (row.icon != null) Icon(row.icon, ICON, style.alpha, style.iconBlink, modifier = CENTERED)
+            if (row.icon != null) Icon(row.icon, layout.iconSize, style.alpha, style.iconBlink, modifier = CENTERED)
         }
         val nameBlock: @Composable () -> Unit = {
             if (row.name != null) Line(row.name, scale, style.alpha, style.nameColor, row.nameStyle, style.nameBlink, modifier = CENTERED)
@@ -1281,9 +1284,9 @@ class PotionEffectsHud : Hud(
         }
         val hasText = row.name != null || row.duration != null
 
-        val boxModifier = remember(maxWidth, reversed, horizontal) {
+        val boxModifier = remember(maxWidth, reversed, layout) {
             PolyModifier.width(maxWidth).let {
-                if (reversed && horizontal) it.align(PolyAlign.Bottom) else it
+                if (reversed && layout.horizontal) it.align(PolyAlign.Bottom) else it
             }
         }
 
