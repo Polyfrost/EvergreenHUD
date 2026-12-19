@@ -1,4 +1,5 @@
 ## Unreleased changes
+- Keystrokes now has a layout editor. Add, remove, reorder and align rows, and choose each key's game control or any key you like, with its own label, size, click counter and line style. Existing Keystrokes HUDs are converted so they look the same as before
 - The Background style now works on the Keystrokes HUD, including borders, and replaces its unpressed key color, text color and corner radius settings. Existing HUDs are converted so they look the same as before
 - The Text style color now applies to Potion Effects names and durations, unless Separate Name/Duration Formatting is on
 - Hid the prefix, suffix and brackets options on the Custom Text and Item Lore HUDs, which didn't do anything

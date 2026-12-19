@@ -36,12 +36,9 @@ import org.polyfrost.evergreenhud.client.utils.matchesKeyCode
 import org.polyfrost.evergreenhud.client.utils.matchesMouseButton
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color
-import org.polyfrost.oneconfig.api.config.v1.annotations.DraggableList
-import org.polyfrost.oneconfig.api.config.v1.annotations.Keybind
-import org.polyfrost.oneconfig.api.config.v1.annotations.RadioButton
+import org.polyfrost.oneconfig.api.config.v1.annotations.Include
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
-import org.polyfrost.oneconfig.api.config.v1.annotations.Text
 import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.impl.PolyColorAdapter
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.KeyInputEvent
@@ -84,8 +81,6 @@ private const val DOWN = "▼"
 private const val LEFT = "◀"
 private const val RIGHT = "▶"
 
-private val LAYOUT_OPTIONS = listOf("mode", "rows", "cpsMode", "spaceH", "customBind", "customLabel", "customWidth", "customHeight")
-
 private val ARROW_CODES = intArrayOf(InputConstants.KEY_UP, InputConstants.KEY_DOWN, InputConstants.KEY_LEFT, InputConstants.KEY_RIGHT)
 
 private const val UP_SHORT = "Up"
@@ -101,47 +96,43 @@ class KeystrokesHud : Hud(
     override val searchTags: List<String>
         get() = listOf("wasd", "keys", "inputs")
 
-    @RadioButton(
-        title = "Mode",
-        description = "Normal draws the movement layout. Custom draws one key of your choice.",
-        options = ["Normal", "Custom"],
+    @KeyGridOption(
+        title = "Layout",
+        description = "Rows of keys. Each key can follow a game control or any key you pick.",
     )
-    var mode = MODE_NORMAL
+    var gridData = ""
 
-    @DraggableList(
-        title = "Rows",
-        description = "Rows to show, and their order.",
-        checkable = true,
-        options = [ROW_MOVEMENT, ROW_SPACEBAR, ROW_MOUSE, ROW_SPRINT, ROW_SNEAK],
-    )
-    var rows = arrayOf(ROW_MOVEMENT, ROW_SPACEBAR, ROW_MOUSE)
+    @Include
+    var gridVersion = 0
 
-    @Keybind(title = "Key", description = "Key this HUD watches.")
+    @Include
+    var mode = 0
+
+    @Include
+    var rows = arrayOf("Movement", "Spacebar", "Mouse")
+
+    @Include
     var customBind: OneConfigKeybind = KeybindHelper.builder().key(InputConstants.KEY_G).build()
 
-    @Text(title = "Key Label", description = "Text on the key. Empty uses the key's name.")
+    @Include
     var customLabel = ""
 
-    @Slider(title = "Key Width", description = "Width of the key.", min = 8F, max = 96F, step = 1F)
+    @Include
     var customWidth = KEY
 
-    @Slider(title = "Key Height", description = "Height of the key.", min = 8F, max = 96F, step = 1F)
+    @Include
     var customHeight = KEY
 
     @Switch(title = "Arrows", description = "Use arrows instead of key names.")
     var arrows = false
 
-    @RadioButton(
-        title = "Click Counter",
-        description = "Show CPS on the mouse keys.",
-        options = ["None", "Small", "Large", "Only"],
-    )
+    @Include
     var cpsMode = CPS_NONE
 
     @Slider(title = "Key Spacing", description = "Gap between keys.", min = 0F, max = 10F, step = 0.5F)
     var keyGap = DEFAULT_GAP
 
-    @Slider(title = "Spacebar Height", description = "Height of the spacebar.", min = 4F, max = 24F, step = 0.5F)
+    @Include
     var spaceH = DEFAULT_SPACE_H
 
     @Slider(title = "Spacebar Line Width", description = "Length of the spacebar line.", min = 1F, max = 48F, step = 0.5F)
@@ -174,17 +165,8 @@ class KeystrokesHud : Hud(
     @Color(title = "Pressed Text Color", subcategory = "Colors")
     var pressedText = PolyColor(0xFF000000.toInt())
 
-    private val isCustom: Boolean get() = mode == MODE_CUSTOM
-
-    private val showJump: Boolean get() = !isCustom && ROW_SPACEBAR in rows
-
-    private val showClicks: Boolean get() = !isCustom && ROW_MOUSE in rows
-
     @Transient
     private var grid = KeyGridModel()
-
-    @Transient
-    private var gridBuilt = false
 
     @Transient
     private var keys = KeyState()
@@ -195,9 +177,8 @@ class KeystrokesHud : Hud(
     override fun defaultPosition(): Pair<Float, Float> = 0f to 0f
 
     override fun onCloned() {
+        grid = grid.deepCopy()
         rows = rows.copyOf()
-        grid = KeyGridModel()
-        rebuildGrid()
         customBind = customBind.copied()
         keys = KeyState()
         handlers = ArrayList(2)
@@ -228,46 +209,38 @@ class KeystrokesHud : Hud(
 
     override fun setup() {
         super.setup()
-        rebuildGrid()
+        grid.sync(gridData)
+        grid.persist = { gridData = it }
         if (isReal) {
             KeyframeSync.channel(this, "keys")?.let { id -> KeyframeSync.register(keys, id, KeyState::playbackSample) }
             tree?.getProp("customBind")?.addMetadata(KeybindMetadata.NO_MIRROR, true)
             KeybindManager.unregister(customBind)
             addDependency("arrows", null) {
-                if (isCustom || font != Font.Minecraft) Property.Display.DISABLED else Property.Display.SHOWN
+                if (font != Font.Minecraft || !grid.hasMovement()) Property.Display.DISABLED else Property.Display.SHOWN
             }
-            addDependency("cpsMode", null) {
-                if (showClicks) Property.Display.SHOWN else Property.Display.DISABLED
-            }
-            for (option in listOf("spaceH", "spaceLineW", "spaceLineH", "jumpPulse")) {
+            for (option in listOf("spaceLineW", "spaceLineH")) {
                 addDependency(option, null) {
-                    if (showJump) Property.Display.SHOWN else Property.Display.DISABLED
+                    if (grid.hasBar()) Property.Display.SHOWN else Property.Display.DISABLED
                 }
             }
-            addDependency("rows", null) {
-                if (isCustom) Property.Display.HIDDEN else Property.Display.SHOWN
+            addDependency("jumpPulse", null) {
+                if (grid.hasJump()) Property.Display.SHOWN else Property.Display.DISABLED
             }
-            addDependency("keyGap", null) {
-                if (isCustom) Property.Display.DISABLED else Property.Display.SHOWN
-            }
-            for (option in listOf("customBind", "customLabel", "customWidth", "customHeight")) {
-                addDependency(option, null) {
-                    if (isCustom) Property.Display.SHOWN else Property.Display.DISABLED
-                }
-            }
-            for (option in LAYOUT_OPTIONS) {
-                addCallback(option) {
-                    rebuildGrid()
-                    keys.rev.value++
-                    keys.dirty = true
-                }
-            }
-            for (option in listOf("arrows", "keyGap", "spaceLineW", "spaceLineH")) {
+            for (option in listOf("arrows", "keyGap", "spaceLineW", "spaceLineH", "gridData")) {
                 addCallback(option) {
                     keys.rev.value++
                     keys.dirty = true
                 }
             }
+
+            val gridProp = Property.recast<String>(getProperty("gridData"))
+            gridProp.addMetadata(KEY_GRID_MODEL, grid)
+            grid.persist = { gridProp.set(it) }
+            if (gridVersion < 1) {
+                grid.replace(LegacyLayout.rows(mode, rows, customBind, customLabel, customWidth, customHeight, cpsMode, spaceH))
+                gridVersion = 1
+            }
+            getProperty("gridVersion").removeMetadata("default")
 
             handlers.add(eventHandler { (btn, state): MouseInputEvent ->
                 when (state) {
@@ -290,11 +263,6 @@ class KeystrokesHud : Hud(
                 }
             })
         }
-    }
-
-    private fun rebuildGrid() {
-        grid.replace(LegacyLayout.rows(mode, rows, customBind, customLabel, customWidth, customHeight, cpsMode, spaceH))
-        gridBuilt = true
     }
 
     override fun remove() {
@@ -323,7 +291,7 @@ class KeystrokesHud : Hud(
 
     override fun update(): Boolean {
         if (mc.options == null) return false
-        if (!gridBuilt) rebuildGrid()
+        grid.sync(gridData)
         val now = System.nanoTime()
         val frameNow = KeyframeSync.nanoTime()
         val dtMs = (frameNow - keys.lastNanos).coerceAtLeast(0L) / 1_000_000f
@@ -467,9 +435,7 @@ class KeystrokesHud : Hud(
         fun q(v: Float) = if (px > 0f) (v * px).roundToInt() / px else v
         val useArrows = arrows && font == Font.Minecraft
         val fixed = staticWidth && staticW > 0f && staticH > 0f
-        val keyGapQ = q(keyGap)
-        val normalW = if (isCustom) 0f else 3 * q(KEY + padLeft + padRight) + 2 * keyGapQ
-        val layout = layoutGrid(grid.rows, padLeft + padRight, padTop + padBottom, keyGapQ, ::q, if (fixed) q(staticW) else 0f, normalW)
+        val layout = layoutGrid(grid.rows, padLeft + padRight, padTop + padBottom, q(keyGap), ::q, if (fixed) q(staticW) else 0f)
 
         NodeBox(modifier = PolyModifier.size(if (fixed) staticW else layout.w, if (fixed) staticH else layout.h)) {
             NodeBox(modifier = PolyModifier.size(layout.w, layout.h).align(if (fixed) alignment else PolyAlign.TopLeft)) {
