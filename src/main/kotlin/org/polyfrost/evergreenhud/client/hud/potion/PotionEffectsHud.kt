@@ -9,25 +9,13 @@ import androidx.compose.runtime.remember
 //? if > 1.8.9 {
 import net.minecraft.core.Holder
 import net.minecraft.core.registries.BuiltInRegistries
-//? if < 1.21.11
-//import net.minecraft.resources.ResourceLocation
-//? if >= 1.21.11
-import net.minecraft.resources.Identifier as ResourceLocation
-import net.minecraft.server.packs.resources.ReloadableResourceManager
-import net.minecraft.server.packs.resources.ResourceManagerReloadListener
 import net.minecraft.world.effect.MobEffect
 import net.minecraft.world.effect.MobEffectCategory
 import net.minecraft.world.effect.MobEffectInstance
-import org.polyfrost.oneconfig.api.event.v1.events.InitializationEvent
 //?} else {
 /*import net.minecraft.client.resource.language.I18n
 import net.minecraft.entity.living.effect.StatusEffect
 import net.minecraft.entity.living.effect.StatusEffectInstance as MobEffectInstance
-import net.ornithemc.osl.core.api.util.NamespacedIdentifiers
-import net.ornithemc.osl.resource.loader.api.client.ClientResourceLoaderEvents
-import net.ornithemc.osl.resource.loader.api.resource.manager.ResourceManager
-import java.util.function.BiConsumer
-import kotlin.math.roundToInt
 *///?}
 import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.composables.NodeCanvas
@@ -48,7 +36,6 @@ import org.polyfrost.compose.render.FontManager
 import org.polyfrost.compose.render.PolyFont
 
 import org.polyfrost.compose.render.FilterQuality
-import org.polyfrost.compose.render.ImageLoader
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.runtime.PolyComposeClock
@@ -81,9 +68,9 @@ import org.polyfrost.oneconfig.api.hud.v1.Weight
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 
 import org.polyfrost.oneconfig.api.platform.v1.Platform
+import org.polyfrost.oneconfig.api.ui.v1.catalog.EffectCatalog as OneConfigEffects
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
 import org.polyfrost.oneconfig.utils.v1.MHUtils.setAccessible
-import org.slf4j.LoggerFactory
 import java.util.function.Predicate
 import java.util.function.Supplier
 import kotlin.math.PI
@@ -157,8 +144,6 @@ class PotionEffectsHud : Hud(
     category = Category.PLAYER,
 ) {
     companion object {
-        private val LOGGER = LoggerFactory.getLogger("EvergreenHUD/Potion Effects")
-
         private val ROMAN_VALUES = intArrayOf(1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1)
         private val ROMAN_NUMERALS =
             arrayOf("M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I")
@@ -193,77 +178,6 @@ class PotionEffectsHud : Hud(
         private val PROPERTY_CALLBACKS = Property::class.java.getDeclaredField("callbacks").apply { setAccessible() }
 
         private val measureClock = PolyComposeClock()
-        //~ if = 1.8.9 'ResourceLocation' -> 'Int'
-        private val iconCache = HashMap<ResourceLocation, PolyBitmap?>()
-
-        init {
-            //? if > 1.8.9 {
-            eventHandler { _: InitializationEvent ->
-                val manager = mc.resourceManager as? ReloadableResourceManager
-                if (manager != null) manager.registerReloadListener(ResourceManagerReloadListener { clearIcons() })
-                else LOGGER.warn("Resource manager is not reloadable, potion effect icons will not follow resource pack changes")
-            }
-            //?} else
-            //ClientResourceLoaderEvents.END_RESOURCE_RELOAD.register(BiConsumer { _, _ -> clearIcons() })
-        }
-
-        private fun clearIcons() {
-            iconCache.clear()
-            //? if = 1.8.9
-            //iconsLoaded = false
-        }
-
-        //? if > 1.8.9 {
-        private fun iconFor(id: ResourceLocation): PolyBitmap? {
-            if (iconCache.containsKey(id)) return iconCache[id]
-            val path = ResourceLocation.fromNamespaceAndPath(id.namespace, "textures/mob_effect/${id.path}.png")
-            val icon = try {
-                mc.resourceManager.getResource(path).orElse(null)
-                    ?.open()?.use { ImageLoader.fromBytes(it.readAllBytes()) }
-            } catch (e: Exception) {
-                LOGGER.warn("Failed to load the icon for effect {}", id, e)
-                null
-            }
-            iconCache[id] = icon
-            return icon
-        }
-        //?} else {
-        /*private var iconsLoaded = false
-
-        private fun loadIcons() {
-            val path = NamespacedIdentifiers.from("minecraft", "textures/gui/container/inventory.png")
-            val atlas = ResourceManager.client().getResource(path).orElse(null)?.open()?.use { ImageLoader.fromBytes(it.readAllBytes()) }
-            if (atlas == null) {
-                LOGGER.warn("Failed to read the potion effect icon atlas {}", path)
-                return
-            }
-            val scale = atlas.width / 256f
-            val size = (ICON * scale).roundToInt()
-            for (effect in StatusEffect.BY_ID) {
-                if (effect == null || !effect.hasIcon()) continue
-                val x = ((effect.iconIndex % 8 * ICON) * scale).roundToInt()
-                val y = ((198 + effect.iconIndex / 8 * ICON) * scale).roundToInt()
-                val w = minOf(size, atlas.width - x)
-                val h = minOf(size, atlas.height - y)
-                if (size <= 0 || w <= 0 || h <= 0) continue
-                val pixels = ByteArray(size * size * 4)
-                for (row in 0 until h) System.arraycopy(atlas.pixels, ((y + row) * atlas.width + x) * 4, pixels, row * size * 4, w * 4)
-                iconCache[effect.id] = PolyBitmap(size, size, pixels)
-            }
-        }
-
-        private fun iconFor(effect: StatusEffect): PolyBitmap? {
-            if (!iconsLoaded) {
-                iconsLoaded = true
-                try {
-                    loadIcons()
-                } catch (e: Exception) {
-                    LOGGER.warn("Failed to load potion effect icons", e)
-                }
-            }
-            return iconCache[effect.id]
-        }
-        *///?}
 
         private fun roman(value: Int): String {
             if (value < 1 || value > 3999) return value.toString()
@@ -918,7 +832,7 @@ class PotionEffectsHud : Hud(
         //? if > 1.8.9 {
         val mobEffect = effect.effect.value()
         return row(
-            BuiltInRegistries.MOB_EFFECT.getKey(mobEffect),
+            BuiltInRegistries.MOB_EFFECT.getKey(mobEffect)?.toString(),
             localizedNameOf(effect),
             effect.duration,
             amplifierOf(effect),
@@ -927,9 +841,8 @@ class PotionEffectsHud : Hud(
             dimmed,
         )
         //?} else {
-        /*val statusEffect = StatusEffect.BY_ID[effect.id]
-        return row(
-            statusEffect,
+        /*return row(
+            EffectCatalog.idOf(effect.id),
             localizedNameOf(effect),
             effect.duration,
             amplifierOf(effect),
@@ -940,8 +853,7 @@ class PotionEffectsHud : Hud(
         *///?}
     }
 
-    //~ if = 1.8.9 'ResourceLocation?' -> 'StatusEffect?'
-    private fun row(id: ResourceLocation?, name: String, ticks: Int, amplifier: Int, infinite: Boolean, values: EffectComponentValues, dimmed: Boolean = false): Row {
+    private fun row(id: String?, name: String, ticks: Int, amplifier: Int, infinite: Boolean, values: EffectComponentValues, dimmed: Boolean = false): Row {
         val level = amplifier + 1
         val amplifierText = if (values.showAmplifier && level > 1) {
             if (values.amplifierStyle == ROMAN) roman(level) else level.toString()
@@ -961,7 +873,7 @@ class PotionEffectsHud : Hud(
             else -> formatDuration(ticks)
         }
         return Row(
-            icon = if (values.iconEnabled && id != null) iconFor(id) else null,
+            icon = if (values.iconEnabled && id != null) OneConfigEffects.icon(id) else null,
             iconGap = values.iconSpacing,
             name = title,
             duration = time,
