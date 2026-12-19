@@ -96,12 +96,12 @@ class DirectionHud : Hud(
         val fadeEdges: Boolean,
     )
 
-    private var view = mutableStateOf(viewOf(PREVIEW_BEARING, PREVIEW_BEARING))
+    private val view = mutableStateOf(viewOf(PREVIEW_BEARING, PREVIEW_BEARING))
 
-    private var _staticW = mutableStateOf(DEFAULT_WIDTH)
+    private val _staticW = mutableStateOf(DEFAULT_WIDTH)
     override var staticW: Float get() = _staticW.value; set(v) { _staticW.value = v }
 
-    private var _staticH = mutableStateOf(DEFAULT_HEIGHT)
+    private val _staticH = mutableStateOf(DEFAULT_HEIGHT)
     override var staticH: Float get() = _staticH.value; set(v) { _staticH.value = v }
 
     override fun setup() {

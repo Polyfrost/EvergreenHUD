@@ -9,7 +9,7 @@ import com.mojang.blaze3d.platform.InputConstants
 //import org.polyfrost.oneconfig.internal.legacy.KeyCodes
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import net.minecraft.client.KeyMapping
 import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.composables.NodeCanvas
@@ -430,10 +430,10 @@ class KeystrokesHud : Hud(
 
     private fun customBindLabel(): String {
         if (!customBind.isBound) return UNKNOWN_KEY
-        val single = customBind.mods == KeyModifiers.NONE &&
-            customBind.mouseBtns?.isNotEmpty() != true &&
-            customBind.keyCodes?.size == 1
-        if (single) arrowLabel(customBind.keyCodes!![0])?.let { return it }
+        val code = customBind.keyCodes?.singleOrNull()
+        if (code != null && customBind.mods == KeyModifiers.NONE && customBind.mouseBtns?.isNotEmpty() != true) {
+            arrowLabel(code)?.let { return it }
+        }
         return customBind.displayName()
     }
 
@@ -651,8 +651,8 @@ private class KeyState {
     val use = KeyFade()
     val sprint = KeyFade()
     val sneak = KeyFade()
-    val attackCps = mutableStateOf(0)
-    val useCps = mutableStateOf(0)
+    val attackCps = mutableIntStateOf(0)
+    val useCps = mutableIntStateOf(0)
     val attackClicks = ArrayList<Long>(20)
     val useClicks = ArrayList<Long>(20)
 
@@ -667,9 +667,9 @@ private class KeyState {
     var mappings: Array<KeyMapping>? = null
     val bound = arrayOfNulls<Any>(8)
 
-    val rev = mutableStateOf(0)
+    val rev = mutableIntStateOf(0)
 
-    val px = mutableStateOf(0f)
+    val px = mutableFloatStateOf(0f)
 
     var dirty = false
 

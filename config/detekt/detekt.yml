@@ -25,3 +25,26 @@ style:
       - 'java.util.Map'
       - 'java.util.Map.Entry'
       - 'java.util.Set'
+  VarCouldBeVal:
+    # OneConfig writes option fields through reflection
+    ignoreAnnotated:
+      - 'Checkbox'
+      - 'Color'
+      - 'DraggableList'
+      - 'Dropdown'
+      - 'File'
+      - 'ItemList'
+      - 'Keybind'
+      - 'MultiSelectDropdown'
+      - 'Number'
+      - 'RadioButton'
+      - 'RangeNumberList'
+      - 'RangeSlider'
+      - 'Slider'
+      - 'Switch'
+      - 'Text'
+
+Compose:
+  ModifierMissing:
+    # PolyCompose composables take PolyModifier instead of Compose's Modifier
+    customModifiers: ['PolyModifier']

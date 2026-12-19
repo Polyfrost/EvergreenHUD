@@ -63,6 +63,8 @@ private class Outline(val hw: Float, val hh: Float, val cornerRadius: Float?) {
 @Composable
 fun Clock(
     millisOfDay: () -> Long,
+    modifier: PolyModifier = PolyModifier
+        .size(200f, 200f),
     handWidth: Float = 2f,
     ticking: Boolean = false,
     fiveMinuteMarks: Boolean = false,
@@ -74,8 +76,6 @@ fun Clock(
     detailColor: PolyColor = DETAIL,
     fontName: String? = null,
     cornerRadius: Float? = null,
-    modifier: PolyModifier = PolyModifier
-        .size(200f, 200f)
 ) {
     val hourLabels = remember { HourLabels() }
     NodeCanvas(modifier) { _, _, width, height ->

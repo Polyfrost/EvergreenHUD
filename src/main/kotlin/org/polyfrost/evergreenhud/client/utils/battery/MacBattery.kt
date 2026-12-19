@@ -104,6 +104,8 @@ object MacBattery {
         fun CFRelease(ref: Pointer)
     }
 
+    // JNA binds each method to the native function of the same name
+    @Suppress("FunctionName")
     private interface ObjC : Library {
         companion object {
             val INSTANCE: ObjC = loadNative<ObjC>("objc")

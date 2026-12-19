@@ -27,12 +27,12 @@ class PlayerHeadHud : Hud(
     title = "Player Head",
     category = Category.PLAYER,
 ) {
-    private var _staticW = mutableStateOf(DEFAULT_SIDE)
+    private val _staticW = mutableStateOf(DEFAULT_SIDE)
     override var staticW: Float
         get() = _staticW.value
         set(v) { _staticW.value = v.coerceAtLeast(MIN_SIDE) }
 
-    private var _staticH = mutableStateOf(DEFAULT_SIDE)
+    private val _staticH = mutableStateOf(DEFAULT_SIDE)
     override var staticH: Float
         get() = _staticH.value
         set(v) { _staticH.value = v.coerceAtLeast(MIN_SIDE) }

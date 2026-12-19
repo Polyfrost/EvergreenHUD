@@ -106,7 +106,7 @@ class PingHud : CachedTextHud(
 
         //? if = 1.8.9 {
         /*handlers += eventHandler<TickEvent.Start> {
-            connection?.let { if (it.isConnected) it.tick() else it.handleDisconnection() }
+            connection?.let { conn -> if (conn.isConnected) conn.tick() else conn.handleDisconnection() }
             val address = mc.currentServer?.ip?.takeIf { mc.level != null }
             if (address != statusAddress) {
                 cancelPing()

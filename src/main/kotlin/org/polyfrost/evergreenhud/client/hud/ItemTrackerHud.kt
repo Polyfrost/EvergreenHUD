@@ -3,6 +3,7 @@
 package org.polyfrost.evergreenhud.client.hud
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.world.item.Item
@@ -117,7 +118,7 @@ class ItemTrackerHud : Hud(
 
     private var entries = mutableStateOf<List<Entry>>(emptyList())
 
-    private var rev = mutableStateOf(0)
+    private var rev = mutableIntStateOf(0)
 
     private var tickHandler: EventHandler<*>? = null
 
@@ -334,6 +335,6 @@ class ItemTrackerHud : Hud(
         trackedPlayer = null
         tickHandler = null
         entries = mutableStateOf(emptyList())
-        rev = mutableStateOf(0)
+        rev = mutableIntStateOf(0)
     }
 }

@@ -3,6 +3,7 @@
 package org.polyfrost.evergreenhud.client.hud
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import com.mojang.blaze3d.platform.InputConstants
 //? if > 1.8.9
@@ -154,7 +155,10 @@ class InventoryHud : Hud(
     var pinKey: OneConfigKeybind = KeybindHelper.builder()
         .key(InputConstants.KEY_V)
         .inScreens()
-        .action { pressed: Boolean -> if (pressed) ShulkerPreview.togglePin(); true }
+        .action { pressed: Boolean ->
+            if (pressed) ShulkerPreview.togglePin()
+            true
+        }
         .register()
     //?}
 
@@ -171,14 +175,14 @@ class InventoryHud : Hud(
     private var shulkerItems: List<ItemStack>? = null
     //?}
 
-    private var rev = mutableStateOf(0)
+    private var rev = mutableIntStateOf(0)
 
-    private var _staticW = mutableStateOf(WIDTH)
+    private val _staticW = mutableStateOf(WIDTH)
     override var staticW: Float
         get() = _staticW.value
         set(v) { _staticW.value = v.coerceAtLeast(MIN_WIDTH) }
 
-    private var _staticH = mutableStateOf(DEFAULT_HEIGHT)
+    private val _staticH = mutableStateOf(DEFAULT_HEIGHT)
     override var staticH: Float
         get() = _staticH.value
         set(v) { _staticH.value = v.coerceAtLeast(MIN_HEIGHT) }
@@ -457,6 +461,6 @@ class InventoryHud : Hud(
         shulkerSource = null
         shulkerItems = null
         //?}
-        rev = mutableStateOf(0)
+        rev = mutableIntStateOf(0)
     }
 }

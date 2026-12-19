@@ -14,10 +14,10 @@ const val ITEM_SIZE = 16f
 @Composable
 fun ItemIcon(
     stack: ItemStack,
+    modifier: PolyModifier = PolyModifier,
     size: Float = ITEM_SIZE,
     decorations: Boolean = true,
     countOverride: String? = null,
-    modifier: PolyModifier = PolyModifier,
 ) = NodeMcItemIcon(stack, size, modifier, decorations, countOverride)
 
 class ItemGridSlot(val index: Int, val x: Float, val y: Float, val stack: ItemStack)
@@ -27,11 +27,12 @@ fun ItemGrid(
     slots: List<ItemGridSlot>,
     width: Float,
     height: Float,
+    modifier: PolyModifier = PolyModifier,
     size: Float = ITEM_SIZE,
     decorations: Boolean = true,
 ) {
     if (slots.isEmpty()) return
-    NodeBox(PolyModifier.size(width, height)) {
+    NodeBox(modifier.size(width, height)) {
         for (slot in slots) {
             key(slot.index) {
                 NodeMcItemIcon(
@@ -47,6 +48,7 @@ fun ItemGrid(
 
 inline fun <T> whenItemsReady(fallback: T, block: () -> T): T = try {
     block()
-} catch (throwable: Throwable) {
+} catch (_: Throwable) {
+    // item registries throw until the game has finished loading
     fallback
 }

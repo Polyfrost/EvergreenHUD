@@ -82,6 +82,7 @@ import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
 import org.polyfrost.oneconfig.utils.v1.MHUtils.setAccessible
 import org.slf4j.LoggerFactory
+import java.util.Locale
 import java.util.function.Predicate
 import java.util.function.Supplier
 import kotlin.math.PI
@@ -140,7 +141,6 @@ private const val MODE_SINGLE_LINE = 2
 private const val MODE_STACKED = 3
 
 private const val DIRECTION_AUTO = 0
-private const val DIRECTION_VERTICAL = 1
 private const val DIRECTION_HORIZONTAL = 2
 
 private const val SECTION_SWITCH_DISTANCE = 4f
@@ -266,8 +266,8 @@ class PotionEffectsHud : Hud(
             val seconds = total % 60
             val minutes = total / 60 % 60
             val hours = total / 3600
-            return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds)
-            else "%d:%02d".format(minutes, seconds)
+            return if (hours > 0) "%d:%02d:%02d".format(Locale.ROOT, hours, minutes, seconds)
+            else "%d:%02d".format(Locale.ROOT, minutes, seconds)
         }
 
         @JvmStatic
@@ -369,7 +369,7 @@ class PotionEffectsHud : Hud(
 
     private data class Layout(val spacing: Float, val horizontal: Boolean, val mode: Int, val align: PolyAlign)
 
-    private var layoutState = mutableStateOf(Layout(spacing, false, MODE_FULL, PolyAlign.Left))
+    private val layoutState = mutableStateOf(Layout(spacing, false, MODE_FULL, PolyAlign.Left))
 
     private var layoutSection = mutableStateOf<Section?>(null)
     private val activeSection: Section get() = layoutSection.value ?: section
@@ -1506,7 +1506,7 @@ class PotionEffectsHud : Hud(
             addAll(EffectCatalog.ENTRIES.map { it.title })
         }.toTypedArray()
 
-        val sortingProp = tree.getProp("sorting") ?: throw IllegalStateException("sorting property not found on tree")
+        val sortingProp = tree.getProp("sorting") ?: error("sorting property not found on tree")
         sortingProp.addMetadata("options", liveSortOptions)
 
         for (scope in categoryScopes.scopeDefs) {
@@ -1546,7 +1546,7 @@ class PotionEffectsHud : Hud(
             addAll(EffectCatalog.ENTRIES.map { it.title })
         }.toTypedArray()
 
-        val prop = tree.getProp("overrides") ?: throw IllegalStateException("overrides property not found on tree")
+        val prop = tree.getProp("overrides") ?: error("overrides property not found on tree")
         prop.addMetadata("options", liveOptions)
     }
 
@@ -1609,7 +1609,7 @@ class PotionEffectsHud : Hud(
 
     private fun describeOverrideOptions(t: Tree, stripped: Set<String>) {
         val fields = EffectComponentSettings.LEAF_FIELDS.filter { it !in stripped }
-        val prop = t.getProp(OVERRIDDEN_OPTIONS) ?: throw IllegalStateException("$OVERRIDDEN_OPTIONS property not found on ${t.id}")
+        val prop = t.getProp(OVERRIDDEN_OPTIONS) ?: error("$OVERRIDDEN_OPTIONS property not found on ${t.id}")
         prop.addMetadata("options", fields.toTypedArray())
         prop.addMetadata("labels", fields.associateWith { t.getProp(it)?.title ?: it })
     }

@@ -62,13 +62,13 @@ class CustomImageHud : Hud(
     @Slider(title = "Corner Radius", min = 0F, max = 20F, step = 1F)
     var cornerRadius = 0f
 
-    private var _staticW = mutableStateOf(DEFAULT_SIDE)
+    private val _staticW = mutableStateOf(DEFAULT_SIDE)
     override var staticW: Float get() = _staticW.value; set(v) { _staticW.value = v }
 
-    private var _staticH = mutableStateOf(DEFAULT_SIDE)
+    private val _staticH = mutableStateOf(DEFAULT_SIDE)
     override var staticH: Float get() = _staticH.value; set(v) { _staticH.value = v }
 
-    private var revision = mutableIntStateOf(0)
+    private val revision = mutableIntStateOf(0)
 
     @Transient
     private var cachedImage: PolyBitmap? = null

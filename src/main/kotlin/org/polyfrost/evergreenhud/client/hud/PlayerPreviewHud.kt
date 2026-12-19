@@ -31,10 +31,10 @@ class PlayerPreviewHud : Hud(
     title = "Player Preview",
     category = Category.PLAYER,
 ) {
-    private var _staticW = mutableStateOf(WIDTH)
+    private val _staticW = mutableStateOf(WIDTH)
     override var staticW: Float get() = _staticW.value; set(v) { _staticW.value = v }
 
-    private var _staticH = mutableStateOf(HEIGHT)
+    private val _staticH = mutableStateOf(HEIGHT)
     override var staticH: Float get() = _staticH.value; set(v) { _staticH.value = v }
 
     @Switch(title = "Paper Doll", description = "Mirror the player's own head rotation.")
@@ -122,11 +122,10 @@ class PlayerPreviewHud : Hud(
         val heightPx = (boxH * pixelScale).toInt().coerceAtLeast(1)
         val sizePx = entitySize * pixelScale
         val last = lastRequest
-        val request = if (
-            last != null && last.widthPx == widthPx && last.heightPx == heightPx && last.sizePx == sizePx && last.bodyRot == bodyRot &&
+        val unchanged = last != null && last.widthPx == widthPx && last.heightPx == heightPx && last.sizePx == sizePx && last.bodyRot == bodyRot &&
             last.headRot == headRot && last.headPitch == headPitch && last.modelTilt == modelTilt && last.partialTick == partialTick &&
             last.verticalAnchor == verticalAnchor && last.nametag == nametag
-        ) {
+        val request = if (unchanged) {
             last
         } else {
             PlayerPreviewOffscreen.Request(

@@ -86,13 +86,11 @@ class BlockAboveHud : CachedTextHud(
             }
 
             val block = level.getBlockState(pos).block ?: continue
-            if (block.isIgnored) {
-                continue
+            if (!block.isIgnored) {
+                above = i - 1
+                found = true
+                break
             }
-
-            above = i - 1
-            found = true
-            break
         }
 
         val distance = if (found) above else Int.MAX_VALUE
