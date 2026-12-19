@@ -74,6 +74,9 @@ private const val RIGHT = 1
 private const val ABOVE = 2
 private const val BELOW = 3
 
+private const val HANDS_DEFAULT = 0
+private const val HANDS_AFTER = 1
+
 class ArmorHud : Hud(
     id = "armor.json",
     title = "Armor Status",
@@ -124,6 +127,13 @@ class ArmorHud : Hud(
 
     @Switch(title = "Reversed")
     var reversed = false
+
+    @RadioButton(
+        title = "Hand Items Position",
+        description = "Where the held items go. Put them on the side away from the HUD's anchor so the armor stays still when a hand is empty.",
+        options = ["Default", "After Armor", "Before Armor"],
+    )
+    var handsPosition = HANDS_DEFAULT
 
     @Switch(title = "Item Decorations", description = "Vanilla durability bar and stack count.")
     var showDecorations = true
@@ -262,6 +272,7 @@ class ArmorHud : Hud(
         var list = if (isReal) equippedItems() else exampleItems()
         if (list.isEmpty() && HudManager.isEditing) list = exampleItems()
         if (reversed) list.reverse()
+        if (handsPosition != HANDS_DEFAULT) list.sortBy { it.inHand == (handsPosition == HANDS_AFTER) }
         return list
     }
 
