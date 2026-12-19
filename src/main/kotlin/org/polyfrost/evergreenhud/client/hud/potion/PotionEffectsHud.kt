@@ -23,6 +23,8 @@ import org.polyfrost.compose.composables.NodeColumn
 import org.polyfrost.compose.composables.NodeMcText
 import org.polyfrost.compose.composables.NodeRow
 import org.polyfrost.compose.composables.NodeText
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
 import org.polyfrost.compose.composables.PolyModifier
 import org.polyfrost.compose.composables.align
 import org.polyfrost.compose.composables.fade
@@ -40,6 +42,7 @@ import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.runtime.PolyComposeClock
 import org.polyfrost.compose.runtime.PolyComposeRuntime
+import org.polyfrost.evergreenhud.client.hud.item.potionIdOf
 import org.polyfrost.evergreenhud.client.utils.SCHEMA_CONTENT_SCALE
 import org.polyfrost.evergreenhud.client.utils.SCHEMA_STYLE_CARDS
 import org.polyfrost.evergreenhud.client.utils.addHudSchema
@@ -137,6 +140,10 @@ private val SECTION_GRID = arrayOf(
 
 internal const val PER_OPTION_OVERRIDES = 1
 internal const val RANGE_LISTS = 2
+private const val OVERRIDE_GROUPS = 3
+
+private const val HOTBAR_SLOTS = 9
+private const val MAIN_INVENTORY_SLOTS = 36
 
 class PotionEffectsHud : Hud(
     id = "potion_effects.json",
@@ -249,13 +256,22 @@ class PotionEffectsHud : Hud(
     )
     var sorting = emptyArray<String>()
 
-    @DraggableList(
-        title = "Overrides",
-        description = "Override one or more effects' appearance.",
-        subcategory = "Overrides",
-        checkable = true
-    )
+    @Include
     var overrides = emptyArray<String>()
+
+    @OverrideGroupsOption(
+        title = "Override Groups",
+        description = "Change how matching effects look.",
+        category = "Effects",
+        subcategory = "Effects",
+    )
+    var overrideGroupsData = ""
+
+    private var overrideGroups = OverrideGroupsModel()
+
+    private var effectStarts = EffectStarts()
+
+    private var itemSnapshot = ItemSnapshot.EMPTY
 
     @Switch(title = "Reversed", subcategory = "Sorting")
     var reversed = false
@@ -345,40 +361,38 @@ class PotionEffectsHud : Hud(
 
     override fun setup() {
         super.setup()
+        overrideGroups.sync(overrideGroupsData)
+        overrideGroups.persist = { overrideGroupsData = it }
         if (isReal) {
             //? if = 1.8.9
             //hideIf("hideVanillaEffects") { true }
             tickHandler = eventHandler { _: TickEvent.End ->
+                trackStarts()
                 if (!hidden || HudManager.isEditing) updateAndRecalculate()
             }
 
-            val scopes = buildList {
-                for (scope in categoryScopes.scopeDefs) {
-                    if (!scope.isOverride) continue
-                    val key = scope.key
-                    val category = key.takeIf { scope.title != AMBIENT_EFFECTS }
-                    add(OverrideScope(key, scope.title, scope.strippedFields, category, isEffect = false) { categoryScopes[key] })
-                }
-                for (entry in EffectCatalog.ENTRIES) {
-                    val path = entry.path
-                    add(OverrideScope(path, entry.title, EFFECT_STRIPPED_FIELDS, entry.category, isEffect = true) { effectScopes.byPath.getValue(path) })
-                }
-            }
-
             if (overrideOptionsVersion < RANGE_LISTS) migrateRangeLists()
-            migrateLegacyEffectKeys()
-
-            if (overrideOptionsVersion < PER_OPTION_OVERRIDES) {
-                migrateLegacyOverrides(scopes)
+            if (overrideOptionsVersion < OVERRIDE_GROUPS) {
+                val scopes = legacyScopes()
+                migrateLegacyEffectKeys()
+                if (overrideOptionsVersion < PER_OPTION_OVERRIDES) migrateLegacyOverrides(scopes)
+                migrateToOverrideGroups(scopes)
+                overrideGroups.replace(FilterMigration.run(overrideGroups.groups, categoryScopes.global, EffectCatalog.ENTRIES))
+                overrideOptionsVersion = OVERRIDE_GROUPS
             }
-            overrideOptionsVersion = RANGE_LISTS
             getProperty("overrideOptionsVersion").removeMetadata("default")
+            stripLegacyScopes()
 
-            val scoped = scopes.flatMap(::setupOverrideScope)
             setupGlobalFormatting()
 
-            val overridesProp = claim(getProperty("overrides"))
-            overridesProp.addCallback(OwnedCallback(this) { for (prop in scoped) prop.revaluateDisplay() })
+            val groupsProp = Property.recast<String>(getProperty("overrideGroupsData"))
+            groupsProp.addMetadata(OVERRIDE_GROUPS_MODEL, overrideGroups)
+            groupsProp.addMetadata(OVERRIDE_GROUPS_INHERIT, InheritOption { settings, field ->
+                settings.copyField(field, resolvedGlobal())
+                if (field == EffectComponentSettings::caseType.name) settings.caseType = caseType
+            })
+            overrideGroups.persist = { groupsProp.set(it) }
+
         }
     }
 
@@ -399,18 +413,26 @@ class PotionEffectsHud : Hud(
         return Property.recast(prop)
     }
 
+    /** The fixed override slots used before override groups, kept only to migrate them */
     private class OverrideScope(
         val key: String,
         val title: String,
         val stripped: Set<String>,
         val category: String?,
         val isEffect: Boolean,
+        val effectId: String? = null,
         val settings: () -> EffectComponentSettings,
     ) {
         fun overlaps(other: OverrideScope): Boolean = when {
             category == null || other.category == null -> true
             isEffect && other.isEffect -> false
             else -> category == other.category
+        }
+
+        fun condition(): OverrideCondition = when {
+            isEffect -> OverrideCondition(OverrideCondition.Type.EFFECT, listOf(effectId ?: key))
+            key == "ambient" -> OverrideCondition(OverrideCondition.Type.AMBIENT, listOf(AMBIENT))
+            else -> OverrideCondition(OverrideCondition.Type.CATEGORY, listOf(key))
         }
     }
 
@@ -447,37 +469,6 @@ class PotionEffectsHud : Hud(
         }
     }
 
-    private fun setupOverrideScope(scope: OverrideScope): List<Property<*>> {
-        val key = scope.key
-        val title = scope.title
-        val settings = scope.settings
-        val listProp = claim(getProperty("$key.$OVERRIDDEN_OPTIONS"))
-        listProp.addDisplayCondition(OwnedCondition(this) { title !in overrides })
-
-        val fieldProps = EffectComponentSettings.LEAF_FIELDS.filter { it !in scope.stripped }.map { field ->
-            claim(getProperty("$key.$field")).also { prop ->
-                prop.addDisplayCondition(OwnedCondition(this) { title !in overrides || field !in settings().overriddenOptions })
-            }
-        }
-
-        var previous = settings().overriddenOptions.toSet()
-        listProp.addCallback(OwnedCallback(this) { next ->
-            val target = settings()
-            val current = (next as? Array<*>)?.filterIsInstance<String>().orEmpty().toSet()
-            val added = current - previous
-            if (added.isNotEmpty()) {
-                val global = resolvedGlobal()
-                for (field in added) target.copyField(field, global)
-            }
-            if (EffectComponentSettings::caseType.name in added) target.caseType = caseType
-            for (field in previous - current) target.copyField(field, EffectComponentSettings.DEFAULTS)
-            previous = current
-            for (prop in fieldProps) prop.revaluateDisplay()
-        })
-
-        return fieldProps + listProp
-    }
-
     private class OwnedCondition(val owner: PotionEffectsHud, private val hidden: () -> Boolean) : Supplier<Property.Display> {
         override fun get(): Property.Display = if (hidden()) Property.Display.HIDDEN else Property.Display.SHOWN
     }
@@ -487,6 +478,49 @@ class PotionEffectsHud : Hud(
             action(t)
             return false
         }
+    }
+
+    private fun legacyScopes(): List<OverrideScope> = buildList {
+        for (scope in categoryScopes.scopeDefs) {
+            if (!scope.isOverride) continue
+            val key = scope.key
+            val category = key.takeIf { scope.title != AMBIENT_EFFECTS }
+            add(OverrideScope(key, scope.title, scope.strippedFields, category, isEffect = false) { categoryScopes[key] })
+        }
+        for (entry in EffectCatalog.ENTRIES) {
+            val path = entry.path
+            add(OverrideScope(path, entry.title, EFFECT_STRIPPED_FIELDS, entry.category, isEffect = true, effectId = entry.id) { effectScopes.byPath.getValue(path) })
+        }
+    }
+
+    /**
+     * Turns every enabled legacy override into a group in the same order, then keeps any disabled one that
+     * still holds changes as a disabled group so nothing is lost
+     */
+    private fun migrateToOverrideGroups(scopes: List<OverrideScope>) {
+        val byTitle = scopes.associateBy { it.title }
+        val enabled = overrides.mapNotNull { byTitle[it] }.distinct()
+        val disabled = scopes.filter { it !in enabled && it.settings().overriddenOptions.isNotEmpty() }
+
+        fun group(scope: OverrideScope, on: Boolean) = OverrideGroup(
+            name = scope.title,
+            enabled = on,
+            rules = listOf(OverrideRule(listOf(scope.condition()))),
+            settings = EffectComponentSettings().also { it.copyFrom(scope.settings()) },
+        )
+
+        val migrated = enabled.map { group(it, on = true) } + disabled.map { group(it, on = false) }
+        if (migrated.isNotEmpty()) overrideGroups.replace(overrideGroups.groups + migrated)
+        overrides = emptyArray()
+    }
+
+    /** The legacy slots only exist in the tree so old configs bind to them, and must not be saved or shown */
+    private fun stripLegacyScopes() {
+        val tree = tree ?: return
+        for (scope in categoryScopes.scopeDefs) if (scope.isOverride) stripProperty(tree, scope.key)
+        for (entry in EffectCatalog.ENTRIES) stripProperty(tree, entry.path)
+        for (scope in categoryScopes.scopeDefs) if (scope.isOverride) categoryScopes[scope.key].copyFrom(EffectComponentSettings.DEFAULTS)
+        for (settings in effectScopes.byPath.values) settings.copyFrom(EffectComponentSettings.DEFAULTS)
     }
 
     private fun migrateLegacyEffectKeys() {
@@ -643,6 +677,7 @@ class PotionEffectsHud : Hud(
 
     private fun buildRows(): List<Row> {
         val editing = HudManager.isEditing || !isReal
+        itemSnapshot = if (isReal) snapshotItems() else ItemSnapshot.EMPTY
 
         //? if > 1.8.9 {
         val active = if (!isReal) emptyList() else mc.player?.activeEffects?.toList().orEmpty()
@@ -804,26 +839,10 @@ class PotionEffectsHud : Hud(
         val values = valuesFor(effect)
 
         if (!values.showEffects) return false
-        if (!values.ambientFilter[0] && effect.isAmbient) return false
-        if (!values.ambientFilter[1] && !effect.isAmbient) return false
-
-        if (!values.permanentEffects[0] && effect.isInfiniteDuration) return false
-        if (!values.permanentEffects[1] && !effect.isInfiniteDuration) return false
 
         if (!effect.isInfiniteDuration && !values.durationRange.allowsInRanges(effect.duration / 20f)) return false
 
         if (!values.amplifierRange.allowsInRanges(amplifierOf(effect).toFloat())) return false
-
-        //? if > 1.8.9 {
-        val category = effect.effect.value().category
-        if (!values.categoryFilter[0] && category == MobEffectCategory.BENEFICIAL) return false
-        if (!values.categoryFilter[1] && category == MobEffectCategory.NEUTRAL) return false
-        if (!values.categoryFilter[2] && category == MobEffectCategory.HARMFUL) return false
-        //?} else {
-        /*val harmful = StatusEffect.BY_ID[effect.id].isHarmful
-        if (!values.categoryFilter[0] && !harmful) return false
-        if (!values.categoryFilter[2] && harmful) return false
-        *///?}
 
         return true
     }
@@ -1347,6 +1366,8 @@ class PotionEffectsHud : Hud(
     }
 
     override fun onCloned() {
+        overrideGroups = overrideGroups.deepCopy()
+        effectStarts = EffectStarts()
         fontRevision = mutableIntStateOf(FontManager.revision)
         tickHandler = null
 
@@ -1410,15 +1431,12 @@ class PotionEffectsHud : Hud(
             val t = Tree.tree(scope.key)
             t.addMetadata(mapOf(
                 "title" to scope.title, "description" to scope.description,
-                "category" to "General", "subcategory" to "Effects",
+                "category" to "Effects", "subcategory" to "Effects",
                 "collapsed" to (scope.key != "global")
             ))
             collector.handle(t, scope.settings, 0)
             for (field in scope.strippedFields) stripProperty(t, field)
-            if (scope.isOverride) {
-                stripProperty(t, SEPARATE_FORMATTING)
-                describeOverrideOptions(t, scope.strippedFields)
-            }
+            if (scope.isOverride) stripProperty(t, SEPARATE_FORMATTING)
             tree.put(t)
         }
 
@@ -1428,60 +1446,76 @@ class PotionEffectsHud : Hud(
             t.addMetadata(mapOf(
                 "title" to entryDef.title,
                 "description" to "Overrides for the ${entryDef.title} effect.",
-                "category" to "General", "subcategory" to "Effects",
+                "category" to "Effects", "subcategory" to "Effects",
                 "collapsed" to true
             ))
             collector.handle(t, settings, 0)
             for (field in EFFECT_STRIPPED_FIELDS) stripProperty(t, field)
             stripProperty(t, SEPARATE_FORMATTING)
-            describeOverrideOptions(t, EFFECT_STRIPPED_FIELDS)
             tree.put(t)
         }
+    }
 
-        val liveOptions = buildList {
-            addAll(categoryScopes.scopeDefs.filter { it.isOverride }.map { it.title })
-            addAll(EffectCatalog.ENTRIES.map { it.title })
-        }.toTypedArray()
+    private fun idOf(effect: MobEffectInstance): String? {
+        //? if > 1.8.9 {
+        return BuiltInRegistries.MOB_EFFECT.getKey(effect.effect.value())?.toString()
+        //?} else
+        //return EffectCatalog.idOf(effect.id)
+    }
 
-        val prop = tree.getProp("overrides") ?: throw IllegalStateException("overrides property not found on tree")
-        prop.addMetadata("options", liveOptions)
+    private fun factsFor(effect: MobEffectInstance): EffectFacts {
+        //? if > 1.8.9 {
+        val category = when (effect.effect.value().category) {
+            MobEffectCategory.BENEFICIAL -> CATEGORY_BENEFICIAL
+            MobEffectCategory.NEUTRAL -> CATEGORY_NEUTRAL
+            MobEffectCategory.HARMFUL -> CATEGORY_HARMFUL
+        }
+        //?} else
+        //val category = if (StatusEffect.BY_ID[effect.id].isHarmful) CATEGORY_HARMFUL else CATEGORY_BENEFICIAL
+
+        val id = idOf(effect)
+        val seconds = effect.duration / 20f
+        val start = id?.let(effectStarts::startTicks)?.div(20f) ?: seconds
+        return EffectFacts(id, category, effect.isAmbient, effect.isInfiniteDuration, seconds, amplifierOf(effect), start, itemSnapshot)
+    }
+
+    private fun snapshotItems(): ItemSnapshot {
+        val player = mc.player ?: return ItemSnapshot.EMPTY
+        val inventory = player.inventory
+        val builder = ItemSnapshot.Builder()
+        for (slot in 0 until MAIN_INVENTORY_SLOTS) {
+            val stack = inventory.getItem(slot)
+            val keys = itemKeys(stack) ?: continue
+            if (slot < HOTBAR_SLOTS) builder.add(keys, stack.count, ItemLocation.HOTBAR, ItemLocation.INVENTORY)
+            else builder.add(keys, stack.count, ItemLocation.INVENTORY)
+        }
+        val mainHand = player.mainHandItem
+        itemKeys(mainHand)?.let { builder.add(it, mainHand.count, ItemLocation.MAIN_HAND, ItemLocation.EITHER_HAND) }
+        //? if > 1.8.9 {
+        val offhand = player.offhandItem
+        itemKeys(offhand)?.let { builder.add(it, offhand.count, ItemLocation.OFFHAND, ItemLocation.EITHER_HAND, ItemLocation.INVENTORY) }
+        //?}
+        return builder.build()
+    }
+
+    private fun itemKeys(stack: ItemStack?): List<String>? {
+        if (stack == null || stack.isEmpty) return null
+        //~ if = 1.8.9 'BuiltInRegistries.ITEM' -> 'Item.REGISTRY'
+        val id = BuiltInRegistries.ITEM.getKey(stack.item).toString()
+        return listOfNotNull(id, potionIdOf(stack)?.let { itemKey(id, it) })
+    }
+
+    private fun trackStarts() {
+        val effects = mc.player?.activeEffects ?: return effectStarts.clear()
+        effectStarts.update(effects.mapNotNull { effect ->
+            if (effect.isInfiniteDuration) null else idOf(effect)?.let { EffectStarts.Seen(it, effect.duration, amplifierOf(effect)) }
+        })
     }
 
     private fun valuesFor(effect: MobEffectInstance): EffectComponentValues {
-        //? if > 1.8.9 {
-        val mobEffect = effect.effect.value()
-        val id = BuiltInRegistries.MOB_EFFECT.getKey(mobEffect)
-        val categoryScope = when (mobEffect.category) {
-            MobEffectCategory.BENEFICIAL -> categoryScopes.beneficial
-            MobEffectCategory.NEUTRAL -> categoryScopes.neutral
-            MobEffectCategory.HARMFUL -> categoryScopes.harmful
-        }
-        //?} else {
-        /*val statusEffect = StatusEffect.BY_ID[effect.id]
-        val harmful = statusEffect.isHarmful
-        val id = EffectCatalog.pathOf(effect.id)
-        val categoryScope = if (harmful) categoryScopes.harmful else categoryScopes.beneficial
-        *///?}
-
-        val layers = overrides.mapNotNull { entry ->
-            when (entry) {
-                //? if > 1.8.9 {
-                BENEFICIAL_EFFECTS -> categoryScope.takeIf { mobEffect.category == MobEffectCategory.BENEFICIAL }
-                NEUTRAL_EFFECTS -> categoryScope.takeIf { mobEffect.category == MobEffectCategory.NEUTRAL }
-                HARMFUL_EFFECTS -> categoryScope.takeIf { mobEffect.category == MobEffectCategory.HARMFUL }
-                //?} else {
-                //BENEFICIAL_EFFECTS -> categoryScope.takeIf { !harmful }
-                //NEUTRAL_EFFECTS -> null
-                //HARMFUL_EFFECTS -> categoryScope.takeIf { harmful }
-                //?}
-                AMBIENT_EFFECTS -> categoryScopes.ambient.takeIf { effect.isAmbient }
-                else -> {
-                    val path = EffectCatalog.titleToPath[entry]
-                    //~ if = 1.8.9 'id != null && id.path == path' -> 'id == path'
-                    if (path == null) null else effectScopes.byPath[path]?.takeIf { id != null && id.path == path }
-                }
-            }
-        }
+        overrideGroups.sync(overrideGroupsData)
+        val facts = factsFor(effect)
+        val layers = overrideGroups.groups.mapNotNull { group -> group.settings.takeIf { group.matches(facts) } }
         val global = GlobalEffectValues(categoryScopes.global, { caseType }, ::hudFormatting, { textPolyColor })
         return if (layers.isEmpty()) global else LayeredEffectValues(layers, global)
     }
@@ -1495,13 +1529,6 @@ class PotionEffectsHud : Hud(
                 copy.byPath[path]?.copyFrom(settings)
             }
         }
-    }
-
-    private fun describeOverrideOptions(t: Tree, stripped: Set<String>) {
-        val fields = EffectComponentSettings.LEAF_FIELDS.filter { it !in stripped }
-        val prop = t.getProp(OVERRIDDEN_OPTIONS) ?: throw IllegalStateException("$OVERRIDDEN_OPTIONS property not found on ${t.id}")
-        prop.addMetadata("options", fields.toTypedArray())
-        prop.addMetadata("labels", fields.associateWith { t.getProp(it)?.title ?: it })
     }
 
     @Suppress("UNCHECKED_CAST")
