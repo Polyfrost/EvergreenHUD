@@ -74,20 +74,7 @@ private const val DEFAULT_SPACE_LINE_W = 11f
 private const val DEFAULT_SPACE_LINE_H = 1f
 private const val FONT = 8f
 
-private const val CPS_NONE = 0
 private const val CUSTOM_BIT = 9
-private const val CPS_SMALL = 1
-private const val CPS_LARGE = 2
-private const val CPS_ONLY = 3
-
-private const val ROW_MOVEMENT = "Movement"
-private const val ROW_SPACEBAR = "Spacebar"
-private const val ROW_MOUSE = "Mouse"
-private const val ROW_SPRINT = "Sprint"
-private const val ROW_SNEAK = "Sneak"
-
-private const val MODE_NORMAL = 0
-private const val MODE_CUSTOM = 1
 
 private const val UNKNOWN_KEY = "?"
 
