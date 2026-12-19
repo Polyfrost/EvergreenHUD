@@ -1,0 +1,102 @@
+package org.polyfrost.evergreenhud.client.hud.armor
+
+import org.polyfrost.oneconfig.api.config.v1.migrate.ConfigMigrations
+import org.polyfrost.oneconfig.api.config.v1.migrate.MigrationScope
+import org.polyfrost.oneconfig.api.hud.v1.HudGroups
+
+internal object ArmorMigration {
+    private const val MOD_ID = "evergreenhud"
+    private const val OLD_CLASS = "org.polyfrost.evergreenhud.client.hud.ArmorHud"
+    private const val GROUP_PREFIX = "${ArmorLayout.GROUP_ID}${HudGroups.PRESET_SEPARATOR}"
+
+    private val OLD_FILE = Regex("huds/(\\d+-)?armor\\.json")
+
+    private val LEGACY_TOGGLES = mapOf(
+        ArmorPiece.HELMET to "showHelmet",
+        ArmorPiece.CHESTPLATE to "showChestplate",
+        ArmorPiece.LEGGINGS to "showLeggings",
+        ArmorPiece.BOOTS to "showBoots",
+        ArmorPiece.MAIN_HAND to "showMainHand",
+        //? if > 1.8.9
+        ArmorPiece.OFF_HAND to "showOffhand",
+    )
+
+    private val REMOVED_KEYS = listOf(
+        "showHelmet", "showChestplate", "showLeggings", "showBoots", "showMainHand", "showOffhand",
+        "padding", "direction", "reversed", "staticWidth", "staticW", "staticH",
+    )
+
+    fun register() {
+        ConfigMigrations.register(MOD_ID, 1) { splitAll() }
+    }
+
+    private fun MigrationScope.splitAll() {
+        val olds = listFiles("huds", "*armor.json")
+            .filter { OLD_FILE.matches(it) }
+            .mapNotNull { file -> readJson(file)?.takeIf { it["hudClass"] == OLD_CLASS }?.let { file to it } }
+        val loose = olds.filter { (_, old) -> keptPieces(old).size == 1 && (old["groupPath"] as? String).isNullOrEmpty() }
+        val wouldFormDefaultGroup = loose.flatMap { (_, old) -> keptPieces(old) }.toSet().containsAll(ArmorPiece.entries)
+        val looseFiles = loose.map { it.first }.toSet()
+        for ((file, old) in olds) {
+            split(file, old, ownGroup = wouldFormDefaultGroup && file in looseFiles)
+        }
+    }
+
+    private fun groupSuffix(file: String): String =
+        OLD_FILE.matchEntire(file)?.groupValues?.get(1)?.removeSuffix("-")?.takeIf { it.isNotEmpty() }?.let { "x$it" } ?: "1"
+
+    private fun keptPieces(old: Map<String, Any?>): List<ArmorPiece> = ArmorPiece.entries.filter { old[LEGACY_TOGGLES.getValue(it)] != false }
+
+    private fun MigrationScope.split(file: String, old: Map<String, Any?>, ownGroup: Boolean) {
+        val prefix = file.removeSuffix("armor.json")
+        val kept = keptPieces(old)
+        val vertical = (old["direction"] as? Number)?.toInt() == 1
+        val reversed = old["reversed"] == true
+
+        val base = LinkedHashMap(old)
+        REMOVED_KEYS.forEach(base::remove)
+        if (kept.size > 1) {
+            base["pendingLayout"] = (if (vertical) ArmorLayout.VERTICAL_BIT else 0) or (if (reversed) ArmorLayout.REVERSED_BIT else 0)
+            base["pendingGap"] = (old["padding"] as? Number)?.toFloat() ?: ArmorLayout.DEFAULT_GAP
+            base["migrationBatch"] = file
+        }
+        val presetGroup = "$GROUP_PREFIX${groupSuffix(file)}"
+        val parentGroup = old["groupPath"] as? String ?: ""
+        if (kept.size > 1) {
+            base["groupPath"] = if (parentGroup.isEmpty()) presetGroup else "$parentGroup${HudGroups.SEPARATOR}$presetGroup"
+        } else if (ownGroup) {
+            base["groupPath"] = presetGroup
+        }
+
+        val written = kept.map { piece ->
+            val target = "${prefix}armor-${piece.key}.json"
+            if (!exists(target)) writeJson(target, base + ("hudClass" to piece.hudClass.name))
+            target
+        }
+
+        if (written.isNotEmpty()) retargetAnchors(file, written, vertical, reversed)
+        deleteFile(file)
+    }
+
+    private fun MigrationScope.retargetAnchors(from: String, pieces: List<String>, vertical: Boolean, reversed: Boolean) {
+        val ordered = if (reversed) pieces.asReversed() else pieces
+        for (file in listFiles("huds", "*.json")) {
+            val anchored = readJson(file)?.takeIf { it["anchorTargetId"] == from } ?: continue
+            val point = anchorPointName(anchored)
+            editJson(file) { this["anchorTargetId"] = ordered[pieceIndex(point, vertical, ordered.size)] }
+        }
+    }
+
+    internal fun anchorPointName(hud: Map<String, Any?>): String =
+        ((hud["anchorPoint"] as? Map<*, *>)?.get("value") as? String).orEmpty()
+
+    internal fun pieceIndex(point: String, vertical: Boolean, count: Int): Int {
+        val atStart = if (vertical) point.startsWith("Top") else point.endsWith("Left")
+        val atEnd = if (vertical) point.startsWith("Bottom") else point.endsWith("Right")
+        return when {
+            atStart -> 0
+            atEnd -> count - 1
+            else -> count / 2
+        }
+    }
+}
