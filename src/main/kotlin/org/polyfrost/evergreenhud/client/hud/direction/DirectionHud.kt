@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import net.minecraft.world.item.ItemStack
+import org.polyfrost.compose.composables.ImageState
 import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.composables.NodeCanvas
 import org.polyfrost.compose.composables.NodeMcText
@@ -14,6 +15,7 @@ import org.polyfrost.compose.composables.PolyModifier
 import org.polyfrost.compose.composables.absoluteAt
 import org.polyfrost.compose.composables.align
 import org.polyfrost.compose.composables.clip
+import org.polyfrost.compose.composables.rememberImage
 import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.layout.PolyAlign
 import org.polyfrost.compose.minecraft.mc.NodeMcItemIcon
@@ -234,7 +236,7 @@ class DirectionHud : Hud(
             if (abs(delta) > halfSpan) continue
 
             Label(
-                raw = facing.abbreviated,
+                text = applyCase(facing.abbreviated),
                 color = fg.faded(delta, halfSpan, view.fadeEdges),
                 width = labelWidth,
                 height = ribbonHeight - tickStrip,
@@ -269,8 +271,10 @@ class DirectionHud : Hud(
             return
         }
 
-        val image = waypoint.image?.let(Waypoints::image)
-        if (image != null) {
+        val state = waypoint.image?.let { rememberImage(Waypoints.imageSource(it)) }
+        if (state == ImageState.Loading) return
+        if (state is ImageState.Loaded) {
+            val image = state.bitmap
             NodeCanvas(modifier.size(size, size)) { left, top, w, h ->
                 val scale = min(w / image.width, h / image.height)
                 val imageW = image.width * scale
@@ -319,8 +323,7 @@ class DirectionHud : Hud(
     }
 
     @Composable
-    private fun Label(raw: String, color: PolyColor, width: Float, height: Float, x: Float, y: Float) {
-        val text = applyCase(raw)
+    private fun Label(text: String, color: PolyColor, width: Float, height: Float, x: Float, y: Float) {
         NodeBox(modifier = PolyModifier.size(width, height).absoluteAt(x, y)) {
             if (font == Font.Minecraft) {
                 NodeMcText(

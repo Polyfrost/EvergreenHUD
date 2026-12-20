@@ -1,10 +1,11 @@
 package org.polyfrost.evergreenhud.client.utils
 
 import net.minecraft.world.item.ItemStack
-import org.polyfrost.compose.render.PolyBitmap
+import org.polyfrost.compose.render.ImageSource
 import org.slf4j.LoggerFactory
 import java.lang.reflect.Method
 import java.net.URI
+import java.nio.file.Path
 import kotlin.math.atan2
 
 class VisibleWaypoint(
@@ -37,8 +38,6 @@ object Waypoints {
 
     private var api: Api? = runCatching { Api() }.getOrNull()
 
-    private val images = HashMap<URI, PolyBitmap?>()
-
     val isSupported: Boolean get() = api != null
 
     /** Nearest first. */
@@ -64,14 +63,10 @@ object Waypoints {
         }
     }
 
-    fun image(uri: URI): PolyBitmap? {
-        if (uri !in images) {
-            images[uri] = runCatching { PolyBitmap.decode(uri.toURL().readBytes()) }
-                .onFailure { LOGGER.warn("Failed to load waypoint icon", it) }
-                .getOrNull()
-        }
-        return images[uri]
-    }
+    /** [uri] is a file, or a resource inside the wWaypoints jar. */
+    fun imageSource(uri: URI): ImageSource =
+        if (uri.scheme == "file") ImageSource.File(Path.of(uri).toString())
+        else ImageSource.Resource(uri.toString().substringAfter("!/"))
 
     /** Compass bearing of a point [dx] blocks east and [dz] blocks south, in the range of [Facing.bearingOf]. */
     fun bearingTo(dx: Double, dz: Double): Float {
