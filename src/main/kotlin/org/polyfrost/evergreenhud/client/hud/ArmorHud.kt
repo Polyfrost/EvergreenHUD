@@ -274,6 +274,7 @@ class ArmorHud : Hud(
         }
         val count = when {
             stack in mend -> mend[stack].toString()
+
             //~ if = 1.8.9 'Items.BOW || stack.item == Items.CROSSBOW)' -> 'Items.BOW)'
             showArrowCount && (stack.item == Items.BOW || stack.item == Items.CROSSBOW) -> arrowCount().toString()
 
