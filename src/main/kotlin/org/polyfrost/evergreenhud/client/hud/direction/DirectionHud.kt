@@ -26,7 +26,7 @@ import org.polyfrost.evergreenhud.client.utils.SCHEMA_STATIC_CONTENT_SIZE
 import org.polyfrost.evergreenhud.client.utils.Waypoints
 import org.polyfrost.evergreenhud.client.utils.addHudSchema
 import org.polyfrost.evergreenhud.client.utils.applyCase
-import org.polyfrost.evergreenhud.client.utils.cameraPosition
+import org.polyfrost.evergreenhud.client.utils.cameraEntity
 import org.polyfrost.evergreenhud.client.utils.cameraYaw
 import org.polyfrost.evergreenhud.client.utils.migrateHudSchema
 import org.polyfrost.evergreenhud.client.utils.migrateStaticContentSize
@@ -192,7 +192,7 @@ class DirectionHud : Hud(
 
     private fun waypointMarkers(bearing: Float): List<WaypointMarker> {
         if (!isReal || !showWaypoints || !Waypoints.isSupported) return emptyList()
-        val camera = cameraPosition ?: return emptyList()
+        val camera = cameraEntity ?: return emptyList()
         return Waypoints.visible().mapNotNull {
             val waypointBearing = snapBearing(Waypoints.bearingTo(it.x - camera.x, it.z - camera.z))
             if (abs(Facing.wrapDegrees(waypointBearing - bearing)) > span / 2f) return@mapNotNull null
@@ -247,6 +247,7 @@ class DirectionHud : Hud(
 
         val rowHeight = ribbonHeight - tickStrip
         val markerSize = min(LINE * textScale, rowHeight)
+        if (markerSize <= 0f) return
         // Nearest is first, so draw backwards to keep it on top.
         for (waypoint in view.waypoints.asReversed()) {
             val delta = Facing.wrapDegrees(waypoint.bearing - bearing)
@@ -289,7 +290,7 @@ class DirectionHud : Hud(
 
         val color = PolyColor(waypoint.rgb or (0xFF shl 24)).withAlpha(alpha)
         NodeCanvas(modifier.size(size, size)) { left, top, w, h -> rect(left, top, w, h, color, MARKER_RADIUS) }
-        Label(waypoint.initial, contrasting(waypoint.rgb).withAlpha(alpha), size, size, x, y)
+        Label(waypoint.initial, contrasting(waypoint.rgb).withAlpha(alpha), size, size, x, y, scale = size / LINE)
     }
 
     private fun contrasting(rgb: Int): PolyColor {
@@ -323,21 +324,29 @@ class DirectionHud : Hud(
     }
 
     @Composable
-    private fun Label(text: String, color: PolyColor, width: Float, height: Float, x: Float, y: Float) {
+    private fun Label(
+        text: String,
+        color: PolyColor,
+        width: Float,
+        height: Float,
+        x: Float,
+        y: Float,
+        scale: Float = textScale,
+    ) {
         NodeBox(modifier = PolyModifier.size(width, height).absoluteAt(x, y)) {
             if (font == Font.Minecraft) {
                 NodeMcText(
                     text,
                     color = color,
                     shadow = showShadow,
-                    scale = textScale,
+                    scale = scale,
                     modifier = PolyModifier.align(PolyAlign.Center),
                 )
             } else {
                 NodeText(
                     text,
                     color = color,
-                    fontSize = FONT * textScale,
+                    fontSize = FONT * scale,
                     font = getPoppinsFontName(),
                     shadow = showShadow,
                     shadowColor = shadowPolyColor,
