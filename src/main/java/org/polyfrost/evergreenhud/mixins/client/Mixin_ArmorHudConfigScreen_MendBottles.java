@@ -32,8 +32,8 @@ public class Mixin_ArmorHudConfigScreen_MendBottles {
         // the first argument is a translation key, and a key with no translation shows as is
         widgets[original.length] = CyclingOption.ofBoolean(
             "XP Bottles to Mend",
-            option.getXpBottlesToMend(),
-            option::setXpBottlesToMend,
+            option.evergreenhud$getXpBottlesToMend(),
+            option::evergreenhud$setXpBottlesToMend,
             value -> Tooltip.create(Component.literal(
                 "Show a number on each damaged Mending armor piece: how many of your XP bottles to use on it, "
                     + "so all pieces end up at about the same durability. "
@@ -44,10 +44,4 @@ public class Mixin_ArmorHudConfigScreen_MendBottles {
         return widgets;
     }
 }
-//?} else {
-/*import net.minecraft.SharedConstants;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(SharedConstants.class)
-public class Mixin_ArmorHudConfigScreen_MendBottles {}
-*///?}
+//?}

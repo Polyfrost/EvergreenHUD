@@ -39,10 +39,4 @@ public class Mixin_ArmorHudRenderer_MendBottles {
         MendBottles.drawOnUkuSlot(graphics, stack, x + 3, y + 3);
     }
 }
-//?} else {
-/*import net.minecraft.SharedConstants;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(SharedConstants.class)
-public class Mixin_ArmorHudRenderer_MendBottles {}
-*///?}
+//?}
