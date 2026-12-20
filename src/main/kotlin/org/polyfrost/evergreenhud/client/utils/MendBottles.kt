@@ -43,7 +43,7 @@ object MendBottles {
             var lowest = -1
             for (i in left.indices) if (left[i] < max[i] && (lowest == -1 || left[i] < left[lowest])) lowest = i
             if (lowest == -1) return counts
-            val target = left.indices.first { left[it] < max[it] && left[it] - left[lowest] <= TIE }
+            val target = left.indices.first { i -> left[i] < max[i] && left[i] - left[lowest] <= TIE }
             left[target] = minOf(max[target], left[target] + REPAIR_PER_BOTTLE)
             counts[target]++
         }
