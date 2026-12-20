@@ -25,7 +25,7 @@ EvergreenHUD adds around 40 HUD elements to the OneConfig HUD editor. Place, sca
 - Inventory can show your ender chest, or the shulker box you're holding
 - FPS with average, median and percentile values
 - Combo and Reach for your last hits
-- A compass strip that scrolls as you turn
+- A compass strip that scrolls as you turn, with your wWaypoints waypoints on it
 
 ![Moving and scaling](.github/images/hud-editor.gif)
 

@@ -34,8 +34,11 @@ fun settledAttackHandler(handler: (AttackEntityEvent) -> Unit): EventHandler<Att
 val Entity.uniqueEntityId: Int
     get() = id
 
+val cameraEntity: Entity?
+    get() = mc.cameraEntity ?: mc.player
+
 val cameraYaw: Float?
-    get() = (mc.cameraEntity ?: mc.player)?.yRot
+    get() = cameraEntity?.yRot
 
 fun StringBuilder.replace(string: String, value: String): StringBuilder {
     val index = indexOf(string)

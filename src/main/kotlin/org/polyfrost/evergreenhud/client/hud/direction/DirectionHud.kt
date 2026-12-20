@@ -3,7 +3,10 @@
 package org.polyfrost.evergreenhud.client.hud.direction
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import net.minecraft.world.item.ItemStack
+import org.polyfrost.compose.composables.ImageState
 import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.composables.NodeCanvas
 import org.polyfrost.compose.composables.NodeMcText
@@ -12,13 +15,18 @@ import org.polyfrost.compose.composables.PolyModifier
 import org.polyfrost.compose.composables.absoluteAt
 import org.polyfrost.compose.composables.align
 import org.polyfrost.compose.composables.clip
+import org.polyfrost.compose.composables.rememberImage
 import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.layout.PolyAlign
+import org.polyfrost.compose.minecraft.mc.NodeMcItemIcon
+import org.polyfrost.compose.render.FilterQuality
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.evergreenhud.client.utils.Facing
 import org.polyfrost.evergreenhud.client.utils.SCHEMA_STATIC_CONTENT_SIZE
+import org.polyfrost.evergreenhud.client.utils.Waypoints
 import org.polyfrost.evergreenhud.client.utils.addHudSchema
 import org.polyfrost.evergreenhud.client.utils.applyCase
+import org.polyfrost.evergreenhud.client.utils.cameraEntity
 import org.polyfrost.evergreenhud.client.utils.cameraYaw
 import org.polyfrost.evergreenhud.client.utils.migrateHudSchema
 import org.polyfrost.evergreenhud.client.utils.migrateStaticContentSize
@@ -31,7 +39,9 @@ import org.polyfrost.oneconfig.api.hud.v1.Font
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.platform.v1.Platform
+import java.net.URI
 import kotlin.math.abs
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 private const val FONT = 8f
@@ -51,6 +61,8 @@ private const val FADE_START = 0.55f
 private const val PREVIEW_BEARING = 22.5f
 
 private const val BEARING_STEP_PIXELS = 0.5f
+
+private const val MARKER_RADIUS = 2f
 
 private const val DEFAULT_WIDTH = 140f
 
@@ -80,6 +92,9 @@ class DirectionHud : Hud(
     @Switch(title = "Fade Edges", description = "Fade labels out as they reach the edge of the compass.")
     var fadeEdges = true
 
+    @Switch(title = "Show Waypoints", description = "Show your visible wWaypoints waypoints on the compass.")
+    var showWaypoints = true
+
     @Color(title = "Marker Color")
     var markerColor = PolyColor(0xFFFF5555.toInt())
 
@@ -94,6 +109,17 @@ class DirectionHud : Hud(
         val showTicks: Boolean,
         val showHeading: Boolean,
         val fadeEdges: Boolean,
+        val waypoints: List<WaypointMarker> = emptyList(),
+    )
+
+    private data class WaypointMarker(
+        val id: String,
+        val bearing: Float,
+        val rgb: Int,
+        val alpha: Int,
+        val initial: String,
+        val item: ItemStack?,
+        val image: URI?,
     )
 
     private var view = mutableStateOf(viewOf(PREVIEW_BEARING, PREVIEW_BEARING))
@@ -109,6 +135,7 @@ class DirectionHud : Hud(
         staticWidth = true
         tree?.getProp("staticW")?.addMetadata("default", DEFAULT_WIDTH)
         tree?.getProp("staticH")?.addMetadata("default", DEFAULT_HEIGHT)
+        if (isReal) hideIf("showWaypoints") { !Waypoints.isSupported }
     }
 
     override fun addToSerialized(tree: Tree) {
@@ -136,12 +163,14 @@ class DirectionHud : Hud(
         val exact = if (yaw != null) Facing.bearingOf(yaw) else current.bearing
         val bearing = if (yaw != null) snapBearing(exact) else current.bearing
         val heading = if (showHeading) exact.roundToInt() % 360 else 0
+        val waypoints = waypointMarkers(bearing)
         if (
             bearing.compareTo(current.bearing) == 0 && heading == current.heading && span.compareTo(current.span) == 0 &&
             showIntercardinals == current.showIntercardinals && showTicks == current.showTicks &&
-            showHeading == current.showHeading && fadeEdges == current.fadeEdges
+            showHeading == current.showHeading && fadeEdges == current.fadeEdges &&
+            waypoints == current.waypoints
         ) return false
-        view.value = View(bearing, heading, span, showIntercardinals, showTicks, showHeading, fadeEdges)
+        view.value = View(bearing, heading, span, showIntercardinals, showTicks, showHeading, fadeEdges, waypoints)
         return true
     }
 
@@ -161,6 +190,15 @@ class DirectionHud : Hud(
         return (bearing / step).roundToInt() * step
     }
 
+    private fun waypointMarkers(bearing: Float): List<WaypointMarker> {
+        if (!isReal || !showWaypoints || !Waypoints.isSupported) return emptyList()
+        val camera = cameraEntity ?: return emptyList()
+        return Waypoints.visible().mapNotNull {
+            val waypointBearing = snapBearing(Waypoints.bearingTo(it.x - camera.x, it.z - camera.z))
+            if (abs(Facing.wrapDegrees(waypointBearing - bearing)) > span / 2f) return@mapNotNull null
+            WaypointMarker(it.id, waypointBearing, it.rgb, (it.alpha * 255f).roundToInt(), it.initial, it.item, it.image)
+        }
+    }
 
     @Composable
     override fun Content() {
@@ -198,7 +236,7 @@ class DirectionHud : Hud(
             if (abs(delta) > halfSpan) continue
 
             Label(
-                raw = facing.abbreviated,
+                text = applyCase(facing.abbreviated),
                 color = fg.faded(delta, halfSpan, view.fadeEdges),
                 width = labelWidth,
                 height = ribbonHeight - tickStrip,
@@ -206,6 +244,58 @@ class DirectionHud : Hud(
                 y = headingHeight,
             )
         }
+
+        val rowHeight = ribbonHeight - tickStrip
+        val markerSize = min(LINE * textScale, rowHeight)
+        if (markerSize <= 0f) return
+        // Nearest is first, so draw backwards to keep it on top.
+        for (waypoint in view.waypoints.asReversed()) {
+            val delta = Facing.wrapDegrees(waypoint.bearing - bearing)
+            val alpha = PolyColor.WHITE.withAlpha(waypoint.alpha).faded(delta, halfSpan, view.fadeEdges).alpha
+            key(waypoint.id) {
+                Waypoint(
+                    waypoint,
+                    alpha,
+                    markerSize,
+                    x = centreX + delta * pixelsPerDegree - markerSize / 2f,
+                    y = headingHeight + (rowHeight - markerSize) / 2f,
+                )
+            }
+        }
+    }
+
+    @Composable
+    private fun Waypoint(waypoint: WaypointMarker, alpha: Int, size: Float, x: Float, y: Float) {
+        val modifier = PolyModifier.absoluteAt(x, y)
+        if (waypoint.item != null) {
+            NodeMcItemIcon(waypoint.item, size, modifier, decorations = false, alpha = alpha / 255f)
+            return
+        }
+
+        val state = waypoint.image?.let { rememberImage(Waypoints.imageSource(it)) }
+        if (state == ImageState.Loading) return
+        if (state is ImageState.Loaded) {
+            val image = state.bitmap
+            NodeCanvas(modifier.size(size, size)) { left, top, w, h ->
+                val scale = min(w / image.width, h / image.height)
+                val imageW = image.width * scale
+                val imageH = image.height * scale
+                image(
+                    image, left + (w - imageW) / 2f, top + (h - imageH) / 2f, imageW, imageH,
+                    0f, 0f, 1f, 1f, PolyColor.WHITE.withAlpha(alpha), FilterQuality.Low,
+                )
+            }
+            return
+        }
+
+        val color = PolyColor(waypoint.rgb or (0xFF shl 24)).withAlpha(alpha)
+        NodeCanvas(modifier.size(size, size)) { left, top, w, h -> rect(left, top, w, h, color, MARKER_RADIUS) }
+        Label(waypoint.initial, contrasting(waypoint.rgb).withAlpha(alpha), size, size, x, y, scale = size / LINE)
+    }
+
+    private fun contrasting(rgb: Int): PolyColor {
+        val luma = ((rgb shr 16 and 0xFF) * 299 + (rgb shr 8 and 0xFF) * 587 + (rgb and 0xFF) * 114) / 1000
+        return if (luma > 140) PolyColor.BLACK else PolyColor.WHITE
     }
 
     @Composable
@@ -234,22 +324,29 @@ class DirectionHud : Hud(
     }
 
     @Composable
-    private fun Label(raw: String, color: PolyColor, width: Float, height: Float, x: Float, y: Float) {
-        val text = applyCase(raw)
+    private fun Label(
+        text: String,
+        color: PolyColor,
+        width: Float,
+        height: Float,
+        x: Float,
+        y: Float,
+        scale: Float = textScale,
+    ) {
         NodeBox(modifier = PolyModifier.size(width, height).absoluteAt(x, y)) {
             if (font == Font.Minecraft) {
                 NodeMcText(
                     text,
                     color = color,
                     shadow = showShadow,
-                    scale = textScale,
+                    scale = scale,
                     modifier = PolyModifier.align(PolyAlign.Center),
                 )
             } else {
                 NodeText(
                     text,
                     color = color,
-                    fontSize = FONT * textScale,
+                    fontSize = FONT * scale,
                     font = getPoppinsFontName(),
                     shadow = showShadow,
                     shadowColor = shadowPolyColor,
