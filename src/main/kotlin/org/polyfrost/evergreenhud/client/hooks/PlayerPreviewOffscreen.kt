@@ -383,7 +383,7 @@ object PlayerPreviewOffscreen {
     /*private fun renderPlayer(slot: Slot, request: Request, player: Player, width: Int, height: Int, fit: Float) {
         val partialTick = request.partialTick
         val liveBodyRot = player.lastBodyYaw + partialTick * Mth.wrapDegrees(player.bodyYaw - player.lastBodyYaw)
-        val liveHeadRot = player.lastHeadYaw + partialTick * Mth.wrapDegrees(player.headYaw - player.lastHeadYaw)
+        val liveHeadRot = player.yHeadRotO + partialTick * Mth.wrapDegrees(player.headYaw - player.yHeadRotO)
         // requests use modern's yaw (180 faces the viewer), 1.8.9 faces the viewer at 0
         val bodyRot = if (request.headRot == null) Mth.wrapDegrees(liveBodyRot - player.yRot) else request.bodyRot - 180f
         val headRot = bodyRot + (request.headRot ?: Mth.wrapDegrees(liveHeadRot - liveBodyRot))
@@ -395,7 +395,7 @@ object PlayerPreviewOffscreen {
         val savedBodyRot = player.bodyYaw
         val savedBodyRotO = player.lastBodyYaw
         val savedHeadRot = player.headYaw
-        val savedHeadRotO = player.lastHeadYaw
+        val savedHeadRotO = player.yHeadRotO
         val savedYRot = player.yRot
         val savedYRotO = player.yRotO
         val savedXRot = player.xRot
@@ -408,7 +408,7 @@ object PlayerPreviewOffscreen {
         player.bodyYaw = bodyRot
         player.lastBodyYaw = bodyRot
         player.headYaw = headRot
-        player.lastHeadYaw = headRot
+        player.yHeadRotO = headRot
         player.yRot = headRot
         player.yRotO = headRot
         player.xRot = headPitch
@@ -440,7 +440,7 @@ object PlayerPreviewOffscreen {
             player.bodyYaw = savedBodyRot
             player.lastBodyYaw = savedBodyRotO
             player.headYaw = savedHeadRot
-            player.lastHeadYaw = savedHeadRotO
+            player.yHeadRotO = savedHeadRotO
             player.yRot = savedYRot
             player.yRotO = savedYRotO
             player.xRot = savedXRot
