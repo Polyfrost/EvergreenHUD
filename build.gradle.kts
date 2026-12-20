@@ -96,6 +96,7 @@ dependencies {
     val loader = if (isOrnithe) "ornithe" else "fabric"
     modImplementation("org.polyfrost.oneconfig:$mcversion-$loader:$oneconfigversion")
     modImplementation("org.polyfrost:polycompose-$mcversion-$loader:$polycomposeversion")
+    implementation(include("org.polyfrost:MediaSession:${sc.properties.get<String>("deps.mediasession")}") { isTransitive = false })
 
     // unobfuscated versions have nothing to remap, and already come with modTestRuntimeOnly
     if (sc.current.parsed < "26.1") loom.createRemapConfigurations(sourceSets.test.get())
