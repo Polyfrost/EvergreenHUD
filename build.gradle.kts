@@ -97,6 +97,16 @@ dependencies {
     modImplementation("org.polyfrost.oneconfig:$mcversion-$loader:$oneconfigversion")
     modImplementation("org.polyfrost:polycompose-$mcversion-$loader:$polycomposeversion")
 
+    // unobfuscated versions have nothing to remap, and already come with modTestRuntimeOnly
+    if (sc.current.parsed < "26.1") loom.createRemapConfigurations(sourceSets.test.get())
+    // on the test classpath so MixinTest applies the Mend Bottles hooks to the real mod
+    sc.properties.getOrNull<String>("deps.ukus_armor_hud")?.let {
+        for (mod in listOf("ukus-armor-hud:$it", "ukulib:${sc.properties.get<String>("deps.ukulib")}")) {
+            "modCompileOnly"("maven.modrinth:$mod")
+            "modTestRuntimeOnly"("maven.modrinth:$mod")
+        }
+    }
+
     testImplementation("org.junit.jupiter:junit-jupiter:${sc.properties.get<String>("deps.junit")}")
     testImplementation("net.fabricmc:fabric-loader-junit:$loaderversion")
 

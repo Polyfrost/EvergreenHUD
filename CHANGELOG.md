@@ -1,4 +1,5 @@
 ## Unreleased changes
+- Added an XP Bottles to Mend option to the Armor HUD and to uku's Armor HUD on 1.21.1 and newer. It shows how many of your XP bottles to use on each Mending armor piece so they end up at about the same durability
 - The Background style now works on the Keystrokes HUD, including borders, and replaces its unpressed key color, text color and corner radius settings. Existing HUDs are converted so they look the same as before
 - The Text style color now applies to Potion Effects names and durations, unless Separate Name/Duration Formatting is on
 - Hid the prefix, suffix and brackets options on the Custom Text and Item Lore HUDs, which didn't do anything
