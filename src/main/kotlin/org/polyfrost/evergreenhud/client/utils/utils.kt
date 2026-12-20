@@ -16,6 +16,7 @@ import java.nio.FloatBuffer
 import net.minecraft.world.entity.Entity
 //? if > 1.8.9
 import net.minecraft.world.phys.EntityHitResult
+import net.minecraft.world.phys.Vec3
 import org.polyfrost.oneconfig.api.event.v1.events.AttackEntityEvent
 import org.polyfrost.oneconfig.api.event.v1.invoke.EventHandler
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
@@ -36,6 +37,17 @@ val Entity.uniqueEntityId: Int
 
 val cameraYaw: Float?
     get() = (mc.cameraEntity ?: mc.player)?.yRot
+
+val cameraPosition: Vec3?
+    //? if >= 26.2 {
+    get() = mc.gameRenderer.mainCamera().position()
+    //?} else if >= 1.21.11 {
+    /*get() = mc.gameRenderer.mainCamera.position()
+    *///?} else if > 1.8.9 {
+    /*get() = mc.gameRenderer.mainCamera.position
+    *///?} else {
+    /*get() = (mc.cameraEntity ?: mc.player)?.let { Vec3(it.x, it.y, it.z) }
+    *///?}
 
 fun StringBuilder.replace(string: String, value: String): StringBuilder {
     val index = indexOf(string)
