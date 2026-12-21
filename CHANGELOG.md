@@ -1,4 +1,5 @@
-## Unreleased changes
+## 3.10.5
+- Added an XP Bottles to Mend option to the Armor HUD and to uku's Armor HUD on 1.21.1 and newer. It shows how many of your XP bottles to use on each Mending armor piece so they end up at about the same durability
 - The Background style now works on the Keystrokes HUD, including borders, and replaces its unpressed key color, text color and corner radius settings. Existing HUDs are converted so they look the same as before
 - The Text style color now applies to Potion Effects names and durations, unless Separate Name/Duration Formatting is on
 - Hid the prefix, suffix and brackets options on the Custom Text and Item Lore HUDs, which didn't do anything
@@ -10,6 +11,18 @@
 - Fixed the Shape and Custom Image HUDs not updating right away when their settings change
 - Fixed Keystrokes showing the old key names after rebinding a key
 - Fixed the global text color overwriting the Clock HUD's hand colors
+- Click the Media Player's seek bar with chat open to jump to that part of the song
+- Added a Prefer Music Apps option to the Media Player HUD, on by default. It shows Spotify and other music apps over a browser tab when both are playing
+- Added a Script option to the Lyrics HUD to pick between the original writing and Latin letters
+- Added NetEase as a lyrics provider. It is off by default
+- Added a Show Plain Lyrics option to the Lyrics HUD for songs without synced lyrics
+- Lyrics now show up for more songs, and songs no longer get the lyrics of another track with the same name
+- Fixed songs from Apple Music on Windows showing the album in the artist name
+- Fixed Spotify and other apps showing up as Chromium
+- Fixed the Media Player HUD keeping the last song's cover
+- Fixed the media and lyrics HUDs keeping the old position when the next song has the same title
+- Fixed lyrics running ahead when the player reports a speed of 0
+- Fixed the media HUD showing a made-up time when the player gives no position or length
 - Fixed global HUD settings not applying to new HUDs after a restart, and overwriting settings changed on single HUDs
 
 ## 3.10.4
