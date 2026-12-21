@@ -10,8 +10,10 @@ import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.composables.PolyModifier
 import org.polyfrost.compose.composables.padding
 import org.polyfrost.compose.composables.size
+import org.polyfrost.compose.minecraft.hud.HudInput
 import org.polyfrost.compose.render.FontManager
 import org.polyfrost.compose.render.PolyColor
+import org.polyfrost.evergreenhud.client.hooks.KeyframeSync
 import org.polyfrost.evergreenhud.client.utils.SCHEMA_CONTENT_SCALE
 import org.polyfrost.evergreenhud.client.utils.addHudSchema
 import org.polyfrost.evergreenhud.client.utils.applyCase
@@ -19,10 +21,12 @@ import org.polyfrost.evergreenhud.client.utils.migrateContentScale
 import org.polyfrost.evergreenhud.client.utils.migrateHudSchema
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.copy
-import org.polyfrost.evergreenhud.client.utils.media.MediaCommand
-import org.polyfrost.evergreenhud.client.utils.media.MediaInfo
-import org.polyfrost.evergreenhud.client.utils.media.MediaService
-import org.polyfrost.evergreenhud.client.utils.media.cleanTitle
+import org.polyfrost.evergreenhud.client.utils.media.HudMedia
+import org.polyfrost.mediasession.MediaCommand
+import org.polyfrost.mediasession.MediaFilter
+import org.polyfrost.mediasession.MediaInfo
+import org.polyfrost.mediasession.cleanTitle
+import org.polyfrost.mediasession.mediaInfo
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color
 import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown
 import org.polyfrost.oneconfig.api.config.v1.Property
@@ -44,10 +48,7 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindHelper
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import kotlin.math.abs
 import kotlin.math.ceil
-import kotlin.math.exp
 
-private const val SNAP_DISTANCE_MS = 2_000.0
-private const val SMOOTHING_MS = 250.0
 private const val SCROLL_STEP_MS = 16L
 private const val IDLE_STEP_MS = 100L
 private const val NANOS_PER_MS = 1_000_000L
@@ -76,8 +77,8 @@ private const val DEFAULT_Y = VANILLA_EFFECTS_BOTTOM + VANILLA_EFFECTS_GAP
 private fun mediaBind(command: MediaCommand, allowed: (MediaInfo) -> Boolean): OneConfigKeybind =
     KeybindHelper.builder()
         .action { pressed: Boolean ->
-            val current = MediaService.current
-            if (pressed && current != null && allowed(current)) MediaService.send(command)
+            val current = HudMedia.current
+            if (pressed && current != null && allowed(current)) HudMedia.send(command)
             true
         }
         .register()
@@ -88,18 +89,16 @@ internal fun stepPosition(positionMs: Long, lengthMs: Long): Long {
     return positionMs - positionMs % 1000L % step
 }
 
-private val EXAMPLE = MediaInfo(
-    player = "example",
-    title = "Midnight City",
-    artist = "M83",
-    artUrl = null,
-    playing = true,
-    positionMs = 83_000L,
-    lengthMs = 243_000L,
-    canPrevious = true,
-    canNext = true,
-    canToggle = true,
-)
+private val EXAMPLE = mediaInfo("example") {
+    title = "Midnight City"
+    artist = "M83"
+    playing = true
+    positionMs = 83_000L
+    lengthMs = 243_000L
+    canPrevious = true
+    canNext = true
+    canToggle = true
+}
 
 class MediaHud : Hud(
     id = "media.json",
@@ -111,6 +110,9 @@ class MediaHud : Hud(
         description = "Player names to show, comma separated. Empty shows all.",
     )
     var sources = ""
+
+    @Switch(title = "Prefer Music Apps", description = "Shows Spotify and other music apps over a browser tab when both are playing.")
+    var preferMusicApps = true
 
     @Switch(title = "Clean Title", description = "Removes extras like \"(Official Video)\".")
     var cleanTitles = true
@@ -344,12 +346,6 @@ class MediaHud : Hud(
     private var shownPosition = 0.0
 
     @Transient
-    private var shownAt = 0L
-
-    @Transient
-    private var shownTitle: String? = null
-
-    @Transient
     private var acquired = false
 
     override fun defaultPosition(): Pair<Float, Float> =
@@ -395,13 +391,15 @@ class MediaHud : Hud(
         }
         applySources()
         addCallback("sources") { applySources() }
+        addCallback("preferMusicApps") { applySources() }
         if (acquired) return
         acquired = true
-        MediaService.acquire()
+        HudMedia.acquire()
     }
 
     private fun applySources() {
-        MediaService.sources = sources.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        val names = sources.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        HudMedia.filter = MediaFilter(sources = names, preferMusicApps = preferMusicApps)
     }
 
     private fun showWhen(option: String, hide: Boolean = false, condition: () -> Boolean) {
@@ -411,16 +409,16 @@ class MediaHud : Hud(
 
     override fun remove() {
         clearButtons()
-        if (acquired) MediaService.release()
+        if (acquired) HudMedia.release()
         acquired = false
         shownWidth = 0f
     }
 
     override fun update(): Boolean {
-        val now = System.currentTimeMillis()
+        val now = KeyframeSync.wallMillis()
         val wasOffscreen = offscreen
         offscreen = onlyInGuis && !screenOpen()
-        if (offscreen) popStart = now else if (wasOffscreen) popStart = maxOf(popStart, now - SCROLL_STEP_MS)
+        if (offscreen || now < popStart) popStart = now else if (wasOffscreen) popStart = maxOf(popStart, now - SCROLL_STEP_MS)
         pop.floatValue = if (onlyInGuis && popIn && !HudManager.isEditing) ((now - popStart) / POP_MS).coerceIn(0f, 1f) else 1f
         val next = read()
         if (isReal) shownWidth = if (hidden || next == null) 0f else scaledWidth
@@ -484,20 +482,28 @@ class MediaHud : Hud(
 
     override fun shouldShow(): Boolean {
         lastDrawCheck = System.nanoTime()
-        return card.value != null && (!onlyInGuis || screenOpen())
+        val shown = card.value != null && (!onlyInGuis || screenOpen())
+        if (shown && isReal && !effectivelyHidden) HudMedia.markDrawn()
+        return shown
     }
 
     private fun drawn(): Boolean = isVisible.value && System.nanoTime() - lastDrawCheck < DRAWN_GRACE_NS
 
     private fun read(): MediaCardState? {
-        val live = if (isReal) MediaService.current else EXAMPLE
+        val live = if (isReal) HudMedia.current else EXAMPLE
         val info = live ?: EXAMPLE.takeIf { HudManager.isEditing } ?: return null
         livePosition = info !== EXAMPLE
-        val position = if (info === EXAMPLE) info.positionMs else steppedPosition(smoothPosition(info), info)
+        val positionKnown = !info.positionEstimated || info.lengthMs > 0L
+        val position = when {
+            info === EXAMPLE -> info.positionMs
+            positionKnown -> steppedPosition(smoothPosition(info), info)
+            else -> 0L
+        }
+        val canSeek = info.canSeek && info.lengthMs > 0L
         shownText(info.title, info.artist)
         val title = shownTitleText
         val artist = shownArtistText
-        val art = if (isReal && live != null) MediaService.art else null
+        val art = if (isReal && live != null) HudMedia.art else null
         val artAccent = when (accentSource) {
             ACCENT_ALBUM_ART -> albumColor(average = false)
             ACCENT_ALBUM_AVERAGE -> albumColor(average = true)
@@ -507,7 +513,8 @@ class MediaHud : Hud(
         if (
             previous != null && previous.title === title && previous.artist === artist && previous.playing == info.playing &&
             previous.positionMs == position && previous.lengthMs == info.lengthMs && previous.canPrevious == info.canPrevious &&
-            previous.canNext == info.canNext && previous.canToggle == info.canToggle && previous.art === art && previous.artAccent == artAccent
+            previous.canNext == info.canNext && previous.canToggle == info.canToggle && previous.art === art && previous.artAccent == artAccent &&
+            previous.canSeek == canSeek && previous.positionKnown == positionKnown
         ) return previous
         return MediaCardState(
             title = title,
@@ -520,6 +527,8 @@ class MediaHud : Hud(
             canToggle = info.canToggle,
             art = art,
             artAccent = artAccent,
+            canSeek = canSeek,
+            positionKnown = positionKnown,
         )
     }
 
@@ -535,8 +544,8 @@ class MediaHud : Hud(
     }
 
     private fun albumColor(average: Boolean): Int? {
-        if (!isReal || MediaService.current == null) return null
-        return if (average) MediaService.artAverage else MediaService.artAccent
+        if (!isReal || HudMedia.current == null) return null
+        return if (average) HudMedia.artAverage else HudMedia.artAccent
     }
 
     private fun cachedStyle(state: MediaCardState): MediaCardStyle {
@@ -600,20 +609,7 @@ class MediaHud : Hud(
     }
 
     private fun smoothPosition(info: MediaInfo): Long {
-        val now = System.currentTimeMillis()
-        val target = info.positionAt(now).toDouble()
-        val dt = (now - shownAt).coerceIn(0L, 1_000L).toDouble()
-        shownAt = now
-        val jumped = info.title != shownTitle || !info.playing || abs(target - shownPosition) > SNAP_DISTANCE_MS
-        shownTitle = info.title
-        if (jumped) {
-            shownPosition = target
-        } else {
-            val predicted = shownPosition + dt * info.rate
-            val eased = predicted + (target - predicted) * (1.0 - exp(-dt / SMOOTHING_MS))
-            shownPosition = maxOf(eased, shownPosition)
-        }
-        if (info.lengthMs > 0) shownPosition = shownPosition.coerceAtMost(info.lengthMs.toDouble())
+        shownPosition = HudMedia.positionAt(info, KeyframeSync.wallMillis())
         return shownPosition.toLong()
     }
 
@@ -667,6 +663,7 @@ class MediaHud : Hud(
         val seek = seekPosition
         var enabled = 0
         for (button in BUTTON_PREVIOUS..BUTTON_NEXT) if (enabled(state, button)) enabled = enabled or (1 shl button)
+        if (state.canSeek && seek != SEEK_HIDDEN) enabled = enabled or SEEK_ENABLED
         if (
             regionsDeclared && scale == regionScale && left == regionPadLeft && top == regionPadTop && textWidth == regionTextWidth &&
             showArt == regionShowArt && seek == regionSeek && enabled == regionEnabled
@@ -691,6 +688,12 @@ class MediaHud : Hud(
                 hoverRegion(BUTTON_REGIONS[button], x, y, w, h, expireAfterMillis = Long.MAX_VALUE)
             }
         }
+        if (enabled and SEEK_ENABLED != 0) {
+            val bounds = MediaCardLayout.seekBounds(showArt, textWidth, seek)
+            clickRegion(SEEK_REGION, left + inset + bounds.left * scale, top + inset + bounds.top * scale, bounds.width * scale, bounds.height * scale, expireAfterMillis = Long.MAX_VALUE) { seekToPointer() }
+        } else {
+            removeClickRegion(SEEK_REGION)
+        }
         if (!regionsDeclared) {
             regionsDeclared = true
             regionsShown.value = true
@@ -701,6 +704,7 @@ class MediaHud : Hud(
         if (!regionsDeclared) return
         regionsDeclared = false
         for (region in BUTTON_REGIONS) removeClickRegion(region)
+        removeClickRegion(SEEK_REGION)
         regionsShown.value = false
     }
 
@@ -722,10 +726,20 @@ class MediaHud : Hud(
         val state = card.value ?: return
         if (!drawn()) return
         when (button) {
-            BUTTON_PREVIOUS -> if (state.canPrevious) MediaService.send(MediaCommand.Previous)
-            BUTTON_TOGGLE -> if (state.canToggle) MediaService.send(MediaCommand.Toggle)
-            BUTTON_NEXT -> if (state.canNext) MediaService.send(MediaCommand.Next)
+            BUTTON_PREVIOUS -> if (state.canPrevious) HudMedia.send(MediaCommand.Previous)
+            BUTTON_TOGGLE -> if (state.canToggle) HudMedia.send(MediaCommand.Toggle)
+            BUTTON_NEXT -> if (state.canNext) HudMedia.send(MediaCommand.Next)
         }
+    }
+
+    private fun seekToPointer() {
+        val state = card.value ?: return
+        val cardStyle = style.value ?: return
+        if (!drawn() || !state.canSeek) return
+        val pointer = ((HudInput.pointerX - x) / effectiveScale.coerceAtLeast(0.01f) - padLeft) / cardScale - MediaCardLayout.INSET
+        val width = MediaCardLayout.width(showAlbumArt, cardTextWidth(state))
+        val fraction = seekFraction(state, cardStyle, cardFont(), width, pointer) ?: return
+        HudMedia.seek((fraction.toDouble() * state.lengthMs).toLong())
     }
 
     @Composable
@@ -786,6 +800,10 @@ class MediaHud : Hud(
 
         private val BUTTON_REGIONS = listOf("media_previous", "media_toggle", "media_next")
 
+        private const val SEEK_REGION = "media_seek"
+
+        private const val SEEK_ENABLED = 1 shl 3
+
         private val CLICK_BUTTONS = setOf(HudMouseButton.Left, HudMouseButton.Right)
     }
 
@@ -829,8 +847,6 @@ class MediaHud : Hud(
         scrollTitle = null
         offscreen = false
         shownPosition = 0.0
-        shownAt = 0L
-        shownTitle = null
         acquired = false
     }
 }
