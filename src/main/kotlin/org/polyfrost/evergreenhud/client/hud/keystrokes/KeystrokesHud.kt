@@ -553,7 +553,7 @@ class KeystrokesHud : Hud(
             } else if (sub == null) {
                 KeyText(label, fg, textScale)
             } else {
-                val unitLineH = PolyFont(getPoppinsFontName(), FONT).metrics.let { it.descent - it.ascent }
+                val unitLineH = remember(getPoppinsFontName(), FontManager.revision) { PolyFont(getPoppinsFontName(), FONT).metrics.let { it.descent - it.ascent } }
                 NodeColumn(gap = cpsLineGap(textScale, subScale, unitLineH), modifier = PolyModifier.align(PolyAlign.Center)) {
                     KeyText(label, fg, textScale)
                     KeyText(sub, fg, subScale)
