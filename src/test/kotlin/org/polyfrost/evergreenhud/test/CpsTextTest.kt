@@ -10,14 +10,13 @@ import org.polyfrost.evergreenhud.client.hud.keystrokes.cpsTextScale
 
 class CpsTextTest {
 
-    // width of "00 CPS" and line height at scale 1
-    private val fonts = mapOf("minecraft" to (33f to 9f), "poppins" to (28.2f to 11.2f))
+    private val textWidthAndLineHeight = mapOf("minecraft" to (33f to 9f), "poppins" to (28.2f to 11.2f))
 
     private fun stock(textScale: Float, cpsScale: Float, textW: Float) = cpsTextScale(textScale, cpsScale, 25f, 4f, textW)
 
     @Test
     fun defaultIsNeverChanged() {
-        for ((name, font) in fonts) for (textScale in listOf(0.5f, 1f, 1.5f, 3f)) {
+        for ((name, font) in textWidthAndLineHeight) for (textScale in listOf(0.5f, 1f, 1.5f, 3f)) {
             val scale = stock(textScale, 0.5f, font.first)
             assertEquals(textScale * 0.5f, scale, name)
             assertEquals(LINE_GAP * textScale, cpsLineGap(textScale, scale, font.second), name)
@@ -26,7 +25,7 @@ class CpsTextTest {
 
     @Test
     fun everyStepWorksOnAStockKey() {
-        for ((name, font) in fonts) {
+        for ((name, font) in textWidthAndLineHeight) {
             val sizes = (5..13).map { stock(1f, it * 0.05f, font.first) }
             for ((smaller, larger) in sizes.zipWithNext()) assertTrue(larger - smaller > 0.03f, name)
         }
@@ -41,7 +40,7 @@ class CpsTextTest {
 
     @Test
     fun growthKeepsTheTotalHeightAndStaysClearOfTheLabel() {
-        for ((name, font) in fonts) {
+        for ((name, font) in textWidthAndLineHeight) {
             val (textW, lineH) = font
             val scale = stock(1f, MAX_CPS_SCALE, textW)
             val gap = cpsLineGap(1f, scale, lineH)
