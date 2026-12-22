@@ -3,6 +3,7 @@
 package org.polyfrost.evergreenhud.client.hud
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import org.polyfrost.compose.composables.NodeCanvas
 import org.polyfrost.compose.composables.PolyModifier
@@ -11,6 +12,11 @@ import org.polyfrost.compose.render.FilterQuality
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.render.RenderContext
+import org.polyfrost.evergreenhud.client.utils.SCHEMA_STATIC_CONTENT_SIZE
+import org.polyfrost.evergreenhud.client.utils.addHudSchema
+import org.polyfrost.evergreenhud.client.utils.migrateHudSchema
+import org.polyfrost.evergreenhud.client.utils.migrateStaticContentSize
+import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.annotations.File
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
@@ -61,6 +67,8 @@ class CustomImageHud : Hud(
     private var _staticH = mutableStateOf(DEFAULT_SIDE)
     override var staticH: Float get() = _staticH.value; set(v) { _staticH.value = v }
 
+    private var revision = mutableIntStateOf(0)
+
     @Transient
     private var cachedImage: PolyBitmap? = null
 
@@ -82,6 +90,20 @@ class CustomImageHud : Hud(
         staticWidth = true
         tree?.getProp("staticW")?.addMetadata("default", DEFAULT_SIDE)
         tree?.getProp("staticH")?.addMetadata("default", DEFAULT_SIDE)
+        if (isReal) {
+            for (option in listOf("imagePath", "keepAspect", "smooth", "opacity", "cornerRadius")) {
+                addCallback(option) { revision.intValue++ }
+            }
+        }
+    }
+
+    override fun addToSerialized(tree: Tree) {
+        super.addToSerialized(tree)
+        tree.addHudSchema()
+    }
+
+    override fun migrateLoaded(saved: Tree): Boolean = migrateHudSchema(saved) { from ->
+        if (from < SCHEMA_STATIC_CONTENT_SIZE) migrateStaticContentSize()
     }
 
     override fun minimumSize(): Pair<Float, Float> = 2f to 2f
@@ -104,8 +126,11 @@ class CustomImageHud : Hud(
 
     @Composable
     override fun Content() {
-        val sizeModifier = PolyModifier.size(scaledWidth, scaledHeight)
-        NodeCanvas(sizeModifier) { x, y, w, h -> draw(x, y, w, h) }
+        val sizeModifier = PolyModifier.size(staticW, staticH)
+        NodeCanvas(sizeModifier) { x, y, w, h ->
+            revision.intValue
+            draw(x, y, w, h)
+        }
     }
 
     private fun RenderContext.draw(x: Float, y: Float, width: Float, height: Float) {

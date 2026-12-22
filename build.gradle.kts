@@ -12,7 +12,6 @@ plugins {
     id("org.jetbrains.kotlin.jvm") version "2.4.20"
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.20"
     id("org.jetbrains.compose") version "1.11.1"
-    id("dev.deftu.gradle.bloom") version "0.2.0"
     id("me.modmuss50.mod-publish-plugin") version "2.2.0"
     id("dev.detekt") version "2.0.0-alpha.6"
     id("net.ltgt.errorprone") version "5.1.1"
@@ -70,7 +69,6 @@ repositories {
         content { includeGroup("pl.tomgirl") }
     }
     maven("https://redirector.kotlinlang.org/maven/compose-dev") { name = "Compose Dev" }
-    strictMaven("https://maven.deftu.dev/releases", "Deftu", "dev.deftu")
     strictMaven("https://maven.terraformersmc.com/", "TerraformersMC", "com.terraformersmc")
     strictMaven("https://maven.fabricmc.net/", "FabricMC", "net.fabricmc")
     strictMaven("https://www.cursemaven.com", "CurseForge", "curse.maven")
@@ -98,6 +96,17 @@ dependencies {
     val loader = if (isOrnithe) "ornithe" else "fabric"
     modImplementation("org.polyfrost.oneconfig:$mcversion-$loader:$oneconfigversion")
     modImplementation("org.polyfrost:polycompose-$mcversion-$loader:$polycomposeversion")
+    implementation(include("org.polyfrost:MediaSession:${sc.properties.get<String>("deps.mediasession")}") { isTransitive = false })
+
+    // unobfuscated versions have nothing to remap, and already come with modTestRuntimeOnly
+    if (sc.current.parsed < "26.1") loom.createRemapConfigurations(sourceSets.test.get())
+    // on the test classpath so MixinTest applies the Mend Bottles hooks to the real mod
+    sc.properties.getOrNull<String>("deps.ukus_armor_hud")?.let {
+        for (mod in listOf("ukus-armor-hud:$it", "ukulib:${sc.properties.get<String>("deps.ukulib")}")) {
+            "modCompileOnly"("maven.modrinth:$mod")
+            "modTestRuntimeOnly"("maven.modrinth:$mod")
+        }
+    }
 
     testImplementation("org.junit.jupiter:junit-jupiter:${sc.properties.get<String>("deps.junit")}")
     testImplementation("net.fabricmc:fabric-loader-junit:$loaderversion")
@@ -155,12 +164,6 @@ tasks.withType<JavaCompile>().configureEach {
 
 tasks.withType<KotlinCompile>().configureEach {
     compilerOptions.jvmTarget = kotlinJvmTarget
-}
-
-bloom {
-    replacement("@MOD_ID@", modid)
-    replacement("@MOD_NAME@", modname)
-    replacement("@MOD_VERSION@", modversion)
 }
 
 tasks {

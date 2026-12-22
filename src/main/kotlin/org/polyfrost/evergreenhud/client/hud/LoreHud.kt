@@ -54,7 +54,7 @@ class LoreHud : SpacedTextHud(
 
     private var currentLines: List<List<TextRun>> = emptyList()
     private var hasLore = false
-    private var linesState: MutableState<List<List<TextRun>>> = mutableStateOf(emptyList())
+    private var linesState: MutableState<List<List<TextRun>>?> = mutableStateOf(null)
 
     private var tickHandler: EventHandler<*>? = null
 
@@ -66,6 +66,7 @@ class LoreHud : SpacedTextHud(
             updateWhenChanged("showName")
             updateWhenChanged("removeEmptyLines")
             updateWhenChanged("maxLines")
+            for (option in listOf("prefix", "suffix", "brackets")) hideIf(option) { true }
             tickHandler = eventHandler { _: TickEvent.End ->
                 if (!hidden || HudManager.isEditing) theItem = Minecraft.getInstance().player?.mainHandItem
             }
@@ -89,7 +90,10 @@ class LoreHud : SpacedTextHud(
         }
 
     @Composable
-    override fun Content() = HudText(linesState.value)
+    override fun Content() {
+        val lines = linesState.value ?: return super.Content()
+        HudText(lines)
+    }
 
     override fun update(): Boolean {
         val lore = loreLines()
@@ -97,13 +101,13 @@ class LoreHud : SpacedTextHud(
         currentLines = lore.ifEmpty { PLACEHOLDER_LINES }
 
         val result = super.update()
-        linesState.value = currentLines
+        linesState.value = currentLines.takeIf { playbackState() == null }
         return result
     }
 
     override fun getText(): String = currentLines.joinToString("\n") { it.plainText() }
 
-    override fun shouldShow(): Boolean = hasLore
+    override fun showsLive(): Boolean = hasLore
 
     private fun loreLines(): List<List<TextRun>> {
         val item = theItem ?: return emptyList()
@@ -141,7 +145,7 @@ class LoreHud : SpacedTextHud(
     }
 
     override fun onCloned() {
-        linesState = mutableStateOf(emptyList())
+        linesState = mutableStateOf(null)
         tickHandler = null
     }
 }

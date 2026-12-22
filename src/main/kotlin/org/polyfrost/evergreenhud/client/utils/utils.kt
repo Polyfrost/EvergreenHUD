@@ -82,7 +82,8 @@ fun KeyMapping.matchesMouseButton(button: Int): Boolean {
 
 fun KeyMapping.matchesKeyCode(keyCode: Int): Boolean {
     //? if >= 1.21.10 {
-    return matches(KeyEvent(keyCode, 0, 0))
+    //~ if >= 26.4 '0, 0)' -> '0, 0, false)'
+    return matches(KeyEvent(keyCode, 0, 0, false))
     //?} elif > 1.8.9 {
     /*return matches(keyCode, 0)
     *///?} else
