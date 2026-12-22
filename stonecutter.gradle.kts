@@ -9,7 +9,6 @@ polyfrost {
     replacements {
         legacyNames()
     }
-    format { ratchetFrom = "origin/oneconfig" }
 }
 
 stonecutter parameters {
