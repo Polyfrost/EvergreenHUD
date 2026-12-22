@@ -17,9 +17,15 @@ import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.layout.PolyAlign
 import org.polyfrost.compose.render.PolyFont
 import org.polyfrost.compose.render.PolyColor
+import org.polyfrost.evergreenhud.client.hooks.KeyframeSync
+import org.polyfrost.evergreenhud.client.utils.SCHEMA_CONTENT_SCALE
+import org.polyfrost.evergreenhud.client.utils.addHudSchema
 import org.polyfrost.evergreenhud.client.utils.applyCase
 import org.polyfrost.evergreenhud.client.utils.capHeight
 import org.polyfrost.evergreenhud.client.utils.battery.Battery
+import org.polyfrost.evergreenhud.client.utils.migrateContentScale
+import org.polyfrost.evergreenhud.client.utils.migrateHudSchema
+import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.copy
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
@@ -85,9 +91,19 @@ class BatteryHud : Hud(
 
     override fun canMergeBackground(): Boolean = true
 
+    override fun addToSerialized(tree: Tree) {
+        super.addToSerialized(tree)
+        tree.addHudSchema()
+    }
+
+    override fun migrateLoaded(saved: Tree): Boolean = migrateHudSchema(saved) { from ->
+        if (from < SCHEMA_CONTENT_SCALE) migrateContentScale()
+    }
+
     override fun setup() {
         super.setup()
         if (!isReal) return
+        KeyframeSync.channel(this, "battery")?.let { id -> KeyframeSync.register(this, id) { encodeBattery(Battery.latest ?: Battery.UnknownBattery) } }
         for (option in listOf("showPercentage", "showTimeRemaining", "hideWhileCharging", "lowThreshold", "chargingColor", "saverColor", "lowColor")) {
             updateWhenChanged(option)
         }
@@ -114,7 +130,12 @@ class BatteryHud : Hud(
     override fun shouldShow(): Boolean = display.value != null
 
     private fun read(): Display? {
-        val live = if (isReal) Battery.latest ?: Battery.UnknownBattery else EXAMPLE
+        val replayed = KeyframeSync.replayed(KeyframeSync.channel(this, "battery"))
+        val live = when {
+            !isReal -> EXAMPLE
+            replayed != null -> decodeBattery(replayed)
+            else -> Battery.latest ?: Battery.UnknownBattery
+        }
         val battery = when {
             live !is Battery.UnknownBattery -> live
             HudManager.isEditing -> EXAMPLE
@@ -149,48 +170,52 @@ class BatteryHud : Hud(
     @Composable
     override fun Content() {
         val current = display.value ?: return
-        val scale = textScale.coerceAtLeast(0.01f)
         val hasText = current.text.isNotEmpty()
         val isStatic = staticWidth && staticW > 0f && staticH > 0f
         val background = if (isStatic) hudBackground().size(staticW, staticH) else hudBackground()
         val modifier = background.padding(
-            padLeft + BASE_PADDING * scale,
-            padTop + BASE_PADDING * scale,
-            padRight + (if (hasText && font == Font.Minecraft) BASE_PADDING - MC_TRAILING_SPACE else BASE_PADDING) * scale,
-            padBottom + BASE_PADDING * scale,
+            padLeft + BASE_PADDING,
+            padTop + BASE_PADDING,
+            padRight + (if (hasText && font == Font.Minecraft) BASE_PADDING - MC_TRAILING_SPACE * textScale else BASE_PADDING),
+            padBottom + BASE_PADDING,
         )
         val color = textPolyColor
-        val rowModifier = PolyModifier.height(CELL_HEIGHT * scale).align(if (isStatic) alignment else PolyAlign.Center)
+        val poppins = if (font == Font.Minecraft) null else PolyFont(getPoppinsFontName(), FONT_SIZE * textScale)
+        val inkHeight = when {
+            !hasText -> 0f
+            poppins == null -> MC_INK_HEIGHT * textScale
+            else -> poppins.capHeight
+        }
+        val rowHeight = maxOf(CELL_HEIGHT, inkHeight)
+        val rowModifier = PolyModifier.height(rowHeight).align(if (isStatic) alignment else PolyAlign.Center)
 
         NodeBox(modifier = modifier) {
-            NodeRow(gap = if (hasText) TEXT_GAP * scale else 0f, modifier = rowModifier) {
+            NodeRow(gap = if (hasText) TEXT_GAP else 0f, modifier = rowModifier) {
                 BatteryCell(
                     percent = current.percent,
                     fill = current.fill ?: color,
                     outline = color.multiplyAlpha(OUTLINE_ALPHA),
                     bolt = if (current.charging) color else null,
-                    scale = scale,
+                    modifier = topAlign((rowHeight - CELL_HEIGHT) / 2f).size(CELL_WIDTH, CELL_HEIGHT),
                 )
-                if (hasText) Label(current.text, color, scale)
+                if (hasText) Label(current.text, color, poppins, rowHeight)
             }
         }
     }
 
     @Composable
-    private fun Label(raw: String, color: PolyColor, scale: Float) {
+    private fun Label(raw: String, color: PolyColor, poppins: PolyFont?, rowHeight: Float) {
         val text = applyCase(raw)
-        val rowHeight = CELL_HEIGHT * scale
-        if (font == Font.Minecraft) {
-            val modifier = topAlign(inkOffset(rowHeight, 0f, MC_INK_HEIGHT * scale))
-            NodeMcText(text, color = color, shadow = showShadow, scale = scale, modifier = modifier)
+        if (poppins == null) {
+            val modifier = topAlign(inkOffset(rowHeight, 0f, MC_INK_HEIGHT * textScale))
+            NodeMcText(text, color = color, shadow = showShadow, scale = textScale, modifier = modifier)
         } else {
-            val polyFont = PolyFont(getPoppinsFontName(), FONT_SIZE * scale)
-            val inkTop = -polyFont.metrics.ascent - polyFont.capHeight
-            val modifier = topAlign(inkOffset(rowHeight, inkTop, polyFont.capHeight))
+            val inkTop = -poppins.metrics.ascent - poppins.capHeight
+            val modifier = topAlign(inkOffset(rowHeight, inkTop, poppins.capHeight))
             NodeText(
                 text,
                 color = color,
-                fontSize = FONT_SIZE * scale,
+                fontSize = FONT_SIZE * textScale,
                 shadow = showShadow,
                 shadowColor = shadowPolyColor,
                 shadowOffset = shadowOffsetX,
@@ -204,10 +229,19 @@ class BatteryHud : Hud(
         PolyModifier.align(PolyAlign.Top).margin(top = offset)
 
     private fun inkOffset(rowHeight: Float, inkTop: Float, inkHeight: Float): Float =
-        ((rowHeight - inkHeight) / 2f - inkTop).coerceAtLeast(0f)
+        ((rowHeight - inkHeight) / 2f - inkTop).coerceAtLeast(minOf(0f, rowHeight - inkTop - inkHeight))
 
     override fun onCloned() {
         display = mutableStateOf(null)
         acquired = false
     }
+}
+
+private fun encodeBattery(battery: Battery): String =
+    if (battery is Battery.UnknownBattery) "" else "${battery.percentage},${battery.isCharging},${battery.lifetimeRemaining},${battery.isBatterySaverEnabled}"
+
+private fun decodeBattery(value: String): Battery {
+    val parts = value.split(',')
+    if (parts.size != 4) return Battery.UnknownBattery
+    return Battery.ManualBattery(parts[0].toIntOrNull() ?: return Battery.UnknownBattery, parts[1].toBoolean(), parts[2].toIntOrNull() ?: -1, parts[3].toBoolean())
 }

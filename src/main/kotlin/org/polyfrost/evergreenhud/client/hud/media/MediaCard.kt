@@ -16,7 +16,7 @@ import org.polyfrost.compose.render.visualOrder
 import org.polyfrost.evergreenhud.client.hud.shape.oval
 import org.polyfrost.evergreenhud.client.utils.capHeight
 import org.polyfrost.evergreenhud.client.utils.media.BlurSource
-import org.polyfrost.evergreenhud.client.utils.media.MediaService
+import org.polyfrost.evergreenhud.client.utils.media.HudMedia
 import org.polyfrost.evergreenhud.client.utils.media.blurFactor
 import org.polyfrost.evergreenhud.client.utils.media.blurSource
 import org.polyfrost.oneconfig.api.hud.v1.Hud
@@ -60,6 +60,8 @@ data class MediaCardState(
     val canToggle: Boolean,
     val art: PolyBitmap?,
     val artAccent: Int?,
+    val canSeek: Boolean = false,
+    val positionKnown: Boolean = true,
 )
 
 data class MediaCardColors(
@@ -99,6 +101,8 @@ data class MediaCardBackdrop(
     val artAlpha: Float,
     val artBounds: Rect = bounds,
     val roundedCorners: Int = ALL_CORNERS,
+    val border: PolyColor? = null,
+    val borderSize: Float = 0f,
 )
 
 data class Rect(val left: Float, val top: Float, val right: Float, val bottom: Float) {
@@ -124,6 +128,7 @@ object MediaCardLayout {
     private const val ART_GAP = 8f
     private const val BUTTON_SPACING = 24f
     private const val HIT_RADIUS = 11.5f
+    private const val SEEK_HIT_PADDING = 3f
 
     fun textX(showArt: Boolean): Float = if (showArt) ART_SIZE + ART_GAP else 0f
 
@@ -142,6 +147,9 @@ object MediaCardLayout {
 
     fun buttonBounds(button: Int, showArt: Boolean, textWidth: Float, seek: Int): Rect =
         Rect.makeXYWH(buttonX(button, showArt, textWidth) - HIT_RADIUS, buttonY(seek) - HIT_RADIUS, 2f * HIT_RADIUS, 2f * HIT_RADIUS)
+
+    fun seekBounds(showArt: Boolean, textWidth: Float, seek: Int): Rect =
+        Rect.makeXYWH(0f, progressTop(seek) - SEEK_HIT_PADDING, width(showArt, textWidth), PROGRESS_HEIGHT + 2f * SEEK_HIT_PADDING)
 }
 
 private const val TITLE_SIZE = 8f
@@ -153,6 +161,7 @@ private const val SCROLL_SPEED = 0.02f
 private const val SCROLL_GAP = 24f
 private const val ARTIST_BASELINE = 16f
 private const val TIME_GAP = 4f
+private const val UNKNOWN_TIME = "--:--"
 private const val BAR_HEIGHT = 2.5f
 private const val KNOB_RADIUS = 2.2f
 private const val DISABLED_ALPHA = 0.3f
@@ -254,7 +263,11 @@ internal fun RenderContext.drawBackdrop(backdrop: MediaCardBackdrop) {
         restore()
     }
     val color = backdrop.color ?: return
-    if (backdrop.roundedCorners == ALL_CORNERS) return rect(bounds.left, bounds.top, bounds.width, bounds.height, color, backdrop.radius)
+    if (backdrop.roundedCorners == ALL_CORNERS) {
+        rect(bounds.left, bounds.top, bounds.width, bounds.height, color, backdrop.radius)
+        backdrop.border?.let { rectStroke(bounds.left, bounds.top, bounds.width, bounds.height, it, backdrop.borderSize, backdrop.radius) }
+        return
+    }
     save()
     clipBackdrop(backdrop)
     rect(bounds.left, bounds.top, bounds.width, bounds.height, color)
@@ -316,7 +329,7 @@ internal fun Hud.mediaMergePiece(originX: Float, originY: Float, scale: Float): 
 private fun blurred(art: PolyBitmap, sigma: Float): PolyBitmap {
     val halfSteps = (sigma / blurFactor(art) * 2f).roundToInt()
     return blurCache.getOrPut(art to halfSteps) {
-        val source = MediaService.artBlurSource?.takeIf { it.art === art } ?: blurSource(art)
+        val source = HudMedia.artBlurSource?.takeIf { it.art === art } ?: blurSource(art)
         blur(source, halfSteps / 2f)
     }
 }
@@ -554,6 +567,35 @@ private fun timeTemplate(longest: String, digit: Char): String {
     }
 }
 
+private fun positionLabel(state: MediaCardState): String =
+    if (state.positionKnown) positionText.format(state.positionMs) else UNKNOWN_TIME
+
+private fun lengthLabel(state: MediaCardState): String =
+    if (state.lengthMs > 0) lengthText.format(state.lengthMs) else UNKNOWN_TIME
+
+private fun timeSlot(state: MediaCardState, font: Label, fontName: String?): Float {
+    val left = positionLabel(state)
+    val right = lengthLabel(state)
+    val digit = widestDigit(font, fontName)
+    val longestMs = maxOf(state.positionMs, state.lengthMs)
+    val longest = when {
+        longestMs == state.positionMs -> left
+        state.lengthMs > 0 -> right
+        else -> formatTime(longestMs)
+    }
+    val template = timeTemplate(longest, digit)
+    return maxOf(font.width(template), font.width(right))
+}
+
+internal fun seekFraction(state: MediaCardState, style: MediaCardStyle, fontName: String?, width: Float, x: Float): Float? {
+    val span = width * style.seekWidth.coerceIn(0f, 1f)
+    val slot = if (style.showTimes) timeSlot(state, label(TIME_SIZE, fontName), fontName) + TIME_GAP else 0f
+    val left = (width - span) / 2f + slot
+    val barWidth = span - 2f * slot
+    if (barWidth <= 0f || x < left - KNOB_RADIUS || x > left + barWidth + KNOB_RADIUS) return null
+    return ((x - left) / barWidth).coerceIn(0f, 1f)
+}
+
 private fun RenderContext.drawProgress(
     state: MediaCardState,
     width: Float,
@@ -572,22 +614,14 @@ private fun RenderContext.drawProgress(
     var barLeft = start
     var barRight = start + span
     if (style.showTimes) {
-        val left = positionText.format(state.positionMs)
-        val right = if (known) lengthText.format(state.lengthMs) else "--:--"
+        val left = positionLabel(state)
+        val right = lengthLabel(state)
         val baseline = mid + font.capHeight / 2f
         with(font) {
             draw(left, barLeft, baseline, colors.time)
             draw(right, barRight - width(right), baseline, colors.time)
         }
-        val digit = widestDigit(font, fontName)
-        val longestMs = maxOf(state.positionMs, state.lengthMs)
-        val longest = when {
-            longestMs == state.positionMs -> left
-            known -> right
-            else -> formatTime(longestMs)
-        }
-        val template = timeTemplate(longest, digit)
-        val slot = maxOf(font.width(template), font.width(right))
+        val slot = timeSlot(state, font, fontName)
         barLeft += slot + TIME_GAP
         barRight -= slot + TIME_GAP
     }
