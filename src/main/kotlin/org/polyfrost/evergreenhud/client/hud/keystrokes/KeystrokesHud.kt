@@ -542,7 +542,7 @@ class KeystrokesHud : Hud(
         val fg = keyFg(progress.text.floatValue)
         NodeBox(modifier = keyModifier(w, h, align).clip(bgRadius.coerceAtLeast(0f))) {
             KeyBackground(progress.bg.floatValue, w, h)
-            val subScale = if (sub == null) 0f else remember(applyCase(CPS_SAMPLE), w, cpsScale, textScale, font, getPoppinsFontName(), FontManager.revision) { fitSubScale(w) }
+            val subScale = if (sub == null) 0f else remember(applyCase(CPS_SAMPLE), w, bgRadius, cpsScale, textScale, font, getPoppinsFontName(), FontManager.revision) { fitSubScale(w) }
             if (font == Font.Minecraft) {
                 val lineH = McFontQueue.measureTextHeight(textScale)
                 val lineGap = cpsLineGap(textScale, subScale, McFontQueue.measureTextHeight(1f))
@@ -567,7 +567,7 @@ class KeystrokesHud : Hud(
         val unitTextW =
             if (font == Font.Minecraft) McFontQueue.measureTextWidth(text, 1f) - 1f
             else PolyFont(getPoppinsFontName(), FONT).measureTextWidth(text)
-        return cpsTextScale(textScale, cpsScale, w, unitTextW)
+        return cpsTextScale(textScale, cpsScale, w, bgRadius.coerceAtLeast(0f), unitTextW)
     }
 
     @Composable
