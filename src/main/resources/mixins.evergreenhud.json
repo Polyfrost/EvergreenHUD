@@ -20,7 +20,6 @@
     "client.Mixin_AbstractContainerScreen_ShulkerPreviewTooltip",
     "client.Mixin_LivingEntityRenderer_PlayerPreviewNameTag",
     "client.Mixin_LivingEntity_JumpEvent",
-    "client.Mixin_KeyMapping_RebindEvent",
     "client.Mixin_Gui_HideVanillaEffects",
     "client.Mixin_Gui_UkuMendBottles"
   ],

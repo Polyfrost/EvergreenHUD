@@ -355,11 +355,6 @@ class KeystrokesHud : Hud(
         }
         var changed = keys.dirty
         keys.dirty = false
-        if (keys.mappingRev != KeyMappingRevision.value) {
-            keys.mappingRev = KeyMappingRevision.value
-            keys.rev.value++
-            changed = true
-        }
         fun step(cur: Float, target: Float, inMs: Float, outMs: Float): Float = when {
             cur < target -> (cur + if (inMs <= 0f) 1f else dtMs / inMs).coerceAtMost(target)
             cur > target -> (cur - if (outMs <= 0f) 1f else dtMs / outMs).coerceAtLeast(target)
@@ -697,8 +692,6 @@ private class KeyState {
 
     var dirty = false
 
-    var mappingRev = KeyMappingRevision.value
-
     var lastNanos = KeyframeSync.nanoTime()
 
     val presses = PressLatch()
@@ -734,16 +727,5 @@ object LocalJump {
     @JvmStatic
     fun onJump(entity: Any) {
         if (entity === mc.player) lastNanos = System.nanoTime()
-    }
-}
-
-object KeyMappingRevision {
-    @JvmStatic
-    var value = 0
-        private set
-
-    @JvmStatic
-    fun bump() {
-        value++
     }
 }
