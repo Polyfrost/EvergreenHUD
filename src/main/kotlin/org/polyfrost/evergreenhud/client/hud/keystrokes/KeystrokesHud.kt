@@ -69,13 +69,12 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val KEY = 16f
-private const val CPS_SCALE = 0.5f
 private const val DEFAULT_GAP = 2f
-private const val LINE_GAP = 1f
 private const val DEFAULT_SPACE_H = 11f
 private const val DEFAULT_SPACE_LINE_W = 11f
 private const val DEFAULT_SPACE_LINE_H = 1f
 private const val FONT = 8f
+private const val CPS_SAMPLE = "00 CPS"
 
 private const val CPS_NONE = 0
 private const val CUSTOM_BIT = 9
@@ -156,7 +155,7 @@ class KeystrokesHud : Hud(
     )
     var cpsMode = CPS_NONE
 
-    @Slider(title = "CPS Text Size", description = "Size of the Small click counter, relative to the key text.", min = 0.25F, max = 1F, step = 0.05F)
+    @Slider(title = "CPS Text Size", description = "Size of the Small click counter, relative to the key text.", min = 0.25F, max = MAX_CPS_SCALE, step = 0.05F)
     var cpsScale = CPS_SCALE
 
     @Slider(title = "Key Spacing", description = "Gap between keys.", min = 0F, max = 10F, step = 0.5F)
@@ -543,10 +542,10 @@ class KeystrokesHud : Hud(
         val fg = keyFg(progress.text.floatValue)
         NodeBox(modifier = keyModifier(w, h, align).clip(bgRadius.coerceAtLeast(0f))) {
             KeyBackground(progress.bg.floatValue, w, h)
-            val subScale = if (sub == null) 0f else remember(applyCase(sub), w, h, cpsScale, textScale, font, getPoppinsFontName(), FontManager.revision) { fitSubScale(sub, w, h) }
+            val subScale = if (sub == null) 0f else remember(applyCase(CPS_SAMPLE), w, cpsScale, textScale, font, getPoppinsFontName(), FontManager.revision) { fitSubScale(w) }
             if (font == Font.Minecraft) {
                 val lineH = McFontQueue.measureTextHeight(textScale)
-                val lineGap = LINE_GAP * textScale
+                val lineGap = cpsLineGap(textScale, subScale, McFontQueue.measureTextHeight(1f))
                 val totalH = if (sub == null) lineH else lineH + lineGap + McFontQueue.measureTextHeight(subScale)
                 val topPad = ((h - totalH) / 2f + textScale).coerceIn(0f, (h - totalH).coerceAtLeast(0f))
                 McLine(label, fg, w, topPad, textScale)
@@ -554,7 +553,8 @@ class KeystrokesHud : Hud(
             } else if (sub == null) {
                 KeyText(label, fg, textScale)
             } else {
-                NodeColumn(gap = LINE_GAP * textScale, modifier = PolyModifier.align(PolyAlign.Center)) {
+                val unitLineH = PolyFont(getPoppinsFontName(), FONT).metrics.let { it.descent - it.ascent }
+                NodeColumn(gap = cpsLineGap(textScale, subScale, unitLineH), modifier = PolyModifier.align(PolyAlign.Center)) {
                     KeyText(label, fg, textScale)
                     KeyText(sub, fg, subScale)
                 }
@@ -562,27 +562,12 @@ class KeystrokesHud : Hud(
         }
     }
 
-    private fun fitSubScale(sub: String, w: Float, h: Float): Float {
-        val scale = textScale * cpsScale
-        val text = applyCase(sub)
-        val textW: Float
-        val textH: Float
-        val roomH: Float
-        if (font == Font.Minecraft) {
-            textW = McFontQueue.measureTextWidth(text, scale) - scale
-            textH = McFontQueue.measureTextHeight(scale)
-            roomH = h - McFontQueue.measureTextHeight(textScale) - LINE_GAP * textScale
-        } else {
-            val subFont = PolyFont(getPoppinsFontName(), FONT * scale)
-            textW = subFont.measureTextWidth(text)
-            textH = subFont.metrics.let { it.descent - it.ascent }
-            val labelH = textH * textScale / scale
-            roomH = h - labelH - LINE_GAP * textScale
-        }
-        var fit = scale
-        if (textW > w) fit = minOf(fit, scale * w / textW)
-        if (roomH > 0f && textH > roomH) fit = minOf(fit, scale * roomH / textH)
-        return fit
+    private fun fitSubScale(w: Float): Float {
+        val text = applyCase(CPS_SAMPLE)
+        val unitTextW =
+            if (font == Font.Minecraft) McFontQueue.measureTextWidth(text, 1f) - 1f
+            else PolyFont(getPoppinsFontName(), FONT).measureTextWidth(text)
+        return cpsTextScale(textScale, cpsScale, w, unitTextW)
     }
 
     @Composable
