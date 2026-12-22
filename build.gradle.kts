@@ -13,6 +13,8 @@ polyfrost {
 }
 
 dependencies {
+    // OneConfig brings an older PolyCompose
+    modImplementation("org.polyfrost:polycompose-${sc.current.project}:${polyfrost.prop("deps.polycompose")}")
     implementation(include("org.polyfrost:MediaSession:${polyfrost.prop("deps.mediasession")}") { isTransitive = false })
 
     // in dev runs too, so MixinTest and prodSmokeTest apply the Mend Bottles hooks to the real mod

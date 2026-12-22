@@ -3,7 +3,7 @@ mod.name = "EvergreenHUD"
 mod.group = "org.polyfrost"
 mod.version = "3.10.6"
 
-deps.polycompose = "3.2.1"
+deps.polycompose = "3.2.2"
 deps.mediasession = "2.0.0"
 
 publish.modrinth = "1yIQcc2b"

@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Updated to OneConfig 1.12.1 and PolyCompose 3.2.1
+- Updated to OneConfig 1.12.1 and PolyCompose 3.2.2
 - Fabric Loader 0.19.5 or newer is now required, except on Minecraft 26.4, which still needs 0.20.1
 
 ## [3.10.6] - 2026-12-24
