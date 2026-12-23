@@ -448,8 +448,16 @@ class ArmorHud : Hud(
         fun slotCenter(index: Int) = HOTBAR_ITEM_INSET + ITEM_SIZE / 2f + index * HOTBAR_SLOT
 
         // how far centred labels stick out past either end of the strip
-        val before = if (!horizontal) 0f else labels.indices.maxOf { if (labels[it] > 0f) maxOf(0f, labels[it] / 2f - slotCenter(it)) else 0f }
-        val after = if (!horizontal) 0f else labels.indices.maxOf { if (labels[it] > 0f) maxOf(0f, slotCenter(it) + labels[it] / 2f - stripWidth) else 0f }
+        var before = 0f
+        var after = 0f
+        if (horizontal) {
+            for (index in labels.indices) {
+                val label = labels[index]
+                if (label <= 0f) continue
+                before = maxOf(before, label / 2f - slotCenter(index))
+                after = maxOf(after, slotCenter(index) + label / 2f - stripWidth)
+            }
+        }
 
         val stripX = when {
             horizontal -> before
