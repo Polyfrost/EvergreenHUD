@@ -27,5 +27,7 @@ dependencies {
             "modCompileOnly"("maven.modrinth:$mod")
             "modLocalRuntime"("maven.modrinth:$mod")
         }
+        // Loom drops the copy bundled in Ukulib when it remaps the mod
+        if (sc.current.parsed < "26.1") runtimeOnly("com.moandjiezana.toml:toml4j:0.7.2") { isTransitive = false }
     }
 }
