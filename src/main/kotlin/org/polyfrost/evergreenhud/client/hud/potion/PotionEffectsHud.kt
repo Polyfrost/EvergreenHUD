@@ -266,8 +266,8 @@ class PotionEffectsHud : Hud(
             val seconds = total % 60
             val minutes = total / 60 % 60
             val hours = total / 3600
-            return if (hours > 0) "%d:%02d:%02d".format(Locale.ROOT, hours, minutes, seconds)
-            else "%d:%02d".format(Locale.ROOT, minutes, seconds)
+            return if (hours > 0) "%d:%02d:%02d".format(Locale.getDefault(Locale.Category.FORMAT), hours, minutes, seconds)
+            else "%d:%02d".format(Locale.getDefault(Locale.Category.FORMAT), minutes, seconds)
         }
 
         @JvmStatic
