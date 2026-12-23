@@ -228,7 +228,7 @@ class ArmorHud : Hud(
             // the hotbar spaces its own slots
             hideIf("padding") { style == VANILLA }
             for (option in listOf("style", "padding", "direction", "textPosition", "showDecorations")) {
-                addCallback(option) { rev.value++ }
+                addCallback(option) { rev.intValue++ }
             }
         }
     }
@@ -397,7 +397,7 @@ class ArmorHud : Hud(
 
     @Composable
     override fun Content() {
-        rev.value
+        rev.intValue
         val list = entries.value
         if (list.isEmpty()) return
         if (style == VANILLA) {
@@ -431,7 +431,7 @@ class ArmorHud : Hud(
      */
     @Composable
     private fun VanillaContent(list: List<Entry>) {
-        rev.value
+        rev.intValue
         val horizontal = direction == HORIZONTAL
         val length = hotbarStripLength(list.size)
         val thickness = HOTBAR_THICKNESS
@@ -518,7 +518,7 @@ class ArmorHud : Hud(
 
     @Composable
     private fun Entry(entry: Entry, align: PolyAlign) {
-        rev.value
+        rev.intValue
         val gap = if (entry.text.isEmpty()) 0f else TEXT_GAP
         val modifier = PolyModifier.align(align)
         val textFirst = textPosition == LEFT || textPosition == ABOVE

@@ -142,7 +142,7 @@ class ItemTrackerHud : Hud(
             if (!hidden || HudManager.isEditing) updateAndRecalculate()
         }
         for (option in listOf("spacing", "textPosition", "showIcon")) {
-            addCallback(option) { rev.value++ }
+            addCallback(option) { rev.intValue++ }
         }
     }
 
@@ -259,7 +259,7 @@ class ItemTrackerHud : Hud(
 
     @Composable
     override fun Content() {
-        rev.value
+        rev.intValue
         val list = entries.value
         if (list.isEmpty()) return
         val textSidePadding = if (showIcon) TEXT_GAP else BASE_PADDING
@@ -282,7 +282,7 @@ class ItemTrackerHud : Hud(
 
     @Composable
     private fun Entry(entry: Entry, align: PolyAlign) {
-        rev.value
+        rev.intValue
         NodeRow(gap = if (showIcon) TEXT_GAP else 0f, modifier = PolyModifier.align(align)) {
             if (textPosition != RIGHT) Text(entry)
             if (showIcon) {

@@ -86,7 +86,7 @@ class ClockHud : Hud(
         super.setup()
         if (isReal) {
             for (option in listOf("details", "handWidth", "ticking", "hourHandColor", "minuteHandColor", "secondHandColor")) {
-                addCallback(option) { rev.value++ }
+                addCallback(option) { rev.intValue++ }
             }
         }
         staticWidth = true
@@ -109,7 +109,7 @@ class ClockHud : Hud(
 
     @Composable
     override fun Content() {
-        rev.value
+        rev.intValue
         val sizeModifier = PolyModifier.size(staticW, staticH)
         val zone = remember { ZoneId.systemDefault() }
         val timeState = remember { mutableLongStateOf(if (isReal) millisOfDay(zone) else PREVIEW_MILLIS) }

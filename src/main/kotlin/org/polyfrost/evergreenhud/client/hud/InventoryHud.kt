@@ -222,7 +222,7 @@ class InventoryHud : Hud(
             updateWhenChanged("showTitle")
             updateWhenChanged("style")
             for (option in listOf("style", "slotBounds", "slotBoundsColor", "slotBoundsRadius")) {
-                addCallback(option) { rev.value++ }
+                addCallback(option) { rev.intValue++ }
             }
         }
     }
@@ -369,7 +369,7 @@ class InventoryHud : Hud(
 
     @Composable
     override fun Content() {
-        rev.value
+        rev.intValue
         val current = grid.value ?: return
         val top = gridTop()
         val content = contentScale

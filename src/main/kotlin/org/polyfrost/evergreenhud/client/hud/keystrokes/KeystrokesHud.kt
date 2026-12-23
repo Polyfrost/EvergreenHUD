@@ -7,7 +7,7 @@ import org.polyfrost.evergreenhud.client.hooks.KeyframeSync
 import com.mojang.blaze3d.platform.InputConstants
 //? if = 1.8.9
 //import org.polyfrost.oneconfig.internal.legacy.KeyCodes
-import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import net.minecraft.client.KeyMapping
@@ -263,7 +263,7 @@ class KeystrokesHud : Hud(
                 "customBind", "customLabel", "customWidth", "customHeight",
             )) {
                 addCallback(option) {
-                    keys.rev.value++
+                    keys.rev.intValue++
                     keys.dirty = true
                 }
             }
@@ -356,7 +356,7 @@ class KeystrokesHud : Hud(
             }
         }
         if (rebound) {
-            keys.rev.value++
+            keys.rev.intValue++
             changed = true
         }
 
@@ -373,11 +373,11 @@ class KeystrokesHud : Hud(
         poll(keys.sneak, o.keyShift)
         keys.presses.live = liveMask
         if (showClicks && cpsMode != CPS_NONE) {
-            fun pollCps(clicks: ArrayList<Long>, cps: MutableState<Int>, replayedCps: Int?): Int {
+            fun pollCps(clicks: ArrayList<Long>, cps: MutableIntState, replayedCps: Int?): Int {
                 clicks.fastRemoveIfReversed { now - it > 1_000_000_000 }
                 val shown = replayedCps ?: clicks.size
-                if (cps.value != shown) {
-                    cps.value = shown
+                if (cps.intValue != shown) {
+                    cps.intValue = shown
                     changed = true
                 }
                 return clicks.size
@@ -439,9 +439,9 @@ class KeystrokesHud : Hud(
 
     @Composable
     override fun Content() {
-        keys.rev.value
+        keys.rev.intValue
         val o = mc.options ?: return
-        val px = keys.px.value
+        val px = keys.px.floatValue
         fun q(v: Float) = if (px > 0f) (v * px).roundToInt() / px else v
         val keyW = q(KEY + padLeft + padRight)
         val keyH = q(KEY + padTop + padBottom)
@@ -478,8 +478,8 @@ class KeystrokesHud : Hud(
                 ROW_SPACEBAR -> SpaceKey(keys.jump, rowW, spaceKeyH)
 
                 ROW_MOUSE -> NodeRow(gap = gap) {
-                    ClickKey(o.keyAttack.label(), keys.attack, keys.attackCps.value, clickW, keyH)
-                    ClickKey(o.keyUse.label(), keys.use, keys.useCps.value, clickW2, keyH)
+                    ClickKey(o.keyAttack.label(), keys.attack, keys.attackCps.intValue, clickW, keyH)
+                    ClickKey(o.keyUse.label(), keys.use, keys.useCps.intValue, clickW2, keyH)
                 }
 
                 ROW_SPRINT -> Key(o.keySprint.label(), keys.sprint, rowW, keyH)
@@ -510,14 +510,14 @@ class KeystrokesHud : Hud(
 
     @Composable
     private fun KeyBackground(progress: Float, w: Float, h: Float) {
-        keys.rev.value
+        keys.rev.intValue
         val color = keyBg(progress)
         val radius = bgRadius.coerceAtLeast(0f)
         val stroke = if (showBackground && borderEnabled) borderSize else 0f
         val strokeColor = borderPolyColor
         if (color.alpha == 0 && (stroke <= 0f || strokeColor.alpha == 0)) return
         NodeCanvas(PolyModifier.size(w, h)) { x, y, cw, ch ->
-            deviceTransform()?.get(0)?.let { if (it > 0f && abs(it - keys.px.value) > 1e-3f) keys.px.value = it }
+            deviceTransform()?.get(0)?.let { if (it > 0f && abs(it - keys.px.floatValue) > 1e-3f) keys.px.floatValue = it }
             val r = snappedRect(x, y, cw, ch)
             rect(r[0], r[1], r[2], r[3], color, radius)
             if (stroke > 0f) {
@@ -529,7 +529,7 @@ class KeystrokesHud : Hud(
 
     @Composable
     private fun ClickKey(label: String, progress: KeyFade, cps: Int, w: Float, h: Float) {
-        keys.rev.value
+        keys.rev.intValue
         when (cpsMode) {
             CPS_SMALL -> Key(label, progress, w, h, sub = "$cps CPS")
             CPS_LARGE -> Key(if (cps > 0) cps.toString() else label, progress, w, h)
@@ -540,7 +540,7 @@ class KeystrokesHud : Hud(
 
     @Composable
     private fun Key(label: String, progress: KeyFade, w: Float, h: Float, align: PolyAlign? = null, sub: String? = null) {
-        keys.rev.value
+        keys.rev.intValue
         val fg = keyFg(progress.text.floatValue)
         NodeBox(modifier = keyModifier(w, h, align).clip(bgRadius.coerceAtLeast(0f))) {
             KeyBackground(progress.bg.floatValue, w, h)
@@ -594,7 +594,7 @@ class KeystrokesHud : Hud(
 
     @Composable
     private fun SpaceKey(progress: KeyFade, w: Float, h: Float) {
-        keys.rev.value
+        keys.rev.intValue
         val fg = keyFg(progress.text.floatValue)
         val mcFont = font == Font.Minecraft
         val shadow = if (!showShadow) null else if (mcFont) fg.darken(0.75f) else textShadow(fg)

@@ -224,10 +224,10 @@ class MediaHud : Hud(
     var previousKey = mediaBind(MediaCommand.Previous) { it.canPrevious }
 
     private val _staticW = mutableFloatStateOf(0f)
-    override var staticW: Float get() = _staticW.value; set(v) { _staticW.value = v }
+    override var staticW: Float get() = _staticW.floatValue; set(v) { _staticW.floatValue = v }
 
     private val _staticH = mutableFloatStateOf(0f)
-    override var staticH: Float get() = _staticH.value; set(v) { _staticH.value = v }
+    override var staticH: Float get() = _staticH.floatValue; set(v) { _staticH.floatValue = v }
 
     private var card = mutableStateOf<MediaCardState?>(null)
 
