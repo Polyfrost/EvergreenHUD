@@ -8,7 +8,11 @@ polyfrost {
     oneconfig()
     modJson {
         property("polycompose_version", prop("deps.polycompose"))
-        onlyOn("ornithe") { accessWidener() }
+        onlyOn("ornithe") {
+            accessWidener()
+            depends("osl-core", ">=0.10.0")
+            depends("osl-resource-loader", ">=0.8.0")
+        }
     }
 }
 
