@@ -8,6 +8,7 @@ deps.mediasession = "2.0.0"
 
 publish.modrinth = "1yIQcc2b"
 publish.curseforge = "460419"
+publish.github = "Polyfrost/EvergreenHUD"
 
 ["1.8.9"]
 deps.osl = "0.21.0"
