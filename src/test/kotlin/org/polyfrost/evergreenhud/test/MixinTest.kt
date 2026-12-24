@@ -51,6 +51,8 @@ class MixinTest {
         // does not exist on this Minecraft version still resolves by name alone and the audit
         // passes on a mixin that cannot apply in production.
         environment.setOption(Option.REFMAP_REMAP, false)
+        // optional injectors into other mods pass silently when they miss, unless injections are counted
+        environment.setOption(Option.DEBUG_INJECTORS, true)
         environment.audit()
     }
 }

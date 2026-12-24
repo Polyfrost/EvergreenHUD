@@ -96,7 +96,7 @@ class PingHud : CachedTextHud(
     @Volatile private var generation = 0L
     *///?}
 
-    override fun shouldShow(): Boolean = showInSinglePlayer || !mc.hasSingleplayerServer()
+    override fun showsLive(): Boolean = showInSinglePlayer || !mc.hasSingleplayerServer()
 
     override fun setup() {
         super.setup()
