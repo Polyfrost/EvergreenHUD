@@ -132,7 +132,7 @@ class KeystrokesHud : Hud(
     var rows = arrayOf(ROW_MOVEMENT, ROW_SPACEBAR, ROW_MOUSE)
 
     @Keybind(title = "Key", description = "Key this HUD watches.")
-    var customBind: OneConfigKeybind = KeybindHelper.builder().key(InputConstants.KEY_G).build()
+    var customBind: OneConfigKeybind = KeybindHelper.builder().key(InputConstants.KEY_G).inScreens().build()
 
     @Text(title = "Key Label", description = "Text on the key. Empty uses the key's name.")
     var customLabel = ""
@@ -170,6 +170,9 @@ class KeystrokesHud : Hud(
 
     @Switch(title = "Per-Tick Updates", description = "Update keys once per game tick instead of in real time.")
     var perTick = false
+
+    @Switch(title = "Show Keys In Menus", description = "Light up keys pressed while chat or a menu is open.")
+    var keysInMenus = false
 
     @Slider(title = "Background Fade In (ms)", description = "Background fade time when pressed.", min = 0F, max = 250F, step = 1F)
     var bgFadeInMs = 75f
@@ -281,9 +284,9 @@ class KeystrokesHud : Hud(
             })
             handlers.add(eventHandler { (key, _, state): KeyInputEvent ->
                 when (state) {
-                    1 -> {
+                    1 -> if (key != 0) {
                         keys.downKeys.add(key)
-                        if (key != 0) onClick { it.matchesKeyCode(key) }
+                        onClick { it.matchesKeyCode(key) }
                     }
 
                     0 -> keys.downKeys.remove(key)
@@ -338,7 +341,7 @@ class KeystrokesHud : Hud(
         }
 
         if (isCustom) {
-            if (screenOpen()) {
+            if (!keysInMenus && screenOpen()) {
                 keys.downKeys.clear()
                 keys.downMouse.clear()
             }
@@ -363,7 +366,7 @@ class KeystrokesHud : Hud(
         }
 
         var bit = 0
-        fun poll(state: KeyFade, key: KeyMapping) = pollTo(state, pressed(bit++, isReal && if (perTick) key.isDown else key.isHeld()))
+        fun poll(state: KeyFade, key: KeyMapping) = pollTo(state, pressed(bit++, isReal && held(key)))
         poll(keys.forward, o.keyUp)
         poll(keys.left, o.keyLeft)
         poll(keys.back, o.keyDown)
@@ -390,9 +393,19 @@ class KeystrokesHud : Hud(
         return changed
     }
 
+    private fun held(key: KeyMapping): Boolean {
+        if (screenOpen()) {
+            if (!keysInMenus) return key.isDown
+            //? if = 1.8.9 {
+            /*return key.isHeld()
+            *///?} else
+            return key.isDown || keys.downKeys.any { key.matchesKeyCode(it) } || keys.downMouse.any { key.matchesMouseButton(it) }
+        }
+        return if (perTick) key.isDown else key.isHeld()
+    }
+
     private fun jumpShown(key: KeyMapping, now: Long): Boolean {
-        val held = if (perTick) key.isDown else key.isHeld()
-        if (!held) {
+        if (!held(key)) {
             keys.jumpWasHeld = false
             return false
         }
