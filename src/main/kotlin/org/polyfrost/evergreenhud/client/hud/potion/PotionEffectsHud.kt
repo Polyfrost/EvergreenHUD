@@ -13,12 +13,11 @@ import net.minecraft.core.registries.BuiltInRegistries
 //import net.minecraft.resources.ResourceLocation
 //? if >= 1.21.11
 import net.minecraft.resources.Identifier as ResourceLocation
-import net.minecraft.server.packs.resources.ReloadableResourceManager
-import net.minecraft.server.packs.resources.ResourceManagerReloadListener
 import net.minecraft.world.effect.MobEffect
 import net.minecraft.world.effect.MobEffectCategory
 import net.minecraft.world.effect.MobEffectInstance
-import org.polyfrost.oneconfig.api.event.v1.events.InitializationEvent
+import org.polyfrost.compose.minecraft.mc.McSprites
+import org.polyfrost.compose.render.RenderContext
 //?} else {
 /*import net.minecraft.client.resource.language.I18n
 import net.minecraft.entity.living.effect.StatusEffect
@@ -26,6 +25,10 @@ import net.minecraft.entity.living.effect.StatusEffectInstance as MobEffectInsta
 import net.ornithemc.osl.core.api.util.NamespacedIdentifiers
 import net.ornithemc.osl.resource.loader.api.client.ClientResourceLoaderEvents
 import net.ornithemc.osl.resource.loader.api.resource.manager.ResourceManager
+import org.polyfrost.compose.render.FilterQuality
+import org.polyfrost.compose.render.ImageLoader
+import org.polyfrost.compose.render.PolyBitmap
+import org.polyfrost.oneconfig.api.platform.v1.Platform
 import java.util.function.BiConsumer
 import kotlin.math.roundToInt
 *///?}
@@ -47,9 +50,6 @@ import org.polyfrost.compose.mc.McFontQueue
 import org.polyfrost.compose.render.FontManager
 import org.polyfrost.compose.render.PolyFont
 
-import org.polyfrost.compose.render.FilterQuality
-import org.polyfrost.compose.render.ImageLoader
-import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.runtime.PolyComposeClock
 import org.polyfrost.compose.runtime.PolyComposeRuntime
@@ -80,7 +80,6 @@ import org.polyfrost.oneconfig.api.hud.v1.Section
 import org.polyfrost.oneconfig.api.hud.v1.Weight
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 
-import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
 import org.polyfrost.oneconfig.utils.v1.MHUtils.setAccessible
 import org.slf4j.LoggerFactory
@@ -91,6 +90,11 @@ import kotlin.math.cos
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val ICON = 18f
+
+//? if > 1.8.9 {
+private typealias EffectIconImage = String
+//?} else
+//private typealias EffectIconImage = PolyBitmap
 private const val LINE_GAP = 1f
 private const val FONT_SIZE = 8f
 private const val OUTLINE_INSET = 1f
@@ -193,42 +197,22 @@ class PotionEffectsHud : Hud(
         private val PROPERTY_CALLBACKS = Property::class.java.getDeclaredField("callbacks").apply { setAccessible() }
 
         private val measureClock = PolyComposeClock()
-        //~ if = 1.8.9 'ResourceLocation' -> 'Int'
-        private val iconCache = HashMap<ResourceLocation, PolyBitmap?>()
+
+        //? if > 1.8.9 {
+        private fun iconFor(id: ResourceLocation): String? = id.toString().takeIf { McSprites.mobEffectSprite(it) != null || McSprites.mobEffect(it) != null }
+        //?} else {
+        /*private val iconCache = HashMap<Int, PolyBitmap?>()
 
         init {
-            //? if > 1.8.9 {
-            eventHandler { _: InitializationEvent ->
-                val manager = mc.resourceManager as? ReloadableResourceManager
-                if (manager != null) manager.registerReloadListener(ResourceManagerReloadListener { clearIcons() })
-                else LOGGER.warn("Resource manager is not reloadable, potion effect icons will not follow resource pack changes")
-            }
-            //?} else
-            //ClientResourceLoaderEvents.END_RESOURCE_RELOAD.register(BiConsumer { _, _ -> clearIcons() })
+            ClientResourceLoaderEvents.END_RESOURCE_RELOAD.register(BiConsumer { _, _ -> clearIcons() })
         }
 
         private fun clearIcons() {
             iconCache.clear()
-            //? if = 1.8.9
-            //iconsLoaded = false
+            iconsLoaded = false
         }
 
-        //? if > 1.8.9 {
-        private fun iconFor(id: ResourceLocation): PolyBitmap? {
-            if (iconCache.containsKey(id)) return iconCache[id]
-            val path = ResourceLocation.fromNamespaceAndPath(id.namespace, "textures/mob_effect/${id.path}.png")
-            val icon = try {
-                mc.resourceManager.getResource(path).orElse(null)
-                    ?.open()?.use { ImageLoader.fromBytes(it.readAllBytes()) }
-            } catch (e: Exception) {
-                LOGGER.warn("Failed to load the icon for effect {}", id, e)
-                null
-            }
-            iconCache[id] = icon
-            return icon
-        }
-        //?} else {
-        /*private var iconsLoaded = false
+        private var iconsLoaded = false
 
         private fun loadIcons() {
             val path = NamespacedIdentifiers.from("minecraft", "textures/gui/container/inventory.png")
@@ -300,7 +284,7 @@ class PotionEffectsHud : Hud(
     private class Example(val id: String, val ticks: Int, val amplifier: Int, val ambient: Boolean = false)
 
     private data class Row(
-        val icon: PolyBitmap?,
+        val icon: EffectIconImage?,
         val iconGap: Float,
         val name: String?,
         val duration: String?,
@@ -404,6 +388,8 @@ class PotionEffectsHud : Hud(
     private var writtenRelativeY = Float.NaN
 
     private var fontRevision = mutableIntStateOf(FontManager.revision)
+    //? if > 1.8.9
+    private var spriteRevision = McSprites.revision
 
     private var tickHandler: EventHandler<*>? = null
 
@@ -637,11 +623,16 @@ class PotionEffectsHud : Hud(
         layoutState.value = Layout(spacing, direction(), layoutMode(), autoTextAlign())
         val fontsChanged = fontRevision.intValue != FontManager.revision
         if (fontsChanged) fontRevision.intValue = FontManager.revision
+        //? if > 1.8.9 {
+        val spritesChanged = spriteRevision != McSprites.revision
+        if (spritesChanged) spriteRevision = McSprites.revision
+        //?} else
+        //val spritesChanged = false
         val next = buildRows()
         val rowsChanged = next != rows.value
         if (rowsChanged) rows.value = next
         val sectionChanged = settleLayoutSection()
-        return rowsChanged || sectionChanged || fontsChanged
+        return rowsChanged || sectionChanged || fontsChanged || spritesChanged
     }
 
     override fun onEditorDragStart() {
@@ -1301,15 +1292,29 @@ class PotionEffectsHud : Hud(
     }
 
     @Composable
-    private fun Icon(icon: PolyBitmap, size: Float, alpha: Float, blink: (() -> Float)?, modifier: PolyModifier = PolyModifier) {
+    private fun Icon(icon: EffectIconImage, size: Float, alpha: Float, blink: (() -> Float)?, modifier: PolyModifier = PolyModifier) {
         val sized = remember(modifier, size, blink) { modifier.size(size, size).fade(blink) }
-        NodeCanvas(sized) { x, y, w, h ->
+        //? if > 1.8.9 {
+        val revision = McSprites.revision
+        val onDraw: RenderContext.(Float, Float, Float, Float) -> Unit = remember(revision, icon, alpha) {
+            { x, y, w, h ->
+                val sprite = McSprites.mobEffectSprite(icon)
+                if (sprite == null || !McSprites.drawAtlasSprite(this, sprite, x, y, w, h, alpha)) {
+                    val tint = ((255f * alpha).toInt().coerceIn(0, 255) shl 24) or 0xFFFFFF
+                    McSprites.mobEffect(icon)?.let { McSprites.draw(this, it, x, y, w, h, tint = tint) }
+                }
+            }
+        }
+        NodeCanvas(sized, onDraw = onDraw)
+        //?} else {
+        /*NodeCanvas(sized) { x, y, w, h ->
             val tint = PolyColor.WHITE.withAlpha((255f * alpha).toInt().coerceIn(0, 255))
             val pixelsPerUnit = Platform.screen().let { if (it.guiWidth() > 0) it.viewportWidth().toFloat() / it.guiWidth() else 1f }
             val downscaled = w * pixelsPerUnit * (if (isReal) effectiveScale else 1f) < icon.width
             val sampling = if (downscaled) FilterQuality.Low else FilterQuality.None
             image(icon, x, y, w, h, 0f, 0f, 1f, 1f, tint, sampling)
         }
+        *///?}
     }
 
     private fun mcText(text: String, style: Int): String {
