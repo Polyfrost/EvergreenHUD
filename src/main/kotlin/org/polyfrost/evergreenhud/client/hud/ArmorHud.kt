@@ -34,7 +34,14 @@ import org.polyfrost.evergreenhud.client.hud.item.ItemIcon
 import org.polyfrost.evergreenhud.client.hud.item.VanillaTextures
 import org.polyfrost.evergreenhud.client.hud.item.hotbarStripLength
 import org.polyfrost.evergreenhud.client.hud.item.whenItemsReady
+//? if > 1.8.9
+import org.polyfrost.evergreenhud.client.utils.MendBottles
+import org.polyfrost.evergreenhud.client.utils.SCHEMA_CONTENT_SCALE
+import org.polyfrost.evergreenhud.client.utils.addHudSchema
 import org.polyfrost.evergreenhud.client.utils.applyCase
+import org.polyfrost.evergreenhud.client.utils.migrateContentScale
+import org.polyfrost.evergreenhud.client.utils.migrateHudSchema
+import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color
 import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown
 import org.polyfrost.oneconfig.api.config.v1.annotations.RadioButton
@@ -132,6 +139,16 @@ class ArmorHud : Hud(
     )
     var countHeld = false
 
+    //? if > 1.8.9 {
+    @Switch(
+        title = "XP Bottles to Mend",
+        description = "Show a number on each damaged Mending armor piece: how many of your XP bottles to use on it, " +
+            "so all pieces end up at about the same durability. " +
+            "To mend a piece, wear only that one, hold no other damaged Mending items, and throw that many bottles.",
+    )
+    var xpBottlesToMend = false
+    //?}
+
     @Dropdown(title = "Extra Info", options = ["None", "Durability", "Durability %", "Item Name", "Item Count"])
     var extraInfo = 0
 
@@ -173,7 +190,6 @@ class ArmorHud : Hud(
     //private fun mainHandOnRight(): Boolean = true
 
     private fun defaultSize(): Pair<Float, Float> {
-        val scale = textScale.coerceAtLeast(0.01f)
         val slots = enabledSlots()
         val (along, across) = if (style == VANILLA) {
             hotbarStripLength(slots) to HOTBAR_THICKNESS
@@ -181,8 +197,8 @@ class ArmorHud : Hud(
             (slots * ITEM_SIZE + (slots - 1).coerceAtLeast(0) * padding) to ITEM_SIZE
         }
         val (width, height) = if (direction == HORIZONTAL) along to across else across to along
-        return (width * scale + padLeft + padRight) * effectiveScale to
-            (height * scale + padTop + padBottom) * effectiveScale
+        return (width + padLeft + padRight) * effectiveScale to
+            (height + padTop + padBottom) * effectiveScale
     }
 
     private fun enabledSlots(): Int =
@@ -193,10 +209,21 @@ class ArmorHud : Hud(
 
     override fun canMergeBackground(): Boolean = true
 
+    override fun addToSerialized(tree: Tree) {
+        super.addToSerialized(tree)
+        tree.addHudSchema()
+    }
+
+    override fun migrateLoaded(saved: Tree): Boolean = migrateHudSchema(saved) { from ->
+        if (from < SCHEMA_CONTENT_SCALE) migrateContentScale()
+    }
+
     override fun setup() {
         if (isReal) {
             hideIf("fullDurabilityColor") { !dynamicColor }
             hideIf("emptyDurabilityColor") { !dynamicColor }
+            //? if > 1.8.9
+            addDependency("xpBottlesToMend", "showDecorations")
             // the hotbar spaces its own slots
             hideIf("padding") { style == VANILLA }
             for (option in listOf("style", "padding", "direction", "textPosition", "showDecorations")) {
@@ -225,7 +252,16 @@ class ArmorHud : Hud(
         text == other.text && textColor == other.textColor && count == other.count &&
             ItemStack.matches(stack, other.stack)
 
-    private fun buildEntries(): List<Entry> = whenItemsReady(emptyList()) { currentItems() }.map { slot ->
+    private fun buildEntries(): List<Entry> {
+        val mend: Map<ItemStack, Int> =
+            //? if > 1.8.9 {
+            mc.player?.takeIf { xpBottlesToMend && isReal }?.let(MendBottles::forPlayer).orEmpty()
+            //?} else
+            //emptyMap()
+        return whenItemsReady(emptyList()) { currentItems() }.map { buildEntry(it, mend) }
+    }
+
+    private fun buildEntry(slot: Slot, mend: Map<ItemStack, Int>): Entry {
         val stack = slot.stack
         val text = infoText(stack)
         val color = if (dynamicColor && stack.isDamageableItem &&
@@ -236,13 +272,14 @@ class ArmorHud : Hud(
             textColor
         }
         val count = when {
+            stack in mend -> mend[stack].toString()
             //~ if = 1.8.9 'Items.BOW || stack.item == Items.CROSSBOW)' -> 'Items.BOW)'
             showArrowCount && (stack.item == Items.BOW || stack.item == Items.CROSSBOW) -> arrowCount().toString()
             //~ if = 1.8.9 'carried(stack.item)' -> 'carried(stack)'
             countHeld && slot.inHand -> carried(stack.item).takeIf { it > 1 }?.toString()
             else -> null
         }
-        Entry(stack, text, color, count)
+        return Entry(stack, text, color, count)
     }
 
     private fun currentItems(): List<Slot> {
@@ -354,17 +391,16 @@ class ArmorHud : Hud(
         rev.value
         val list = entries.value
         if (list.isEmpty()) return
-        val scale = textScale.coerceAtLeast(0.01f)
         if (style == VANILLA) {
-            VanillaContent(list, scale)
+            VanillaContent(list)
             return
         }
         val modifier = hudBackground().padding(padLeft, padTop, padRight, padBottom)
 
         NodeBox(modifier = modifier) {
             if (direction == HORIZONTAL) {
-                NodeRow(gap = padding * scale) {
-                    for (entry in list) Entry(entry, scale, PolyAlign.Center)
+                NodeRow(gap = padding) {
+                    for (entry in list) Entry(entry, PolyAlign.Center)
                 }
             } else {
                 val rowAlign = when (textPosition) {
@@ -372,8 +408,8 @@ class ArmorHud : Hud(
                     LEFT -> PolyAlign.Right
                     else -> PolyAlign.Center
                 }
-                NodeColumn(gap = padding * scale) {
-                    for (entry in list) Entry(entry, scale, rowAlign)
+                NodeColumn(gap = padding) {
+                    for (entry in list) Entry(entry, rowAlign)
                 }
             }
         }
@@ -385,22 +421,22 @@ class ArmorHud : Hud(
      * beside one running down.
      */
     @Composable
-    private fun VanillaContent(list: List<Entry>, scale: Float) {
+    private fun VanillaContent(list: List<Entry>) {
         rev.value
         val horizontal = direction == HORIZONTAL
-        val length = hotbarStripLength(list.size) * scale
-        val thickness = HOTBAR_THICKNESS * scale
+        val length = hotbarStripLength(list.size)
+        val thickness = HOTBAR_THICKNESS
         val stripWidth = if (horizontal) length else thickness
         val stripHeight = if (horizontal) thickness else length
 
-        val labels = list.map { if (it.text.isEmpty()) 0f else textWidth(it.text, scale) }
+        val labels = list.map { if (it.text.isEmpty()) 0f else textWidth(it.text) }
         val labelled = labels.any { it > 0f }
         val labelWidth = labels.max()
-        val labelHeight = if (labelled) textHeight(scale) else 0f
+        val labelHeight = if (labelled) textHeight() else 0f
         val textFirst = textPosition == LEFT || textPosition == ABOVE
-        val gap = if (labelled) TEXT_GAP * scale else 0f
+        val gap = if (labelled) TEXT_GAP else 0f
 
-        fun slotCenter(index: Int) = (HOTBAR_ITEM_INSET + ITEM_SIZE / 2f + index * HOTBAR_SLOT) * scale
+        fun slotCenter(index: Int) = HOTBAR_ITEM_INSET + ITEM_SIZE / 2f + index * HOTBAR_SLOT
 
         var before = 0f
         var after = 0f
@@ -423,15 +459,15 @@ class ArmorHud : Hud(
 
         NodeBox(modifier = PolyModifier.size(width, height)) {
             NodeCanvas(PolyModifier.absoluteAt(stripX, stripY).size(stripWidth, stripHeight)) { x, y, _, _ ->
-                VanillaTextures.hotbar()?.drawHotbar(this, x, y, list.size, !horizontal, scale)
+                VanillaTextures.hotbar()?.drawHotbar(this, x, y, list.size, !horizontal, 1f)
             }
 
             for ((index, entry) in list.withIndex()) {
-                val along = (HOTBAR_ITEM_INSET + index * HOTBAR_SLOT) * scale
-                val across = HOTBAR_ITEM_INSET * scale
+                val along = HOTBAR_ITEM_INSET + index * HOTBAR_SLOT
+                val across = HOTBAR_ITEM_INSET
                 ItemIcon(
                     entry.stack,
-                    size = ITEM_SIZE * scale,
+                    size = ITEM_SIZE,
                     decorations = showDecorations,
                     countOverride = entry.count,
                     modifier = PolyModifier.absoluteAt(
@@ -452,41 +488,41 @@ class ArmorHud : Hud(
                     textFirst -> 0f
                     else -> stripY + stripHeight + gap
                 }
-                Info(entry, scale, PolyModifier.absoluteAt(infoX, infoY))
+                Info(entry, PolyModifier.absoluteAt(infoX, infoY))
             }
         }
     }
 
-    private fun textWidth(text: String, scale: Float): Float = if (font == Font.Minecraft) {
-        McFontQueue.measureTextWidth(applyCase(text), scale)
+    private fun textWidth(text: String): Float = if (font == Font.Minecraft) {
+        McFontQueue.measureTextWidth(applyCase(text), textScale)
     } else {
-        PolyFont(getPoppinsFontName(), FONT_SIZE * scale).measureTextWidth(applyCase(text))
+        PolyFont(getPoppinsFontName(), FONT_SIZE * textScale).measureTextWidth(applyCase(text))
     }
 
-    private fun textHeight(scale: Float): Float = if (font == Font.Minecraft) {
-        McFontQueue.measureTextHeight(scale)
+    private fun textHeight(): Float = if (font == Font.Minecraft) {
+        McFontQueue.measureTextHeight(textScale)
     } else {
-        PolyFont(getPoppinsFontName(), FONT_SIZE * scale).metrics.let { it.descent - it.ascent }
+        PolyFont(getPoppinsFontName(), FONT_SIZE * textScale).metrics.let { it.descent - it.ascent }
     }
 
     @Composable
-    private fun Entry(entry: Entry, scale: Float, align: PolyAlign) {
+    private fun Entry(entry: Entry, align: PolyAlign) {
         rev.value
-        val gap = if (entry.text.isEmpty()) 0f else TEXT_GAP * scale
+        val gap = if (entry.text.isEmpty()) 0f else TEXT_GAP
         val modifier = PolyModifier.align(align)
         val textFirst = textPosition == LEFT || textPosition == ABOVE
         val stacked = textPosition == ABOVE || textPosition == BELOW
 
         val body: @Composable () -> Unit = {
-            if (textFirst && entry.text.isNotEmpty()) Info(entry, scale)
+            if (textFirst && entry.text.isNotEmpty()) Info(entry)
             ItemIcon(
                 entry.stack,
-                size = ITEM_SIZE * scale,
+                size = ITEM_SIZE,
                 decorations = showDecorations,
                 countOverride = entry.count,
                 modifier = PolyModifier.align(PolyAlign.Center),
             )
-            if (!textFirst && entry.text.isNotEmpty()) Info(entry, scale)
+            if (!textFirst && entry.text.isNotEmpty()) Info(entry)
         }
 
         if (stacked) {
@@ -497,16 +533,16 @@ class ArmorHud : Hud(
     }
 
     @Composable
-    private fun Info(entry: Entry, scale: Float, modifier: PolyModifier = PolyModifier.align(PolyAlign.Center)) {
+    private fun Info(entry: Entry, modifier: PolyModifier = PolyModifier.align(PolyAlign.Center)) {
         val color = PolyColor(entry.textColor, textChroma, textChromaSpeed)
         val text = applyCase(entry.text)
         if (font == Font.Minecraft) {
-            NodeMcText(text, color = color, shadow = showShadow, scale = scale, modifier = modifier)
+            NodeMcText(text, color = color, shadow = showShadow, scale = textScale, modifier = modifier)
         } else {
             NodeText(
                 text,
                 color = color,
-                fontSize = FONT_SIZE * scale,
+                fontSize = FONT_SIZE * textScale,
                 shadow = showShadow,
                 shadowColor = shadowPolyColor,
                 shadowOffset = shadowOffsetX,

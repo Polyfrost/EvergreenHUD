@@ -53,8 +53,12 @@ import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.runtime.PolyComposeClock
 import org.polyfrost.compose.runtime.PolyComposeRuntime
-import org.polyfrost.evergreenhud.client.hooks.VanillaHudCompat
+import org.polyfrost.evergreenhud.client.utils.SCHEMA_CONTENT_SCALE
+import org.polyfrost.evergreenhud.client.utils.SCHEMA_STYLE_CARDS
+import org.polyfrost.evergreenhud.client.utils.addHudSchema
 import org.polyfrost.evergreenhud.client.utils.applyCase
+import org.polyfrost.evergreenhud.client.utils.migrateContentScale
+import org.polyfrost.evergreenhud.client.utils.migrateHudSchema
 import org.polyfrost.oneconfig.api.config.v1.Node
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
@@ -152,7 +156,7 @@ class PotionEffectsHud : Hud(
     title = "Potion Effects",
     category = Category.PLAYER,
 ) {
-    private companion object {
+    companion object {
         private val LOGGER = LoggerFactory.getLogger("EvergreenHUD/Potion Effects")
 
         private val ROMAN_VALUES = intArrayOf(1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1)
@@ -210,7 +214,7 @@ class PotionEffectsHud : Hud(
         }
 
         //? if > 1.8.9 {
-        fun iconFor(id: ResourceLocation): PolyBitmap? {
+        private fun iconFor(id: ResourceLocation): PolyBitmap? {
             if (iconCache.containsKey(id)) return iconCache[id]
             val path = ResourceLocation.fromNamespaceAndPath(id.namespace, "textures/mob_effect/${id.path}.png")
             val icon = try {
@@ -248,7 +252,7 @@ class PotionEffectsHud : Hud(
             }
         }
 
-        fun iconFor(effect: StatusEffect): PolyBitmap? {
+        private fun iconFor(effect: StatusEffect): PolyBitmap? {
             if (!iconsLoaded) {
                 iconsLoaded = true
                 try {
@@ -261,7 +265,7 @@ class PotionEffectsHud : Hud(
         }
         *///?}
 
-        fun roman(value: Int): String {
+        private fun roman(value: Int): String {
             if (value < 1 || value > 3999) return value.toString()
             val builder = StringBuilder()
             var left = value
@@ -274,13 +278,22 @@ class PotionEffectsHud : Hud(
             return builder.toString()
         }
 
-        fun formatDuration(ticks: Int): String {
+        private fun formatDuration(ticks: Int): String {
             val total = ticks / 20
             val seconds = total % 60
             val minutes = total / 60 % 60
             val hours = total / 3600
             return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds)
             else "%d:%02d".format(minutes, seconds)
+        }
+
+        @JvmStatic
+        fun shouldHideVanillaEffects(): Boolean {
+            if (HudManager.isEditing) return false
+            for (hud in HudManager.activeInstances) {
+                if (hud is PotionEffectsHud && hud.hideVanillaEffects && !hud.hidden && hud.shouldShow()) return true
+            }
+            return false
         }
     }
 
@@ -347,7 +360,7 @@ class PotionEffectsHud : Hud(
 
     @Switch(
         title = "Hide Vanilla Status Effects",
-        description = "Turns off VanillaHUD's own status effects element, so it does not draw on top of this one.",
+        description = "Hide Minecraft's status effect icon HUD.",
     )
     var hideVanillaEffects = false
 
@@ -396,12 +409,32 @@ class PotionEffectsHud : Hud(
 
     override fun defaultPosition(): Pair<Float, Float> = 0f to 0f
 
+    override fun migrateLoaded(saved: Tree): Boolean = migrateHudSchema(saved) { from ->
+        if (from < SCHEMA_CONTENT_SCALE) migrateContentScale()
+        if (from < SCHEMA_STYLE_CARDS) moveGlobalColorsToText()
+    }
+
+    private fun moveGlobalColorsToText() {
+        val global = categoryScopes.global
+        if (global.separateFormatting) return
+        val name = global.nameColor
+        val duration = global.durationColor
+        if (name.rawArgb == duration.rawArgb && name.chroma == duration.chroma && name.chromaSpeed == duration.chromaSpeed) {
+            textPolyColor = name
+            return
+        }
+        global.nameFormatting = hudFormatting()
+        global.durationFormatting = hudFormatting()
+        global.separateFormatting = true
+        formattingInitialized = true
+    }
+
     override fun setup() {
         super.setup()
         if (isReal) {
-            hideIf("hideVanillaEffects") { !VanillaHudCompat.isPresent }
+            //? if = 1.8.9
+            //hideIf("hideVanillaEffects") { true }
             tickHandler = eventHandler { _: TickEvent.End ->
-                if (VanillaHudCompat.isPresent) VanillaHudCompat.hideStatusEffects(hideVanillaEffects && !hidden)
                 if (!hidden || HudManager.isEditing) updateAndRecalculate()
             }
 
@@ -442,7 +475,6 @@ class PotionEffectsHud : Hud(
         tickHandler = null
         measurer?.dispose()
         measurer = null
-        if (VanillaHudCompat.isPresent) VanillaHudCompat.hideStatusEffects(false)
     }
 
     private fun claim(prop: Property<*>): Property<Any?> {
@@ -470,17 +502,20 @@ class PotionEffectsHud : Hud(
 
     private fun setupGlobalFormatting() {
         val global = { categoryScopes.global }
-        val fieldProps = EffectComponentSettings.FORMATTING_FIELDS.map { field ->
+        fun separateOnly(fields: Set<String>) = fields.map { field ->
             claim(getProperty("global.$field")).also { prop ->
                 prop.addDisplayCondition(OwnedCondition(this) { !global().separateFormatting })
             }
         }
+        val fieldProps = separateOnly(EffectComponentSettings.FORMATTING_FIELDS)
+        val colorProps = separateOnly(EffectComponentSettings.COLOR_FIELDS)
         claim(getProperty("global.$SEPARATE_FORMATTING")).addCallback(OwnedCallback(this) { separate ->
             if (separate == true && !formattingInitialized) {
                 formattingInitialized = true
                 for (prop in fieldProps) prop.set(hudFormatting())
+                for (prop in colorProps) prop.set(textPolyColor)
             }
-            for (prop in fieldProps) prop.revaluateDisplay()
+            for (prop in fieldProps + colorProps) prop.revaluateDisplay()
         })
     }
 
@@ -493,6 +528,8 @@ class PotionEffectsHud : Hud(
             it.copyFrom(global)
             it.nameFormatting = hudFormatting()
             it.durationFormatting = hudFormatting()
+            it.nameColor = textPolyColor
+            it.durationColor = textPolyColor
         }
     }
 
@@ -1061,13 +1098,13 @@ class PotionEffectsHud : Hud(
         val maxRowWidth = remember(list, scale, font, textWeight, layout.mode, fonts) {
             val mode = layout.mode
             val hasAnyIcon = list.any { it.icon != null }
-            val iconWidth = ICON * scale
+            val iconWidth = ICON
 
             list.maxOf { row ->
                 val nameWidth = row.name?.let { textWidth(it, row.nameStyle, scale) } ?: 0f
                 val durationWidth = row.duration?.let { textWidth(it, row.durationStyle, scale) } ?: 0f
                 val hasText = row.name != null || row.duration != null
-                val iconGap = if (row.icon != null && hasText) row.iconGap * scale else 0f
+                val iconGap = if (row.icon != null && hasText) row.iconGap else 0f
                 when (mode) {
                     MODE_STACKED -> maxOf(if (row.icon != null) iconWidth else 0f, nameWidth, durationWidth)
                     MODE_SINGLE_LINE -> {
@@ -1086,11 +1123,11 @@ class PotionEffectsHud : Hud(
 
         NodeBox(modifier = modifier) {
             if (horizontal) {
-                NodeRow(gap = layout.spacing * scale) {
+                NodeRow(gap = layout.spacing) {
                     for (row in list) Effect(row, scale, maxRowWidth, layout)
                 }
             } else {
-                NodeColumn(gap = layout.spacing * scale) {
+                NodeColumn(gap = layout.spacing) {
                     for (row in list) Effect(row, scale, maxRowWidth, layout)
                 }
             }
@@ -1101,7 +1138,7 @@ class PotionEffectsHud : Hud(
 
     /** mirrors the layout of Effect and StackedEffect, placing the text block within its row **/
     private fun rowBounds(row: Row, scale: Float, rowWidth: Float, layout: Layout, poppins: PolyFont?): RowBounds {
-        val iconSize = if (row.icon != null) ICON * scale else 0f
+        val iconSize = if (row.icon != null) ICON else 0f
         if (row.name == null && row.duration == null) return RowBounds(false, 0f, 0f, 0f, 0f)
 
         val nameWidth = row.name?.let { textWidth(it, row.nameStyle, scale) } ?: 0f
@@ -1113,7 +1150,7 @@ class PotionEffectsHud : Hud(
 
         if (layout.mode == MODE_STACKED) {
             val textWidth = maxOf(nameWidth, durationWidth)
-            val iconHeight = if (row.icon != null) iconSize + row.iconGap * scale else 0f
+            val iconHeight = if (row.icon != null) iconSize + row.iconGap else 0f
             val left = (rowWidth - textWidth) / 2f
             val bottomAligned = isBottomAligned()
             return RowBounds(true, left, if (bottomAligned) 0f else iconHeight, left, if (bottomAligned) iconHeight else 0f)
@@ -1122,7 +1159,7 @@ class PotionEffectsHud : Hud(
         val singleLine = layout.mode == MODE_SINGLE_LINE
         val textWidth = if (singleLine) nameWidth + durationWidth + (if (lines > 1) charWidth(scale) else 0f) else maxOf(nameWidth, durationWidth)
         val textHeight = if (singleLine) lineHeight else columnHeight
-        val iconWidth = if (row.icon != null) iconSize + row.iconGap * scale else 0f
+        val iconWidth = if (row.icon != null) iconSize + row.iconGap else 0f
         val height = maxOf(iconSize, textHeight)
         val contentWidth = iconWidth + textWidth
         val rowLeft = when (layout.align) {
@@ -1179,11 +1216,11 @@ class PotionEffectsHud : Hud(
         val rowModifier = remember(align) { PolyModifier.align(align) }
 
         val iconBlock: @Composable () -> Unit = {
-            if (row.icon != null) Icon(row.icon, ICON * scale, style.alpha, style.iconBlink)
+            if (row.icon != null) Icon(row.icon, ICON, style.alpha, style.iconBlink)
         }
 
         NodeBox(modifier = boxModifier) {
-            NodeRow(gap = row.iconGap * scale, modifier = rowModifier) {
+            NodeRow(gap = row.iconGap, modifier = rowModifier) {
                 if (align != PolyAlign.Right) iconBlock()
 
                 if (row.name != null || row.duration != null) {
@@ -1224,7 +1261,7 @@ class PotionEffectsHud : Hud(
         val reversed = isBottomAligned()
 
         val iconBlock: @Composable () -> Unit = {
-            if (row.icon != null) Icon(row.icon, ICON * scale, style.alpha, style.iconBlink, modifier = CENTERED)
+            if (row.icon != null) Icon(row.icon, ICON, style.alpha, style.iconBlink, modifier = CENTERED)
         }
         val nameBlock: @Composable () -> Unit = {
             if (row.name != null) Line(row.name, scale, style.alpha, style.nameColor, row.nameStyle, style.nameBlink, modifier = CENTERED)
@@ -1251,7 +1288,7 @@ class PotionEffectsHud : Hud(
         }
 
         NodeBox(modifier = boxModifier) {
-            NodeColumn(gap = row.iconGap * scale, modifier = CENTERED) {
+            NodeColumn(gap = row.iconGap, modifier = CENTERED) {
                 if (reversed) {
                     if (hasText) textBlock()
                     iconBlock()
@@ -1446,6 +1483,7 @@ class PotionEffectsHud : Hud(
 
     override fun addToSerialized(tree: Tree) {
         super.addToSerialized(tree)
+        tree.addHudSchema()
         val collector = OneConfigCollector()
 
         val liveSortOptions = buildList {
@@ -1532,7 +1570,7 @@ class PotionEffectsHud : Hud(
                 }
             }
         }
-        val global = GlobalEffectValues(categoryScopes.global, { caseType }, ::hudFormatting)
+        val global = GlobalEffectValues(categoryScopes.global, { caseType }, ::hudFormatting, { textPolyColor })
         return if (layers.isEmpty()) global else LayeredEffectValues(layers, global)
     }
 

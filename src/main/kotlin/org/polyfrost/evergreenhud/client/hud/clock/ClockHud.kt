@@ -9,16 +9,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameMillis
 import org.polyfrost.compose.composables.NodeBox
+import org.polyfrost.evergreenhud.client.hooks.KeyframeSync
 import org.polyfrost.compose.composables.PolyModifier
 import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.render.PolyColor
-import org.polyfrost.oneconfig.api.config.v1.copy
+import org.polyfrost.evergreenhud.client.utils.SCHEMA_STATIC_CONTENT_SIZE
+import org.polyfrost.evergreenhud.client.utils.addHudSchema
+import org.polyfrost.evergreenhud.client.utils.migrateHudSchema
+import org.polyfrost.evergreenhud.client.utils.migrateStaticContentSize
+import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color
 import org.polyfrost.oneconfig.api.config.v1.annotations.MultiSelectDropdown
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
 
@@ -32,7 +38,10 @@ private const val DETAIL_NUMBERS = 2
 
 private const val PREVIEW_MILLIS = (10L * 3600L + 9L * 60L + 30L) * 1000L
 
-private fun millisOfDay(zone: ZoneId): Long = LocalTime.now(zone).toNanoOfDay() / 1_000_000L
+private fun millisOfDay(zone: ZoneId): Long {
+    val time = if (KeyframeSync.replaying) Instant.ofEpochMilli(KeyframeSync.wallMillis()).atZone(KeyframeSync.replayedWallOffset() ?: zone).toLocalTime() else LocalTime.now(zone)
+    return time.toNanoOfDay() / 1_000_000L
+}
 
 class ClockHud : Hud(
     id = "clock.json",
@@ -72,13 +81,6 @@ class ClockHud : Hud(
         rev = mutableStateOf(0)
     }
 
-    fun applyGlobalColor(color: PolyColor) {
-        hourHandColor = color.copy()
-        minuteHandColor = color.copy()
-        secondHandColor = color.copy()
-        rev.value++
-    }
-
     override fun setup() {
         super.setup()
         if (isReal) {
@@ -91,6 +93,15 @@ class ClockHud : Hud(
         tree?.getProp("staticH")?.addMetadata("default", DEFAULT_SIDE)
     }
 
+    override fun addToSerialized(tree: Tree) {
+        super.addToSerialized(tree)
+        tree.addHudSchema()
+    }
+
+    override fun migrateLoaded(saved: Tree): Boolean = migrateHudSchema(saved) { from ->
+        if (from < SCHEMA_STATIC_CONTENT_SIZE) migrateStaticContentSize()
+    }
+
     override fun minimumSize(): Pair<Float, Float> = 16f to 16f
 
     override fun canMergeBackground(): Boolean = true
@@ -98,7 +109,7 @@ class ClockHud : Hud(
     @Composable
     override fun Content() {
         rev.value
-        val sizeModifier = PolyModifier.size(scaledWidth, scaledHeight)
+        val sizeModifier = PolyModifier.size(staticW, staticH)
         val zone = remember { ZoneId.systemDefault() }
         val timeState = remember { mutableLongStateOf(if (isReal) millisOfDay(zone) else PREVIEW_MILLIS) }
         LaunchedEffect(zone) {
