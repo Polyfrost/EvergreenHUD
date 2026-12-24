@@ -90,9 +90,9 @@ fun KeyMapping.matchesKeyCode(keyCode: Int): Boolean {
     //return this.keyCode == KeyCodes.toLegacy(keyCode)
 }
 
-fun KeyMapping.isHeld(inScreens: Boolean): Boolean {
+fun KeyMapping.isHeld(): Boolean {
     //? if = 1.8.9 {
-    /*if (!inScreens && mc.screen != null) return false
+    /*if (mc.screen != null) return isDown
     if (keyCode < 0) {
         val button = KeyCodes.mouseFromLegacy(keyCode + 100)
         return button > 0 && SDLMouse.SDL_GetMouseState(null as FloatBuffer?, null as FloatBuffer?) and (1 shl (button - 1)) != 0

@@ -1,3 +1,7 @@
+## Unreleased changes
+- Fixed Keystrokes lighting up keys while typing in chat or clicking in a menu on 1.8.9
+- Added a Show Keys In Menus option to Keystrokes for people who want keys to light up there. It is off by default
+
 ## 3.10.5
 - Added an XP Bottles to Mend option to the Armor HUD and to uku's Armor HUD on 1.21.1 and newer. It shows how many of your XP bottles to use on each Mending armor piece so they end up at about the same durability
 - The Background style now works on the Keystrokes HUD, including borders, and replaces its unpressed key color, text color and corner radius settings. Existing HUDs are converted so they look the same as before
@@ -10,7 +14,6 @@
 - Fixed the media HUD's Album Art Background settings not updating right away
 - Fixed the Shape and Custom Image HUDs not updating right away when their settings change
 - Fixed Keystrokes showing the old key names after rebinding a key
-- Added a Show Keys In Menus option to Keystrokes on 1.8.9; turn it off to stop keys lighting up while typing in chat or clicking in a menu
 - Fixed the global text color overwriting the Clock HUD's hand colors
 - Click the Media Player's seek bar with chat open to jump to that part of the song
 - Added a Prefer Music Apps option to the Media Player HUD, on by default. It shows Spotify and other music apps over a browser tab when both are playing

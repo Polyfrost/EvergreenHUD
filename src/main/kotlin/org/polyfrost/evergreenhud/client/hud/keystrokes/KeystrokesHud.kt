@@ -171,11 +171,8 @@ class KeystrokesHud : Hud(
     @Switch(title = "Per-Tick Updates", description = "Update keys once per game tick instead of in real time.")
     var perTick = false
 
-    //? if = 1.8.9 {
-    /*@Switch(title = "Show Keys In Menus", description = "Light up keys pressed while chat or a menu is open.")
-    var keysInMenus = true
-    *///?} else
-    private val keysInMenus = false
+    @Switch(title = "Show Keys In Menus", description = "Light up keys pressed while chat or a menu is open.")
+    var keysInMenus = false
 
     @Slider(title = "Background Fade In (ms)", description = "Background fade time when pressed.", min = 0F, max = 250F, step = 1F)
     var bgFadeInMs = 75f
@@ -261,11 +258,6 @@ class KeystrokesHud : Hud(
             addDependency("keyGap", null) {
                 if (isCustom) Property.Display.DISABLED else Property.Display.SHOWN
             }
-            //? if = 1.8.9 {
-            /*addDependency("keysInMenus", null) {
-                if (isCustom || perTick) Property.Display.DISABLED else Property.Display.SHOWN
-            }
-            *///?}
             for (option in listOf("customBind", "customLabel", "customWidth", "customHeight")) {
                 addDependency(option, null) {
                     if (isCustom) Property.Display.SHOWN else Property.Display.DISABLED
@@ -292,9 +284,9 @@ class KeystrokesHud : Hud(
             })
             handlers.add(eventHandler { (key, _, state): KeyInputEvent ->
                 when (state) {
-                    1 -> {
+                    1 -> if (key != 0) {
                         keys.downKeys.add(key)
-                        if (key != 0) onClick { it.matchesKeyCode(key) }
+                        onClick { it.matchesKeyCode(key) }
                     }
 
                     0 -> keys.downKeys.remove(key)
@@ -349,7 +341,7 @@ class KeystrokesHud : Hud(
         }
 
         if (isCustom) {
-            if (screenOpen()) {
+            if (!keysInMenus && screenOpen()) {
                 keys.downKeys.clear()
                 keys.downMouse.clear()
             }
@@ -374,7 +366,7 @@ class KeystrokesHud : Hud(
         }
 
         var bit = 0
-        fun poll(state: KeyFade, key: KeyMapping) = pollTo(state, pressed(bit++, isReal && if (perTick) key.isDown else key.isHeld(keysInMenus)))
+        fun poll(state: KeyFade, key: KeyMapping) = pollTo(state, pressed(bit++, isReal && held(key)))
         poll(keys.forward, o.keyUp)
         poll(keys.left, o.keyLeft)
         poll(keys.back, o.keyDown)
@@ -401,9 +393,15 @@ class KeystrokesHud : Hud(
         return changed
     }
 
+    private fun held(key: KeyMapping): Boolean {
+        if (keysInMenus && screenOpen() &&
+            (keys.downKeys.any { key.matchesKeyCode(it) } || keys.downMouse.any { key.matchesMouseButton(it) })
+        ) return true
+        return if (perTick) key.isDown else key.isHeld()
+    }
+
     private fun jumpShown(key: KeyMapping, now: Long): Boolean {
-        val held = if (perTick) key.isDown else key.isHeld(keysInMenus)
-        if (!held) {
+        if (!held(key)) {
             keys.jumpWasHeld = false
             return false
         }
