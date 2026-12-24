@@ -103,11 +103,6 @@ private const val RIGHT = "▶"
 
 private val ARROW_CODES = intArrayOf(InputConstants.KEY_UP, InputConstants.KEY_DOWN, InputConstants.KEY_LEFT, InputConstants.KEY_RIGHT)
 
-private const val UP_SHORT = "Up"
-private const val DOWN_SHORT = "Down"
-private const val LEFT_SHORT = "Left"
-private const val RIGHT_SHORT = "Right"
-
 class KeystrokesHud : Hud(
     id = "keystrokes.json",
     title = "Keystrokes",
@@ -242,7 +237,7 @@ class KeystrokesHud : Hud(
             tree?.getProp("customBind")?.addMetadata(KeybindMetadata.NO_MIRROR, true)
             KeybindManager.unregister(customBind)
             addDependency("arrows", null) {
-                if (isCustom || font != Font.Minecraft) Property.Display.DISABLED else Property.Display.SHOWN
+                if (isCustom) Property.Display.DISABLED else Property.Display.SHOWN
             }
             addDependency("cpsMode", null) {
                 if (showClicks) Property.Display.SHOWN else Property.Display.DISABLED
@@ -455,7 +450,7 @@ class KeystrokesHud : Hud(
         val clickW = q((rowW - gap) / 2f)
         val clickW2 = rowW - gap - clickW
         val spaceKeyH = q(spaceH + padTop + padBottom)
-        val useArrows = arrows && font == Font.Minecraft
+        val useArrows = arrows
 
         if (isCustom) {
             Key(
@@ -632,15 +627,12 @@ class KeystrokesHud : Hud(
         return translatedKeyMessage.string
     }
 
-    private fun arrowLabel(code: Int): String? {
-        val glyphs = font == Font.Minecraft
-        return when (code) {
-            InputConstants.KEY_UP -> if (glyphs) UP else UP_SHORT
-            InputConstants.KEY_DOWN -> if (glyphs) DOWN else DOWN_SHORT
-            InputConstants.KEY_LEFT -> if (glyphs) LEFT else LEFT_SHORT
-            InputConstants.KEY_RIGHT -> if (glyphs) RIGHT else RIGHT_SHORT
-            else -> null
-        }
+    private fun arrowLabel(code: Int): String? = when (code) {
+        InputConstants.KEY_UP -> UP
+        InputConstants.KEY_DOWN -> DOWN
+        InputConstants.KEY_LEFT -> LEFT
+        InputConstants.KEY_RIGHT -> RIGHT
+        else -> null
     }
 }
 
