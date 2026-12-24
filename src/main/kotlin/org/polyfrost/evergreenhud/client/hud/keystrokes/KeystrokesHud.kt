@@ -394,9 +394,13 @@ class KeystrokesHud : Hud(
     }
 
     private fun held(key: KeyMapping): Boolean {
-        if (keysInMenus && screenOpen() &&
-            (keys.downKeys.any { key.matchesKeyCode(it) } || keys.downMouse.any { key.matchesMouseButton(it) })
-        ) return true
+        if (screenOpen()) {
+            if (!keysInMenus) return key.isDown
+            //? if = 1.8.9 {
+            /*return key.isHeld()
+            *///?} else
+            return key.isDown || keys.downKeys.any { key.matchesKeyCode(it) } || keys.downMouse.any { key.matchesMouseButton(it) }
+        }
         return if (perTick) key.isDown else key.isHeld()
     }
 
