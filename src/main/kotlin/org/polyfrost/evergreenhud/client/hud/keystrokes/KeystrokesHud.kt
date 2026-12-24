@@ -103,6 +103,10 @@ private const val RIGHT = "▶"
 
 private val ARROW_CODES = intArrayOf(InputConstants.KEY_UP, InputConstants.KEY_DOWN, InputConstants.KEY_LEFT, InputConstants.KEY_RIGHT)
 
+private val LABEL_OPTIONS = listOf(
+    "forwardLabel", "leftLabel", "backLabel", "rightLabel", "attackLabel", "useLabel", "sprintLabel", "sneakLabel",
+)
+
 private const val UP_SHORT = "Up"
 private const val DOWN_SHORT = "Down"
 private const val LEFT_SHORT = "Left"
@@ -186,6 +190,30 @@ class KeystrokesHud : Hud(
     @Slider(title = "Text Fade Out (ms)", description = "Text fade time when released.", min = 0F, max = 250F, step = 1F)
     var textFadeOutMs = 0f
 
+    @Text(title = "Forward Label", description = "Text on the forward key. Empty uses the key's name.", subcategory = "Key Labels")
+    var forwardLabel = ""
+
+    @Text(title = "Left Label", description = "Text on the left key. Empty uses the key's name.", subcategory = "Key Labels")
+    var leftLabel = ""
+
+    @Text(title = "Back Label", description = "Text on the back key. Empty uses the key's name.", subcategory = "Key Labels")
+    var backLabel = ""
+
+    @Text(title = "Right Label", description = "Text on the right key. Empty uses the key's name.", subcategory = "Key Labels")
+    var rightLabel = ""
+
+    @Text(title = "Attack Label", description = "Text on the attack key. Empty uses the key's name.", subcategory = "Key Labels")
+    var attackLabel = ""
+
+    @Text(title = "Use Label", description = "Text on the use key. Empty uses the key's name.", subcategory = "Key Labels")
+    var useLabel = ""
+
+    @Text(title = "Sprint Label", description = "Text on the sprint key. Empty uses the key's name.", subcategory = "Key Labels")
+    var sprintLabel = ""
+
+    @Text(title = "Sneak Label", description = "Text on the sneak key. Empty uses the key's name.", subcategory = "Key Labels")
+    var sneakLabel = ""
+
     @Color(title = "Pressed Key Color", description = "Key fill while held.", subcategory = "Colors")
     var pressedBg = PolyColor(0xFFFFFFFF.toInt())
 
@@ -258,6 +286,11 @@ class KeystrokesHud : Hud(
             addDependency("keyGap", null) {
                 if (isCustom) Property.Display.DISABLED else Property.Display.SHOWN
             }
+            for (option in LABEL_OPTIONS) {
+                addDependency(option, null) {
+                    if (isCustom) Property.Display.HIDDEN else Property.Display.SHOWN
+                }
+            }
             for (option in listOf("customBind", "customLabel", "customWidth", "customHeight")) {
                 addDependency(option, null) {
                     if (isCustom) Property.Display.SHOWN else Property.Display.DISABLED
@@ -266,7 +299,7 @@ class KeystrokesHud : Hud(
             for (option in listOf(
                 "mode", "rows", "arrows", "cpsMode", "keyGap", "spaceH", "spaceLineW", "spaceLineH",
                 "customBind", "customLabel", "customWidth", "customHeight",
-            )) {
+            ) + LABEL_OPTIONS) {
                 addCallback(option) {
                     keys.rev.value++
                     keys.dirty = true
@@ -471,25 +504,25 @@ class KeystrokesHud : Hud(
             for (row in rows) when (row) {
                 ROW_MOVEMENT -> {
                     NodeBox(modifier = PolyModifier.size(rowW, keyH)) {
-                        Key(if (useArrows) UP else o.keyUp.label(), keys.forward, keyW, keyH, PolyAlign.Center)
+                        Key(forwardLabel.ifBlank { if (useArrows) UP else o.keyUp.label() }, keys.forward, keyW, keyH, PolyAlign.Center)
                     }
                     NodeRow(gap = gap) {
-                        Key(if (useArrows) LEFT else o.keyLeft.label(), keys.left, keyW, keyH)
-                        Key(if (useArrows) DOWN else o.keyDown.label(), keys.back, keyW, keyH)
-                        Key(if (useArrows) RIGHT else o.keyRight.label(), keys.right, keyW, keyH)
+                        Key(leftLabel.ifBlank { if (useArrows) LEFT else o.keyLeft.label() }, keys.left, keyW, keyH)
+                        Key(backLabel.ifBlank { if (useArrows) DOWN else o.keyDown.label() }, keys.back, keyW, keyH)
+                        Key(rightLabel.ifBlank { if (useArrows) RIGHT else o.keyRight.label() }, keys.right, keyW, keyH)
                     }
                 }
 
                 ROW_SPACEBAR -> SpaceKey(keys.jump, rowW, spaceKeyH)
 
                 ROW_MOUSE -> NodeRow(gap = gap) {
-                    ClickKey(o.keyAttack.label(), keys.attack, keys.attackCps.value, clickW, keyH)
-                    ClickKey(o.keyUse.label(), keys.use, keys.useCps.value, clickW2, keyH)
+                    ClickKey(attackLabel.ifBlank { o.keyAttack.label() }, keys.attack, keys.attackCps.value, clickW, keyH)
+                    ClickKey(useLabel.ifBlank { o.keyUse.label() }, keys.use, keys.useCps.value, clickW2, keyH)
                 }
 
-                ROW_SPRINT -> Key(o.keySprint.label(), keys.sprint, rowW, keyH)
+                ROW_SPRINT -> Key(sprintLabel.ifBlank { o.keySprint.label() }, keys.sprint, rowW, keyH)
 
-                ROW_SNEAK -> Key(o.keyShift.label(), keys.sneak, rowW, keyH)
+                ROW_SNEAK -> Key(sneakLabel.ifBlank { o.keyShift.label() }, keys.sneak, rowW, keyH)
             }
         }
     }
