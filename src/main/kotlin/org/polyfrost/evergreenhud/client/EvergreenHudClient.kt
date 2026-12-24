@@ -11,6 +11,7 @@ import net.minecraft.network.protocol.game.ClientboundHurtAnimationPacket
 //import net.minecraft.network.packet.s2c.play.EntityEventS2CPacket
 import net.minecraft.world.entity.Entity
 import org.polyfrost.evergreenhud.client.config.GlobalConfig
+import org.polyfrost.evergreenhud.client.hooks.KeyframeSync
 import org.polyfrost.evergreenhud.client.hooks.EnderChestTracker
 import org.polyfrost.evergreenhud.client.hooks.PlayerPreviewOffscreen
 import org.polyfrost.evergreenhud.client.hud.*
@@ -23,7 +24,6 @@ import org.polyfrost.evergreenhud.client.hud.direction.DirectionHud
 import org.polyfrost.evergreenhud.client.hud.keystrokes.KeystrokesHud
 import org.polyfrost.evergreenhud.client.hud.media.LyricsHud
 import org.polyfrost.evergreenhud.client.hud.media.MediaHud
-import org.polyfrost.evergreenhud.client.utils.media.MediaService
 import org.polyfrost.evergreenhud.client.hud.mouse.MouseStrokesHud
 import org.polyfrost.evergreenhud.client.hud.mouse.MouseTurnTracker
 import org.polyfrost.evergreenhud.client.hud.potion.PotionEffectsHud
@@ -33,6 +33,7 @@ import org.polyfrost.evergreenhud.client.utils.shaders.ShaderMod
 import org.polyfrost.evergreenhud.client.utils.SaturationTracker
 import org.polyfrost.evergreenhud.client.utils.settledAttackHandler
 import org.polyfrost.evergreenhud.client.utils.uniqueEntityId
+import org.polyfrost.mediasession.MediaService
 import org.polyfrost.oneconfig.api.event.v1.EventManager
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.AttackEntityEvent
@@ -52,6 +53,7 @@ object EvergreenHudClient : ClientModInitializer {
         EnderChestTracker.initialize()
         SaturationTracker.initialize()
         MouseTurnTracker.initialize()
+        KeyframeSync.initialize()
         GlobalConfig.preload()
 
         val huds = listOf<() -> Hud>(
