@@ -140,7 +140,7 @@ class TpsHud : GenericNumberHud(
         sampleCount++
         sampleSum += tps
         value = tps
-        updateWithText(render(tps))
+        updateAndRecalculate()
     }
 
     private fun render(tps: Float): String {
@@ -153,7 +153,7 @@ class TpsHud : GenericNumberHud(
     }
 
     override fun getText(): String? = if (isReal) {
-        super.getText()
+        render(value)
     } else {
         StringBuilder().append(formatString)
             .replace("#tps", format(PREVIEW_TPS))

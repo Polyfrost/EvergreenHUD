@@ -3,6 +3,7 @@
 package org.polyfrost.evergreenhud.client.hud.shape
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.composables.NodeCanvas
@@ -73,6 +74,8 @@ class ShapeHud : Hud(
     private var _staticH = mutableStateOf(DEFAULT_SIDE)
     override var staticH: Float get() = _staticH.value; set(v) { _staticH.value = v }
 
+    private var revision = mutableIntStateOf(0)
+
     @Transient
     private var cachedPath: FloatArray? = null
 
@@ -101,6 +104,12 @@ class ShapeHud : Hud(
             hideIf("outline") { shape == RING }
             hideIf("outlineColor") { shape == RING || !outline }
             hideIf("outlineWidth") { shape == RING || !outline }
+            for (option in listOf(
+                "shape", "color", "cornerRadius", "sides", "points", "innerRadius", "ringThickness", "ringStart",
+                "ringSweep", "rotation", "outline", "outlineColor", "outlineWidth",
+            )) {
+                addCallback(option) { revision.intValue++ }
+            }
         }
     }
 
@@ -145,7 +154,10 @@ class ShapeHud : Hud(
 
     @Composable
     private fun Shape(modifier: PolyModifier) {
-        NodeCanvas(modifier) { x, y, width, height -> draw(x, y, width, height) }
+        NodeCanvas(modifier) { x, y, width, height ->
+            revision.intValue
+            draw(x, y, width, height)
+        }
     }
 
     private fun RenderContext.draw(x: Float, y: Float, width: Float, height: Float) {

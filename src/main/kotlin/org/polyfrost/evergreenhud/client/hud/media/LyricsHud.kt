@@ -14,22 +14,21 @@ import org.polyfrost.compose.render.FontManager
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.render.RenderContext
+import org.polyfrost.evergreenhud.client.hooks.KeyframeSync
 import org.polyfrost.evergreenhud.client.utils.SCHEMA_CONTENT_SCALE
 import org.polyfrost.evergreenhud.client.utils.addHudSchema
 import org.polyfrost.evergreenhud.client.utils.applyCase
 import org.polyfrost.evergreenhud.client.utils.migrateContentScale
 import org.polyfrost.evergreenhud.client.utils.migrateHudSchema
 import org.polyfrost.oneconfig.api.config.v1.copy
-import org.polyfrost.evergreenhud.client.utils.media.KUGOU
-import org.polyfrost.evergreenhud.client.utils.media.LRCLIB
-import org.polyfrost.evergreenhud.client.utils.media.LRC_RED
-import org.polyfrost.evergreenhud.client.utils.media.LyricLine
-import org.polyfrost.evergreenhud.client.utils.media.Lyrics
-import org.polyfrost.evergreenhud.client.utils.media.LyricsService
-import org.polyfrost.evergreenhud.client.utils.media.MediaInfo
-import org.polyfrost.evergreenhud.client.utils.media.MediaService
-import org.polyfrost.evergreenhud.client.utils.media.PROVIDERS
-import org.polyfrost.evergreenhud.client.utils.media.parseLrc
+import org.polyfrost.evergreenhud.client.utils.media.HudMedia
+import org.polyfrost.mediasession.MediaInfo
+import org.polyfrost.mediasession.lyrics.LyricLine
+import org.polyfrost.mediasession.lyrics.LyricWord
+import org.polyfrost.mediasession.lyrics.Lyrics
+import org.polyfrost.mediasession.lyrics.LyricsProviders
+import org.polyfrost.mediasession.lyrics.LyricsScript
+import org.polyfrost.mediasession.lyrics.parseLrc
 import org.polyfrost.oneconfig.api.config.v1.Properties.ktProperty
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
@@ -101,9 +100,6 @@ private const val OTHER_ALPHA = 0.35f
 private const val DISTANT_FADE = 0.3f
 private const val MIN_DISTANT_ALPHA = 0.25f
 
-private const val SNAP_DISTANCE_MS = 1_500.0
-private const val SMOOTHING_MS = 250.0
-
 private const val TEXT_CUSTOM = 1
 private const val TEXT_ALBUM_ART = 2
 private const val TEXT_ALBUM_AVERAGE = 3
@@ -120,6 +116,8 @@ private val EXAMPLE: Lyrics = parseLrc(
     [00:09.30]synced to your music
     """.trimIndent(),
 )!!
+
+private val PLAIN_WORD = Regex("""\S+\s*""")
 
 private val NO_WIDTHS = FloatArray(0)
 
@@ -205,6 +203,9 @@ class LyricsHud : Hud(
     @Slider(title = "Timing Offset", description = "In milliseconds. Raise if lyrics are late.", min = -2000f, max = 2000f, step = 50f)
     var offsetMs = 0f
 
+    @Switch(title = "Show Plain Lyrics", description = "Shows lyrics without timing when there are no synced ones. They scroll at a steady speed.")
+    var showPlain = false
+
     @Dropdown(
         title = "Text Color Source",
         description = "Color of the lyrics.",
@@ -241,9 +242,17 @@ class LyricsHud : Hud(
         description = "Lyrics sites to try, in order.",
         subcategory = "Providers",
         checkable = true,
-        options = [LRC_RED, LRCLIB, KUGOU],
+        options = [LyricsProviders.LRC_RED, LyricsProviders.LRCLIB, LyricsProviders.KUGOU, LyricsProviders.NETEASE],
     )
-    var providers = PROVIDERS.copyOf()
+    var providers = LyricsProviders.DEFAULT.toTypedArray()
+
+    @Dropdown(
+        title = "Script",
+        description = "For languages like Japanese. Original keeps the song's own writing. Romanized uses Latin letters.",
+        options = ["Any", "Original", "Romanized"],
+        subcategory = "Providers",
+    )
+    var script = 0
 
     @Switch(title = "Show Provider", description = "Shows where the lyrics came from.", subcategory = "Providers")
     var showProvider = false
@@ -314,13 +323,13 @@ class LyricsHud : Hud(
     private var shownHeight = 0f
 
     @Transient
-    private var shownPosition = 0.0
+    private var plainText: List<String>? = null
 
     @Transient
-    private var shownAt = 0L
+    private var plainLength = 0L
 
     @Transient
-    private var shownTitle: String? = null
+    private var plainLyrics: Lyrics? = null
 
     @Transient
     private var popStart = 0L
@@ -364,11 +373,12 @@ class LyricsHud : Hud(
         if (isReal) {
             applyProviders()
             addCallback("providers") { applyProviders() }
+            addCallback("script") { applyProviders() }
             addCallback("matchMediaWidth") { if (matchMediaWidth) mediaAnchorChecked = false }
         }
         if (!isReal || acquired) return
         acquired = true
-        MediaService.acquire()
+        HudMedia.acquire()
     }
 
     override fun addToSerialized(tree: Tree) {
@@ -418,7 +428,8 @@ class LyricsHud : Hud(
     }
 
     private fun applyProviders() {
-        LyricsService.providers = providers.toList()
+        HudMedia.lyrics.providers = providers.toList()
+        HudMedia.lyrics.script = LyricsScript.values().getOrElse(script) { LyricsScript.Any }
     }
 
     private fun showWhen(option: String, hide: Boolean = false, condition: () -> Boolean) {
@@ -427,29 +438,33 @@ class LyricsHud : Hud(
     }
 
     override fun remove() {
-        if (acquired) MediaService.release()
+        if (acquired) HudMedia.release()
         acquired = false
     }
 
     override fun updateFrequency(): Long = if (onlyInGuis && offscreen == screenOpen()) -1L else frameStepNs
 
-    override fun shouldShow(): Boolean = frame.value != null && (!onlyInGuis || screenOpen())
+    override fun shouldShow(): Boolean {
+        val shown = frame.value != null && (!onlyInGuis || screenOpen())
+        if (shown && isReal && !effectivelyHidden) HudMedia.markDrawn()
+        return shown
+    }
 
     override fun update(): Boolean {
         if (isReal) rearmIfCardGone()
         if (isReal && !mediaAnchorChecked && !HudManager.isEditing && MediaHud.shownWidth > 0f && frame.value != null) anchorToMediaCard()
-        val now = System.currentTimeMillis()
+        val now = KeyframeSync.wallMillis()
         val wasOffscreen = offscreen
         offscreen = onlyInGuis && !screenOpen()
-        if (!offscreen && wasOffscreen) popStart = maxOf(popStart, now - FRAME_MS)
+        if (now < popStart) popStart = now else if (!offscreen && wasOffscreen) popStart = maxOf(popStart, now - FRAME_MS)
         if (offscreen) {
             frameStepNs = IDLE_NS
             popStart = now
             shownHeight = 0f
-            val info = MediaService.current
+            val info = HudMedia.current
             if (isReal && info !== hiddenLookup) {
                 hiddenLookup = info
-                LyricsService.lyricsFor(info)
+                HudMedia.lyrics.lyricsFor(info)
             }
             return false
         }
@@ -461,10 +476,13 @@ class LyricsHud : Hud(
     }
 
     private fun buildFrame(now: Long): LyricsFrame? {
-        val info = if (isReal) MediaService.current else null
-        val live = if (isReal) LyricsService.lyricsFor(info) else null
+        val info = if (isReal) HudMedia.current else null
+        val found = if (isReal) HudMedia.lyrics.lyricsFor(info) else null
+        val synced = found?.lyrics
+        val live = synced ?: plainLyrics(info, found?.plain.orEmpty())
+        val plain = synced == null && live != null
         val lyrics = live ?: EXAMPLE.takeIf { !isReal || HudManager.isEditing } ?: return null
-        val position = if (live != null && info != null) smoothPosition(info, now) + offsetMs.toLong() else now % EXAMPLE_LOOP_MS
+        val position = if (live != null && info != null) HudMedia.positionAt(info, now).toLong() + offsetMs.toLong() else now % EXAMPLE_LOOP_MS
         val moving = live == null || info == null || info.playing
         val fontName = cardFont()
         val label = label(FONT_SIZE, fontName)
@@ -521,7 +539,7 @@ class LyricsHud : Hud(
         val marks = ArrayList<GlyphMark>()
         val align = alignFraction()
         val capHeight = label.capHeight
-        val wordLevel = wordSync && (lyrics.wordSynced || estimateWords)
+        val wordLevel = wordSync && !plain && (lyrics.wordSynced || estimateWords)
         val motion = wordLevel && wordBounce
         val glowing = wordLevel && wordGlow
         var transitioning = false
@@ -539,14 +557,14 @@ class LyricsHud : Hud(
                 else -> 1f
             }.coerceIn(0f, 1f)
             if (visibility <= 0f) continue
-            val emphasis = when (i) {
+            val emphasis = if (plain) 0f else when (i) {
                 current -> ((position - line.startMs) / FADE_MS).coerceIn(0f, 1f) * pauseFade(line, lines.getOrNull(i + 1), position)
                 current - 1 -> 1f - ((position - lines[current].startMs) / FADE_MS).coerceIn(0f, 1f)
                 else -> 0f
             }
             val distance = abs(i - current)
             val dim = if (distance <= 1) 1f else (1f - DISTANT_FADE * (distance - 1)).coerceAtLeast(MIN_DISTANT_ALPHA)
-            val other = colors.other.argb.withAlphaScale(dim * visibility)
+            val other = (if (plain) colors.unsung else colors.other).argb.withAlphaScale(dim * visibility)
             val base = mix(other, colors.unsung.argb.withAlphaScale(visibility), emphasis)
             val sung = mix(other, colors.sung.argb.withAlphaScale(visibility), emphasis)
             val lineScale = if (motion) lerp(IDLE_SCALE, 1f, emphasis) else 1f
@@ -617,10 +635,29 @@ class LyricsHud : Hud(
             fontName = fontName,
             shadow = showShadow,
             pop = pop,
-            art = if (artBackground && live != null) MediaService.art else null,
+            art = if (artBackground && live != null) HudMedia.art else null,
             credit = live?.source?.takeIf { showProvider && it.isNotEmpty() },
             creditColor = colors.other.argb,
         )
+    }
+
+    private fun plainLyrics(info: MediaInfo?, text: List<String>): Lyrics? {
+        if (!showPlain || info == null || info.lengthMs <= 0L) return null
+        if (text === plainText && info.lengthMs == plainLength) return plainLyrics
+        plainText = text
+        plainLength = info.lengthMs
+        plainLyrics = spread(text.filter { it.isNotBlank() }, info.lengthMs)
+        return plainLyrics
+    }
+
+    private fun spread(text: List<String>, lengthMs: Long): Lyrics? {
+        if (text.isEmpty()) return null
+        val lines = text.mapIndexed { i, line ->
+            val start = lengthMs * i / text.size
+            val end = lengthMs * (i + 1) / text.size
+            LyricLine(start, end, PLAIN_WORD.findAll(line).map { LyricWord(it.value, start, end) }.toList())
+        }
+        return Lyrics(lines, wordSynced = false)
     }
 
     private fun nextEventStep(lines: List<LyricLine>, current: Int, position: Long, wordLevel: Boolean): Long {
@@ -714,22 +751,9 @@ class LyricsHud : Hud(
     }
 
     private fun albumColor(average: Boolean): PolyColor? {
-        if (!isReal || MediaService.current == null) return null
-        val argb = (if (average) MediaService.artAverage else MediaService.artAccent) ?: return null
+        if (!isReal || HudMedia.current == null) return null
+        val argb = (if (average) HudMedia.artAverage else HudMedia.artAccent) ?: return null
         return PolyColor(adjustColor(argb, albumTextSaturation / 100f, albumTextLightness / 100f))
-    }
-
-    private fun smoothPosition(info: MediaInfo, now: Long): Long {
-        val target = info.positionAt(now).toDouble()
-        val dt = (now - shownAt).coerceIn(0L, 1_000L).toDouble()
-        shownAt = now
-        val jumped = info.title != shownTitle || !info.playing || abs(target - shownPosition) > SNAP_DISTANCE_MS
-        shownTitle = info.title
-        shownPosition = if (jumped) target else {
-            val predicted = shownPosition + dt * info.rate
-            maxOf(predicted + (target - predicted) * (1.0 - exp(-dt / SMOOTHING_MS)), shownPosition)
-        }
-        return shownPosition.toLong()
     }
 
     private fun alignFraction(): Float = when (alignment) {
@@ -796,6 +820,8 @@ class LyricsHud : Hud(
             artAlpha = artBackgroundOpacity / 100f,
             artBounds = merged?.artBounds ?: bounds,
             roundedCorners = merged?.roundedCorners ?: ALL_CORNERS,
+            border = borderPolyColor.takeIf { showColor && borderEnabled && borderSize > 0f && hasBorder() },
+            borderSize = borderSize,
         )
     }
 
@@ -815,9 +841,9 @@ class LyricsHud : Hud(
         songM = Float.NaN
         songCase = 0
         shownHeight = 0f
-        shownPosition = 0.0
-        shownAt = 0L
-        shownTitle = null
+        plainText = null
+        plainLength = 0L
+        plainLyrics = null
         popStart = 0L
         acquired = false
         offscreen = false

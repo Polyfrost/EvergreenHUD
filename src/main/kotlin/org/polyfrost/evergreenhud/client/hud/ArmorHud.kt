@@ -34,6 +34,8 @@ import org.polyfrost.evergreenhud.client.hud.item.ItemIcon
 import org.polyfrost.evergreenhud.client.hud.item.VanillaTextures
 import org.polyfrost.evergreenhud.client.hud.item.hotbarStripLength
 import org.polyfrost.evergreenhud.client.hud.item.whenItemsReady
+//? if > 1.8.9
+import org.polyfrost.evergreenhud.client.utils.MendBottles
 import org.polyfrost.evergreenhud.client.utils.SCHEMA_CONTENT_SCALE
 import org.polyfrost.evergreenhud.client.utils.addHudSchema
 import org.polyfrost.evergreenhud.client.utils.applyCase
@@ -136,6 +138,16 @@ class ArmorHud : Hud(
     )
     var countHeld = false
 
+    //? if > 1.8.9 {
+    @Switch(
+        title = "XP Bottles to Mend",
+        description = "Show a number on each damaged Mending armor piece: how many of your XP bottles to use on it, " +
+            "so all pieces end up at about the same durability. " +
+            "To mend a piece, wear only that one, hold no other damaged Mending items, and throw that many bottles.",
+    )
+    var xpBottlesToMend = false
+    //?}
+
     @Dropdown(title = "Extra Info", options = ["None", "Durability", "Durability %", "Item Name", "Item Count"])
     var extraInfo = 0
 
@@ -209,6 +221,8 @@ class ArmorHud : Hud(
         if (isReal) {
             hideIf("fullDurabilityColor") { !dynamicColor }
             hideIf("emptyDurabilityColor") { !dynamicColor }
+            //? if > 1.8.9
+            addDependency("xpBottlesToMend", "showDecorations")
             // the hotbar spaces its own slots
             hideIf("padding") { style == VANILLA }
             for (option in listOf("style", "padding", "direction", "textPosition", "showDecorations")) {
@@ -237,7 +251,16 @@ class ArmorHud : Hud(
         text == other.text && textColor == other.textColor && count == other.count &&
             ItemStack.matches(stack, other.stack)
 
-    private fun buildEntries(): List<Entry> = whenItemsReady(emptyList()) { currentItems() }.map { slot ->
+    private fun buildEntries(): List<Entry> {
+        val mend: Map<ItemStack, Int> =
+            //? if > 1.8.9 {
+            mc.player?.takeIf { xpBottlesToMend && isReal }?.let(MendBottles::forPlayer).orEmpty()
+            //?} else
+            //emptyMap()
+        return whenItemsReady(emptyList()) { currentItems() }.map { buildEntry(it, mend) }
+    }
+
+    private fun buildEntry(slot: Slot, mend: Map<ItemStack, Int>): Entry {
         val stack = slot.stack
         val text = infoText(stack)
         val color = if (dynamicColor && stack.isDamageableItem &&
@@ -248,13 +271,14 @@ class ArmorHud : Hud(
             textColor
         }
         val count = when {
+            stack in mend -> mend[stack].toString()
             //~ if = 1.8.9 'Items.BOW || stack.item == Items.CROSSBOW)' -> 'Items.BOW)'
             showArrowCount && (stack.item == Items.BOW || stack.item == Items.CROSSBOW) -> arrowCount().toString()
             //~ if = 1.8.9 'carried(stack.item)' -> 'carried(stack)'
             countHeld && slot.inHand -> carried(stack.item).takeIf { it > 1 }?.toString()
             else -> null
         }
-        Entry(stack, text, color, count)
+        return Entry(stack, text, color, count)
     }
 
     private fun currentItems(): List<Slot> {

@@ -3,7 +3,6 @@
 package org.polyfrost.evergreenhud.client.config
 
 import org.polyfrost.compose.render.PolyColor
-import org.polyfrost.evergreenhud.client.hud.clock.ClockHud
 import org.polyfrost.oneconfig.api.config.v1.copy
 import org.polyfrost.oneconfig.api.config.v1.Config
 import org.polyfrost.oneconfig.api.config.v1.Property
@@ -93,10 +92,7 @@ object GlobalConfig : Config(
 
     private val appliers: Map<String, (Hud) -> Unit> = linkedMapOf(
         "font" to { h -> h.font = font },
-        "textColor" to { h ->
-            h.textPolyColor = textColor
-            if (h is ClockHud) h.applyGlobalColor(textColor)
-        },
+        "textColor" to { h -> h.textPolyColor = textColor },
         "textScale" to { h -> h.textScale = textScale },
         "textWeight" to { h -> h.textWeight = textWeight },
         "caseType" to { h -> h.caseType = caseType },

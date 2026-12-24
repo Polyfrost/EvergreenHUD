@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.composables.NodeCanvas
+import org.polyfrost.evergreenhud.client.hooks.KeyframeSync
 import org.polyfrost.compose.composables.PolyModifier
 import org.polyfrost.compose.composables.clip
 import org.polyfrost.compose.composables.size
@@ -236,8 +237,10 @@ class MouseStrokesHud : Hud(
         if (isReal) {
             LaunchedEffect(Unit) {
                 while (true) {
-                    withFrameNanos { nowNs ->
+                    withFrameNanos {
+                        val nowNs = KeyframeSync.nanoTime()
                         trackYaw()
+                        if (clockRewound(nextSampleNs, nowNs)) resetTimeline()
                         if (isSampleDue(nextSampleNs, nowNs)) {
                             nextSampleNs = nextSampleAfter(nextSampleNs, nowNs)
                             val nowMs = nowNs / 1_000_000L
@@ -250,7 +253,7 @@ class MouseStrokesHud : Hud(
         }
 
         val modifier = hudBackground(PolyModifier.size(staticW, staticH))
-        NodeBox(modifier = modifier.clip(bgRadius)) {
+        NodeBox(modifier = modifier.clip(if (showBackground) bgRadius else 0f)) {
             NodeCanvas(PolyModifier.size(staticW, staticH)) { x, y, w, h ->
                 frame.longValue
                 draw(x, y, w, h)
@@ -258,10 +261,17 @@ class MouseStrokesHud : Hud(
         }
     }
 
+    private fun resetTimeline() {
+        trail.clear()
+        lastFrameMs = 0L
+        lastMovedMs = 0L
+        nextSampleNs = Long.MIN_VALUE
+    }
+
     private fun repaintWindow(): Float = if (dotType == SNAKE) snakeMs else 0f
 
     private fun trackYaw() {
-        if (rawInput) return
+        if (rawInput && !KeyframeSync.replaying) return
         val player = mc.player
         val yaw = player?.yRot ?: 0f
         if (player == null || lastYaw.isNaN()) {
@@ -278,7 +288,7 @@ class MouseStrokesHud : Hud(
 
         val deltaYaw: Float
         val deltaPitch: Float
-        if (rawInput) {
+        if (rawInput && !KeyframeSync.replaying) {
             val yaw = MouseTurnTracker.yaw
             val pitch = MouseTurnTracker.pitch
             if (lastRawYaw.isNaN()) {
@@ -460,6 +470,9 @@ internal fun nextSampleAfter(deadlineNs: Long, nowNs: Long): Long {
 
 internal fun isSampleDue(deadlineNs: Long, nowNs: Long): Boolean =
     nowNs + SAMPLE_TOLERANCE_NANOS >= deadlineNs
+
+internal fun clockRewound(deadlineNs: Long, nowNs: Long): Boolean =
+    nowNs + SAMPLE_NANOS + SAMPLE_TOLERANCE_NANOS < deadlineNs
 
 internal fun accumulatedYaw(pending: Float, lastYaw: Float, yaw: Float): Float =
     pending + Facing.wrapDegrees(yaw - lastYaw)
