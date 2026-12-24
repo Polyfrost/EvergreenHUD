@@ -1,6 +1,14 @@
-## Unreleased changes
+## 3.10.6
 - Fixed Keystrokes lighting up keys while typing in chat or clicking in a menu on 1.8.9
 - Added a Show Keys In Menus option to Keystrokes for people who want keys to light up there. It is off by default
+- Added a Pop Combo HUD that counts totem pops on the player you last hit. Not available on 1.8.9
+- Added a Count Held Item option to the Item Counter HUD, with options for showing durability and an empty hand icon
+- The Media Player and Lyrics HUDs now also show with the tab list open when Only Show in GUIs is on
+- The Keystrokes Arrows option now works with every font
+- Fixed Keystrokes text having no shadow in fonts other than Minecraft, and the space bar line being slightly off center
+- Fixed animated effect icons from resource packs showing every frame at once on Potion Effects
+- Fixed Armor Status durability percentages sometimes being 1% too high
+- Updated to PolyCompose 3.1.7
 
 ## 3.10.5
 - Added an XP Bottles to Mend option to the Armor HUD and to uku's Armor HUD on 1.21.1 and newer. It shows how many of your XP bottles to use on each Mending armor piece so they end up at about the same durability
