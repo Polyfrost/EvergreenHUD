@@ -144,6 +144,7 @@ object VanillaTextures {
     private val HOTBAR = ResourceLocation.withDefaultNamespace("textures/gui/sprites/hud/hotbar.png")
     private val GENERIC_54 = ResourceLocation.withDefaultNamespace("textures/gui/container/generic_54.png")
     private val SHULKER_BOX = ResourceLocation.withDefaultNamespace("textures/gui/container/shulker_box.png")
+
     //? if >= 1.21.4 {
     private val EMPTY_HAND = ResourceLocation.withDefaultNamespace("textures/gui/sprites/container/slot/sword.png")
     //?} else

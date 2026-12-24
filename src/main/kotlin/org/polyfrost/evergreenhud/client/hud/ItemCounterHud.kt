@@ -75,6 +75,7 @@ private const val ICON_SIDE_PADDING = 3f
 
 private const val EMPTY_HAND_ICON = "assets/evergreenhud/textures/empty_hand.png"
 private val EMPTY_HAND_TINT = PolyColor.WHITE.withAlpha(176)
+
 //? if > 1.8.9 {
 private val VANILLA_EMPTY_HAND_TINT = PolyColor.WHITE.withAlpha(176)
 //?} else

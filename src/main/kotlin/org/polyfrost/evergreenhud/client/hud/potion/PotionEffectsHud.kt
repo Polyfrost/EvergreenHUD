@@ -93,6 +93,7 @@ private const val ICON = 18f
 
 //? if > 1.8.9 {
 private typealias EffectIconImage = String
+
 //?} else
 //private typealias EffectIconImage = PolyBitmap
 private const val LINE_GAP = 1f
@@ -387,6 +388,7 @@ class PotionEffectsHud : Hud(
     private var writtenRelativeY = Float.NaN
 
     private var fontRevision = mutableIntStateOf(FontManager.revision)
+
     //? if > 1.8.9
     private var spriteRevision = McSprites.revision
 
