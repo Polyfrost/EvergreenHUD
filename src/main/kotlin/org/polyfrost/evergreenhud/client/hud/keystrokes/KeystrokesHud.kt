@@ -132,7 +132,7 @@ class KeystrokesHud : Hud(
     var rows = arrayOf(ROW_MOVEMENT, ROW_SPACEBAR, ROW_MOUSE)
 
     @Keybind(title = "Key", description = "Key this HUD watches.")
-    var customBind: OneConfigKeybind = KeybindHelper.builder().key(InputConstants.KEY_G).build()
+    var customBind: OneConfigKeybind = KeybindHelper.builder().key(InputConstants.KEY_G).inScreens().build()
 
     @Text(title = "Key Label", description = "Text on the key. Empty uses the key's name.")
     var customLabel = ""
