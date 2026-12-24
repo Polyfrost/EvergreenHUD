@@ -111,7 +111,7 @@ class PopComboHud : CachedTextHud(
         targetId = -1
     }
 
-    override fun shouldShow(): Boolean = minPops <= 0F || currentPops >= minPops.toInt()
+    override fun showsLive(): Boolean = minPops <= 0F || currentPops >= minPops.toInt()
 
     override fun remove() {
         super.remove()
