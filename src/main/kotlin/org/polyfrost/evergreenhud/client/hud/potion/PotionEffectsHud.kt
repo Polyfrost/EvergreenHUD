@@ -27,6 +27,7 @@ import org.polyfrost.compose.render.FilterQuality
 import org.polyfrost.compose.render.ImageLoader
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.oneconfig.api.platform.v1.Platform
+import org.slf4j.LoggerFactory
 import java.util.function.BiConsumer
 import kotlin.math.roundToInt
 *///?}
@@ -81,7 +82,6 @@ import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
 import org.polyfrost.oneconfig.utils.v1.MHUtils.setAccessible
-import org.slf4j.LoggerFactory
 import java.util.Locale
 import java.util.function.Predicate
 import java.util.function.Supplier
@@ -161,8 +161,6 @@ class PotionEffectsHud : Hud(
     category = Category.PLAYER,
 ) {
     companion object {
-        private val LOGGER = LoggerFactory.getLogger("EvergreenHUD/Potion Effects")
-
         private val ROMAN_VALUES = intArrayOf(1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1)
         private val ROMAN_NUMERALS =
             arrayOf("M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I")
@@ -201,7 +199,9 @@ class PotionEffectsHud : Hud(
         //? if > 1.8.9 {
         private fun iconFor(id: ResourceLocation): String? = id.toString().takeIf { McSprites.mobEffectSprite(it) != null || McSprites.mobEffect(it) != null }
         //?} else {
-        /*private val iconCache = HashMap<Int, PolyBitmap?>()
+        /*private val LOGGER = LoggerFactory.getLogger("EvergreenHUD/Potion Effects")
+
+        private val iconCache = HashMap<Int, PolyBitmap?>()
 
         init {
             ClientResourceLoaderEvents.END_RESOURCE_RELOAD.register(BiConsumer { _, _ -> clearIcons() })

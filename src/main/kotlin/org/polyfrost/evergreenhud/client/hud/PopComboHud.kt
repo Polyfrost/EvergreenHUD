@@ -54,7 +54,8 @@ class PopComboHud : CachedTextHud(
 
         handlers = listOf(
             eventHandler<TickEvent.Start> {
-                if (mc.player.let { it == null || it.health <= 0F }) {
+                val player = mc.player
+                if (player == null || player.health <= 0F) {
                     pending.clear()
                     reset()
                     return@eventHandler
