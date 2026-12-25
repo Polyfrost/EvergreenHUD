@@ -1,11 +1,15 @@
 package org.polyfrost.evergreenhud.client.hud
 
 import net.minecraft.world.entity.Entity
+import org.polyfrost.evergreenhud.client.ServerDamageEntityEvent
 import org.polyfrost.evergreenhud.client.utils.GenericNumberHud
 import org.polyfrost.evergreenhud.client.utils.calculateReachDistanceToEntity
 import org.polyfrost.evergreenhud.client.utils.settledAttackHandler
+import org.polyfrost.evergreenhud.client.utils.uniqueEntityId
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
+import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.config.v1.annotations.Text
+import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.AttackEntityEvent
 import org.polyfrost.oneconfig.api.event.v1.invoke.EventHandler
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
@@ -29,9 +33,18 @@ class ReachHud : GenericNumberHud(
     @Text(title = "No Hit Message")
     var noHitMessage = "0"
 
+    @Switch(title = "Ignore Hurt Time", description = "Only update when the enemy can take damage.")
+    var ignoreHurtTime = true
+
     private var lastTime = 0L
 
+    private var pendingReach = 0f
+
+    private var pendingTargetId = -1
+
     private var handler: EventHandler<*>? = null
+
+    private var damageHandler: EventHandler<*>? = null
 
     private val hideAfterMillis get() = (hideAfter * 1000f).toLong()
 
@@ -47,10 +60,18 @@ class ReachHud : GenericNumberHud(
                     return@settledAttackHandler
                 }
 
-                this.value = reach
-                this.lastTime = System.currentTimeMillis()
-                updateWithNumber(reach)
+                if (ignoreHurtTime) {
+                    pendingReach = reach
+                    pendingTargetId = target.uniqueEntityId
+                } else {
+                    showReach(reach)
+                }
             }
+        }
+        damageHandler = eventHandler { (attacker, target): ServerDamageEntityEvent ->
+            if (attacker != mc.player || target.uniqueEntityId != pendingTargetId) return@eventHandler
+            pendingTargetId = -1
+            showReach(pendingReach)
         }
 
         if (isReal) {
@@ -62,10 +83,18 @@ class ReachHud : GenericNumberHud(
         }
     }
 
+    private fun showReach(reach: Float) {
+        value = reach
+        lastTime = System.currentTimeMillis()
+        updateWithNumber(reach)
+    }
+
     override fun remove() {
         super.remove()
         handler?.unregister()
         handler = null
+        damageHandler?.unregister()
+        damageHandler = null
     }
 
     override fun getText(): String? {
