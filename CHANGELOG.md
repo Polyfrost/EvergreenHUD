@@ -68,6 +68,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed the media and lyrics HUDs keeping the old position when the next song has the same title
 - Fixed lyrics running ahead when the player reports a speed of 0
 - Fixed the media HUD showing a made-up time when the player gives no position or length
+- Fixed global HUD settings not applying to new HUDs after a restart, and overwriting settings changed on single HUDs
 
 ## [3.10.4] - 2026-12-09
 
