@@ -4,9 +4,9 @@ package org.polyfrost.evergreenhud.client.hud.item
 import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.BuiltInRegistries
 //?} else {
-/*import net.minecraft.client.resource.language.I18n
+/*import net.minecraft.client.resources.language.I18n
 import net.minecraft.entity.living.effect.StatusEffect
-import net.minecraft.entity.living.effect.StatusEffectInstance
+import net.minecraft.world.effect.MobEffectInstance
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.PotionItem
 *///?}
@@ -36,7 +36,7 @@ val Item.hasPotionContents: Boolean
 private var cachedVariants: List<PotionVariant>? = null
 private var cachedById: Map<String, PotionVariant> = emptyMap()
 //? if = 1.8.9
-//private var cachedByEffects: Map<List<StatusEffectInstance>, String> = emptyMap()
+//private var cachedByEffects: Map<List<MobEffectInstance>, String> = emptyMap()
 
 fun potionVariants(): List<PotionVariant> {
     //? if > 1.8.9 {
@@ -70,7 +70,7 @@ fun potionVariants(): List<PotionVariant> {
         var label = if (effect == null) {
             stack.hoverName.string
         } else {
-            (if (PotionItem.isSplashPotion(metadata)) "Splash " else "") + I18n.translate(effect.name) + suffix
+            (if (PotionItem.isSplashPotion(metadata)) "Splash " else "") + I18n.get(effect.name) + suffix
         }
         val count = seen.merge(label, 1, Int::plus) ?: 1
         if (count > 1) label += " [$metadata]"
@@ -127,7 +127,7 @@ private fun suffixOf(potion: Potion, path: String): String {
     }
 }
 //?} else {
-/*private fun legacySuffix(effect: StatusEffectInstance, metadata: Int): String {
+/*private fun legacySuffix(effect: MobEffectInstance, metadata: Int): String {
     val amplifier = effect.amplifier
     return when {
         amplifier > 0 -> " ${ROMAN.getOrElse(amplifier) { (amplifier + 1).toString() }}"

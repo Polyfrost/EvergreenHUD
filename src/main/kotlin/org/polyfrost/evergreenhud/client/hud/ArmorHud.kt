@@ -3,6 +3,7 @@
 package org.polyfrost.evergreenhud.client.hud
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 //? if > 1.8.9 {
 import net.minecraft.world.entity.EquipmentSlot
@@ -86,6 +87,7 @@ class ArmorHud : Hud(
         private val exampleLeggings by lazy { ItemStack(Items.DIAMOND_LEGGINGS) }
         private val exampleBoots by lazy { ItemStack(Items.DIAMOND_BOOTS) }
         private val exampleMainHand by lazy { ItemStack(Items.DIAMOND_SWORD) }
+
         //? if > 1.8.9
         private val exampleOffhand by lazy { ItemStack(Items.SHIELD) }
     }
@@ -169,7 +171,7 @@ class ArmorHud : Hud(
 
     private var entries = mutableStateOf<List<Entry>>(emptyList())
 
-    private var rev = mutableStateOf(0)
+    private var rev = mutableIntStateOf(0)
 
     //? if > 1.8.9 {
     private var countCache: Map<Item, Int>? = null
@@ -226,7 +228,7 @@ class ArmorHud : Hud(
             // the hotbar spaces its own slots
             hideIf("padding") { style == VANILLA }
             for (option in listOf("style", "padding", "direction", "textPosition", "showDecorations")) {
-                addCallback(option) { rev.value++ }
+                addCallback(option) { rev.intValue++ }
             }
         }
     }
@@ -272,10 +274,13 @@ class ArmorHud : Hud(
         }
         val count = when {
             stack in mend -> mend[stack].toString()
+
             //~ if = 1.8.9 'Items.BOW || stack.item == Items.CROSSBOW)' -> 'Items.BOW)'
             showArrowCount && (stack.item == Items.BOW || stack.item == Items.CROSSBOW) -> arrowCount().toString()
+
             //~ if = 1.8.9 'carried(stack.item)' -> 'carried(stack)'
             countHeld && slot.inHand -> carried(stack.item).takeIf { it > 1 }?.toString()
+
             else -> null
         }
         return Entry(stack, text, color, count)
@@ -303,6 +308,7 @@ class ArmorHud : Hud(
     private fun equippedItems(): ArrayList<Slot> {
         val list = ArrayList<Slot>(6)
         val player = mc.player ?: return list
+
         //? if > 1.8.9 {
         fun add(slot: EquipmentSlot, inHand: Boolean = false) =
             player.getItemBySlot(slot).let { if (!it.isEmpty) list.add(Slot(it, inHand)) }
@@ -325,10 +331,14 @@ class ArmorHud : Hud(
 
     private fun infoText(stack: ItemStack): String = when (extraInfo) {
         DURABILITY -> if (stack.isDamageableItem) (stack.maxDamage - stack.damageValue).toString() else ""
+
         DURABILITY_PERCENT -> if (stack.isDamageableItem) "${durabilityPercent(stack)}%" else ""
+
         NAME -> stack.hoverName.string
+
         //~ if = 1.8.9 'carried(stack.item)' -> 'carried(stack)'
         ITEM_COUNT -> carried(stack.item).toString()
+
         else -> ""
     }
 
@@ -387,7 +397,7 @@ class ArmorHud : Hud(
 
     @Composable
     override fun Content() {
-        rev.value
+        rev.intValue
         val list = entries.value
         if (list.isEmpty()) return
         if (style == VANILLA) {
@@ -421,7 +431,7 @@ class ArmorHud : Hud(
      */
     @Composable
     private fun VanillaContent(list: List<Entry>) {
-        rev.value
+        rev.intValue
         val horizontal = direction == HORIZONTAL
         val length = hotbarStripLength(list.size)
         val thickness = HOTBAR_THICKNESS
@@ -437,15 +447,9 @@ class ArmorHud : Hud(
 
         fun slotCenter(index: Int) = HOTBAR_ITEM_INSET + ITEM_SIZE / 2f + index * HOTBAR_SLOT
 
-        var before = 0f
-        var after = 0f
-        if (horizontal) {
-            for ((index, label) in labels.withIndex()) {
-                if (label <= 0f) continue
-                before = maxOf(before, label / 2f - slotCenter(index))
-                after = maxOf(after, slotCenter(index) + label / 2f - stripWidth)
-            }
-        }
+        // how far centred labels stick out past either end of the strip
+        val before = if (!horizontal) 0f else labels.indices.maxOf { if (labels[it] > 0f) maxOf(0f, labels[it] / 2f - slotCenter(it)) else 0f }
+        val after = if (!horizontal) 0f else labels.indices.maxOf { if (labels[it] > 0f) maxOf(0f, slotCenter(it) + labels[it] / 2f - stripWidth) else 0f }
 
         val stripX = when {
             horizontal -> before
@@ -506,7 +510,7 @@ class ArmorHud : Hud(
 
     @Composable
     private fun Entry(entry: Entry, align: PolyAlign) {
-        rev.value
+        rev.intValue
         val gap = if (entry.text.isEmpty()) 0f else TEXT_GAP
         val modifier = PolyModifier.align(align)
         val textFirst = textPosition == LEFT || textPosition == ABOVE
@@ -553,6 +557,6 @@ class ArmorHud : Hud(
 
     override fun onCloned() {
         entries = mutableStateOf(emptyList())
-        rev = mutableStateOf(0)
+        rev = mutableIntStateOf(0)
     }
 }

@@ -3,6 +3,7 @@
 package org.polyfrost.evergreenhud.client.hud
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.world.item.Item
@@ -117,7 +118,7 @@ class ItemTrackerHud : Hud(
 
     private var entries = mutableStateOf<List<Entry>>(emptyList())
 
-    private var rev = mutableStateOf(0)
+    private var rev = mutableIntStateOf(0)
 
     private var tickHandler: EventHandler<*>? = null
 
@@ -141,7 +142,7 @@ class ItemTrackerHud : Hud(
             if (!hidden || HudManager.isEditing) updateAndRecalculate()
         }
         for (option in listOf("spacing", "textPosition", "showIcon")) {
-            addCallback(option) { rev.value++ }
+            addCallback(option) { rev.intValue++ }
         }
     }
 
@@ -258,7 +259,7 @@ class ItemTrackerHud : Hud(
 
     @Composable
     override fun Content() {
-        rev.value
+        rev.intValue
         val list = entries.value
         if (list.isEmpty()) return
         val textSidePadding = if (showIcon) TEXT_GAP else BASE_PADDING
@@ -281,7 +282,7 @@ class ItemTrackerHud : Hud(
 
     @Composable
     private fun Entry(entry: Entry, align: PolyAlign) {
-        rev.value
+        rev.intValue
         NodeRow(gap = if (showIcon) TEXT_GAP else 0f, modifier = PolyModifier.align(align)) {
             if (textPosition != RIGHT) Text(entry)
             if (showIcon) {
@@ -334,6 +335,6 @@ class ItemTrackerHud : Hud(
         trackedPlayer = null
         tickHandler = null
         entries = mutableStateOf(emptyList())
-        rev = mutableStateOf(0)
+        rev = mutableIntStateOf(0)
     }
 }

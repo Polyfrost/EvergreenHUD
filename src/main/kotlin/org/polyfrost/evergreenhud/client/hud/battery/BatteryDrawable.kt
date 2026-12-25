@@ -43,8 +43,7 @@ fun BatteryCell(
     fill: PolyColor,
     outline: PolyColor,
     bolt: PolyColor?,
-    scale: Float = 1f,
-    modifier: PolyModifier = PolyModifier.size(CELL_WIDTH * scale, CELL_HEIGHT * scale),
+    modifier: PolyModifier = PolyModifier.size(CELL_WIDTH, CELL_HEIGHT),
 ) {
     NodeCanvas(modifier) { x, y, _, height ->
         val unit = height / CELL_HEIGHT

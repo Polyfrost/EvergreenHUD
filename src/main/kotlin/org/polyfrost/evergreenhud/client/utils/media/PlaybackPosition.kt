@@ -37,8 +37,11 @@ class PlaybackPosition {
         if (snap || nowMs - soughtAt > SEEK_HOLD_MS || near && info.sampledAtMs > soughtAt) soughtAt = 0L
         shown = when {
             snap -> target
+
             soughtAt != 0L -> predicted
+
             !advancing || !near -> target
+
             else -> {
                 val smoothing = if (error < 0.0) BEHIND_SMOOTHING_MS else AHEAD_SMOOTHING_MS
                 maxOf(predicted + error * (1.0 - exp(-elapsed / smoothing)), shown)

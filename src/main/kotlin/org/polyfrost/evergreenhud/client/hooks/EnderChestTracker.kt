@@ -3,7 +3,7 @@ package org.polyfrost.evergreenhud.client.hooks
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.network.chat.Component
 //? if = 1.8.9
-//import net.minecraft.client.resource.language.I18n
+//import net.minecraft.client.resources.language.I18n
 import net.minecraft.world.inventory.ChestMenu
 import net.minecraft.world.item.ItemStack
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
@@ -17,7 +17,7 @@ object EnderChestTracker {
     private val enderChestTitle = Component.translatable("container.enderchest").contents
     //?} else {
     /*private val enderChestTitle
-        get() = I18n.translate("container.enderchest")
+        get() = I18n.get("container.enderchest")
     *///?}
 
     //~ if = 1.8.9 'List<ItemStack>' -> 'List<ItemStack?>'

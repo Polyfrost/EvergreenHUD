@@ -43,6 +43,7 @@ object KeyframeSync {
 
     fun channel(hud: Hud, name: String = "text"): String? = hud.tree?.id?.let { "evergreenhud:$it:$name" }
 
+    // the object share is untyped, and Keyframe publishes this entry as BiConsumer<String, Supplier<String?>>
     @Suppress("UNCHECKED_CAST")
     fun register(id: String, sampler: () -> String?) {
         share.whenAvailable("keyframe:register_channel") { _, register ->
@@ -55,6 +56,7 @@ object KeyframeSync {
         register(id) { ref.get()?.let(sampler) }
     }
 
+    // the object share is untyped, and Keyframe publishes this entry as Function<String, String?>
     @Suppress("UNCHECKED_CAST")
     fun replayed(id: String?): String? = id?.let { (share.get("keyframe:channel") as? Function<String, String?>)?.apply(it) }
 

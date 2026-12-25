@@ -23,31 +23,25 @@ import java.util.Arrays;
 @Mixin(targets = "ru.berdinskiybear.armorhud.config.ArmorHudConfigScreen$WarningTab", remap = false)
 public class Mixin_ArmorHudConfigScreen_MendBottles {
     @ModifyReturnValue(
-        method = "getWidgets(Lru/berdinskiybear/armorhud/config/ArmorHudConfig;)[Lnet/uku3lig/ukulib/config/option/WidgetCreator;",
-        at = @At("RETURN")
+            method = "getWidgets(Lru/berdinskiybear/armorhud/config/ArmorHudConfig;)[Lnet/uku3lig/ukulib/config/option/WidgetCreator;",
+            at = @At("RETURN")
     )
     private WidgetCreator[] evergreenhud$addMendBottles(WidgetCreator[] original, ArmorHudConfig config) {
         UkuMendBottles option = (UkuMendBottles) config;
         WidgetCreator[] widgets = Arrays.copyOf(original, original.length + 1);
         // the first argument is a translation key, and a key with no translation shows as is
         widgets[original.length] = CyclingOption.ofBoolean(
-            "XP Bottles to Mend",
-            option.getXpBottlesToMend(),
-            option::setXpBottlesToMend,
-            value -> Tooltip.create(Component.literal(
-                "Show a number on each damaged Mending armor piece: how many of your XP bottles to use on it, "
-                    + "so all pieces end up at about the same durability. "
-                    + "To mend a piece, wear only that one, hold no other damaged Mending items, and throw that many bottles. "
-                    + "Added by EvergreenHUD."
-            ))
+                "XP Bottles to Mend",
+                option.evergreenhud$getXpBottlesToMend(),
+                option::evergreenhud$setXpBottlesToMend,
+                value -> Tooltip.create(Component.literal(
+                        "Show a number on each damaged Mending armor piece: how many of your XP bottles to use on it, "
+                                + "so all pieces end up at about the same durability. "
+                                + "To mend a piece, wear only that one, hold no other damaged Mending items, and throw that many bottles. "
+                                + "Added by EvergreenHUD."
+                ))
         );
         return widgets;
     }
 }
-//?} else {
-/*import net.minecraft.SharedConstants;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(SharedConstants.class)
-public class Mixin_ArmorHudConfigScreen_MendBottles {}
-*///?}
+//?}

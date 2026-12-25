@@ -2,16 +2,14 @@
 
 package org.polyfrost.evergreenhud.client.hooks
 
+import com.mojang.blaze3d.platform.Lighting
 //? if > 1.8.9 {
 import com.mojang.blaze3d.pipeline.RenderTarget
-import com.mojang.blaze3d.platform.Lighting
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.PoseStack
 //?} else {
-/*import net.minecraft.client.render.platform.GLX
-import net.minecraft.client.render.platform.GlStateManager
-import net.minecraft.client.render.platform.Lighting
-import net.minecraft.util.math.MathHelper
+/*import com.mojang.blaze3d.platform.GlStateManager
+import net.minecraft.client.render.platform.GLX
 import org.lwjgl.opengl.GL11
 *///?}
 import net.minecraft.client.Minecraft
@@ -31,7 +29,7 @@ import java.util.OptionalDouble
 //? if >= 26.4
 import net.minecraft.client.renderer.RenderPassLayouts
 //? }
-//? if > 1.8.9 && < 1.21.10
+//? if < 1.21.10
 //import net.minecraft.util.Mth
 import net.minecraft.world.entity.player.Player
 //? if >= 1.21.10
@@ -100,6 +98,7 @@ object PlayerPreviewOffscreen {
     private var loggedResolveFailure = false
 
     @JvmField var rendering = false
+
     @JvmField var nameTag = false
 
     fun initialize() {
@@ -362,6 +361,8 @@ object PlayerPreviewOffscreen {
         dispatcher.setRenderShadow(false)
 
         try {
+            // vanilla's inventory player renderer wraps the same call in runAsFancy on 1.21.1
+            @Suppress("DEPRECATION")
             RenderSystem.runAsFancy { dispatcher.render(player, 0.0, 0.0, 0.0, 0f, partialTick, pose, buffers, FULL_BRIGHT) }
             buffers.endBatch()
         } finally {
@@ -381,12 +382,12 @@ object PlayerPreviewOffscreen {
     *///?} else {
     /*private fun renderPlayer(slot: Slot, request: Request, player: Player, width: Int, height: Int, fit: Float) {
         val partialTick = request.partialTick
-        val liveBodyRot = player.lastBodyYaw + partialTick * MathHelper.wrapDegrees(player.bodyYaw - player.lastBodyYaw)
-        val liveHeadRot = player.lastHeadYaw + partialTick * MathHelper.wrapDegrees(player.headYaw - player.lastHeadYaw)
+        val liveBodyRot = player.lastBodyYaw + partialTick * Mth.wrapDegrees(player.bodyYaw - player.lastBodyYaw)
+        val liveHeadRot = player.yHeadRotO + partialTick * Mth.wrapDegrees(player.headYaw - player.yHeadRotO)
         // requests use modern's yaw (180 faces the viewer), 1.8.9 faces the viewer at 0
-        val bodyRot = if (request.headRot == null) MathHelper.wrapDegrees(liveBodyRot - player.yRot) else request.bodyRot - 180f
-        val headRot = bodyRot + (request.headRot ?: MathHelper.wrapDegrees(liveHeadRot - liveBodyRot))
-        val headPitch = request.headPitch ?: (player.lastPitch + partialTick * (player.xRot - player.lastPitch))
+        val bodyRot = if (request.headRot == null) Mth.wrapDegrees(liveBodyRot - player.yRot) else request.bodyRot - 180f
+        val headRot = bodyRot + (request.headRot ?: Mth.wrapDegrees(liveHeadRot - liveBodyRot))
+        val headPitch = request.headPitch ?: (player.xRotO + partialTick * (player.xRot - player.xRotO))
 
         val anchor = smoothAnchorHeight(slot, player.height)
         val size = request.sizePx * fit
@@ -394,11 +395,11 @@ object PlayerPreviewOffscreen {
         val savedBodyRot = player.bodyYaw
         val savedBodyRotO = player.lastBodyYaw
         val savedHeadRot = player.headYaw
-        val savedHeadRotO = player.lastHeadYaw
+        val savedHeadRotO = player.yHeadRotO
         val savedYRot = player.yRot
-        val savedYRotO = player.lastYaw
+        val savedYRotO = player.yRotO
         val savedXRot = player.xRot
-        val savedXRotO = player.lastPitch
+        val savedXRotO = player.xRotO
 
         val dispatcher = client.entityRenderDispatcher
 
@@ -407,11 +408,11 @@ object PlayerPreviewOffscreen {
         player.bodyYaw = bodyRot
         player.lastBodyYaw = bodyRot
         player.headYaw = headRot
-        player.lastHeadYaw = headRot
+        player.yHeadRotO = headRot
         player.yRot = headRot
-        player.lastYaw = headRot
+        player.yRotO = headRot
         player.xRot = headPitch
-        player.lastPitch = headPitch
+        player.xRotO = headPitch
 
         GlStateManager.enableColorMaterial()
         GlStateManager.pushMatrix()
@@ -439,11 +440,11 @@ object PlayerPreviewOffscreen {
             player.bodyYaw = savedBodyRot
             player.lastBodyYaw = savedBodyRotO
             player.headYaw = savedHeadRot
-            player.lastHeadYaw = savedHeadRotO
+            player.yHeadRotO = savedHeadRotO
             player.yRot = savedYRot
-            player.lastYaw = savedYRotO
+            player.yRotO = savedYRotO
             player.xRot = savedXRot
-            player.lastPitch = savedXRotO
+            player.xRotO = savedXRotO
             rendering = false
             nameTag = false
         }

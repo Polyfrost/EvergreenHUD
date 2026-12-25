@@ -8,13 +8,46 @@ import net.minecraft.core.BlockPos
 import net.minecraft.network.protocol.game.ClientboundDamageEventPacket
 import net.minecraft.network.protocol.game.ClientboundHurtAnimationPacket
 //?} else
-//import net.minecraft.network.packet.s2c.play.EntityEventS2CPacket
+//import net.minecraft.network.protocol.game.ClientboundEntityEventPacket
 import net.minecraft.world.entity.Entity
 import org.polyfrost.evergreenhud.client.config.GlobalConfig
 import org.polyfrost.evergreenhud.client.hooks.KeyframeSync
 import org.polyfrost.evergreenhud.client.hooks.EnderChestTracker
 import org.polyfrost.evergreenhud.client.hooks.PlayerPreviewOffscreen
-import org.polyfrost.evergreenhud.client.hud.*
+import org.polyfrost.evergreenhud.client.hud.ArmorHud
+import org.polyfrost.evergreenhud.client.hud.BiomeHud
+import org.polyfrost.evergreenhud.client.hud.BlockAboveHud
+import org.polyfrost.evergreenhud.client.hud.CCounterHud
+import org.polyfrost.evergreenhud.client.hud.ComboHud
+import org.polyfrost.evergreenhud.client.hud.CpsHud
+import org.polyfrost.evergreenhud.client.hud.CustomImageHud
+import org.polyfrost.evergreenhud.client.hud.CustomTextHud
+import org.polyfrost.evergreenhud.client.hud.DayHud
+import org.polyfrost.evergreenhud.client.hud.EntityCounterHud
+import org.polyfrost.evergreenhud.client.hud.FacingHud
+import org.polyfrost.evergreenhud.client.hud.FpsHud
+import org.polyfrost.evergreenhud.client.hud.InGameTimeHud
+import org.polyfrost.evergreenhud.client.hud.InventoryHud
+import org.polyfrost.evergreenhud.client.hud.ItemCounterHud
+import org.polyfrost.evergreenhud.client.hud.ItemTrackerHud
+import org.polyfrost.evergreenhud.client.hud.LoreHud
+import org.polyfrost.evergreenhud.client.hud.MemoryHud
+import org.polyfrost.evergreenhud.client.hud.PingHud
+import org.polyfrost.evergreenhud.client.hud.PlaceCountHud
+import org.polyfrost.evergreenhud.client.hud.PlayTimeHud
+import org.polyfrost.evergreenhud.client.hud.PlayerHeadHud
+import org.polyfrost.evergreenhud.client.hud.PlayerPreviewHud
+import org.polyfrost.evergreenhud.client.hud.PopComboHud
+import org.polyfrost.evergreenhud.client.hud.PositionHud
+import org.polyfrost.evergreenhud.client.hud.ReachHud
+import org.polyfrost.evergreenhud.client.hud.ResourcePackHud
+import org.polyfrost.evergreenhud.client.hud.SaturationHud
+import org.polyfrost.evergreenhud.client.hud.ServerAddressHud
+import org.polyfrost.evergreenhud.client.hud.ShaderHud
+import org.polyfrost.evergreenhud.client.hud.SocialStatsHud
+import org.polyfrost.evergreenhud.client.hud.SpeedHud
+import org.polyfrost.evergreenhud.client.hud.TpsHud
+import org.polyfrost.evergreenhud.client.hud.WeatherHud
 import org.polyfrost.evergreenhud.client.hud.item.VanillaTextures
 import org.polyfrost.evergreenhud.client.hud.battery.BatteryHud
 import org.polyfrost.evergreenhud.client.utils.battery.Battery
@@ -80,8 +113,8 @@ object EvergreenHudClient : ClientModInitializer {
         register(::LyricsHud) { MediaService.isSupported() }
         register(::ShaderHud) { ShaderMod.isSupported() }
 
-        BlockPositionChangedEvent()
-        ServerDamageEntityEvent()
+        registerBlockPositionChangedEvent()
+        registerServerDamageEntityEvent()
     }
 
     private fun register(factory: () -> Hud, supported: () -> Boolean = { true }) {
@@ -90,8 +123,7 @@ object EvergreenHudClient : ClientModInitializer {
         }
     }
 
-    @Suppress("FunctionName")
-    private fun BlockPositionChangedEvent() {
+    private fun registerBlockPositionChangedEvent() {
         var lastPos = BlockPos.ZERO
         eventHandler { _: TickEvent.End ->
             val player = mc.player ?: return@eventHandler
@@ -116,8 +148,7 @@ object EvergreenHudClient : ClientModInitializer {
     @Volatile
     private var lastAttackTime = 0L
 
-    @Suppress("FunctionName")
-    private fun ServerDamageEntityEvent() {
+    private fun registerServerDamageEntityEvent() {
         settledAttackHandler { event: AttackEntityEvent ->
             if (event.cancelled || mc.player?.isSpectator == true) return@settledAttackHandler
             val target = event.getTarget<Any>() as? Entity ?: return@settledAttackHandler
@@ -133,7 +164,7 @@ object EvergreenHudClient : ClientModInitializer {
                 is ClientboundHurtAnimationPacket -> postServerDamage(packet.id, causeId = -1)
             }
             //?} else {
-            /*if (packet is EntityEventS2CPacket && packet.event.toInt() == 2) {
+            /*if (packet is ClientboundEntityEventPacket && packet.event.toInt() == 2) {
                 val target = packet.getEntity(mc.level ?: return@eventHandler) ?: return@eventHandler
                 postServerDamage(target.uniqueEntityId, causeId = -1)
             }

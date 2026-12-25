@@ -10,7 +10,7 @@ import org.polyfrost.oneconfig.api.hud.v1.HudText
 import org.polyfrost.oneconfig.api.hud.v1.TextRun
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 
-abstract class CachedTextHud(
+open class CachedTextHud(
     title: String,
     category: Category,
     prefix: String = "$title: ",

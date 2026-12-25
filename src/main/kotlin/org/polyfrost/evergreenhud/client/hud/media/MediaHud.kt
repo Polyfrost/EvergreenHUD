@@ -67,6 +67,7 @@ private const val SEEK_STEPS = 2000L
 
 private const val MAX_POSITION_STEP_MS = 250L
 private const val VANILLA_EFFECTS_MARGIN = 1f
+
 //? if > 1.8.9 {
 private const val VANILLA_EFFECTS_BOTTOM = 51f
 private const val VANILLA_EFFECTS_GAP = 2f
@@ -222,11 +223,11 @@ class MediaHud : Hud(
     @Keybind(title = "Previous Track Key")
     var previousKey = mediaBind(MediaCommand.Previous) { it.canPrevious }
 
-    private var _staticW = mutableStateOf(0f)
-    override var staticW: Float get() = _staticW.value; set(v) { _staticW.value = v }
+    private val _staticW = mutableFloatStateOf(0f)
+    override var staticW: Float get() = _staticW.floatValue; set(v) { _staticW.floatValue = v }
 
-    private var _staticH = mutableStateOf(0f)
-    override var staticH: Float get() = _staticH.value; set(v) { _staticH.value = v }
+    private val _staticH = mutableFloatStateOf(0f)
+    override var staticH: Float get() = _staticH.floatValue; set(v) { _staticH.floatValue = v }
 
     private var card = mutableStateOf<MediaCardState?>(null)
 
@@ -234,7 +235,7 @@ class MediaHud : Hud(
 
     private var pop = mutableFloatStateOf(1f)
 
-    private var revision = mutableIntStateOf(0)
+    private val revision = mutableIntStateOf(0)
 
     @Transient
     private var popStart = 0L
@@ -463,7 +464,7 @@ class MediaHud : Hud(
     private fun measure(state: MediaCardState) {
         val font = cardFont()
         val revision = FontManager.revision
-        if (state.title === measuredTitle && state.artist === measuredArtist && font == measuredFont && revision == measuredRevision) return
+        if (state.title == measuredTitle && state.artist == measuredArtist && font == measuredFont && revision == measuredRevision) return
         measuredTitle = state.title
         measuredArtist = state.artist
         measuredFont = font
@@ -510,12 +511,11 @@ class MediaHud : Hud(
             else -> null
         }
         val previous = card.value
-        if (
-            previous != null && previous.title === title && previous.artist === artist && previous.playing == info.playing &&
+        val unchanged = previous != null && previous.title == title && previous.artist == artist && previous.playing == info.playing &&
             previous.positionMs == position && previous.lengthMs == info.lengthMs && previous.canPrevious == info.canPrevious &&
             previous.canNext == info.canNext && previous.canToggle == info.canToggle && previous.art === art && previous.artAccent == artAccent &&
             previous.canSeek == canSeek && previous.positionKnown == positionKnown
-        ) return previous
+        if (unchanged) return previous
         return MediaCardState(
             title = title,
             artist = artist,
@@ -555,10 +555,9 @@ class MediaHud : Hud(
         val color = textColor
         val chroma = textChroma
         val chromaSpeed = textChromaSpeed
-        if (
-            isReal && !styleDirty && current != null && radius == styleArtRadius && album == styleAlbum && state.artAccent == styleAccent &&
+        val unchanged = isReal && !styleDirty && current != null && radius == styleArtRadius && album == styleAlbum && state.artAccent == styleAccent &&
             color == styleTextColor && chroma == styleTextChroma && chromaSpeed == styleTextChromaSpeed
-        ) return current
+        if (unchanged) return current
         styleDirty = false
         styleArtRadius = radius
         styleAlbum = album

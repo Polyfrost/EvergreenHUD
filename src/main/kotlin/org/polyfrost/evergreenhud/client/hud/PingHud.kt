@@ -10,7 +10,7 @@ import net.minecraft.network.packet.c2s.query.PingC2SPacket
 import net.minecraft.network.packet.c2s.query.ServerStatusC2SPacket
 import net.minecraft.network.packet.s2c.query.PingS2CPacket
 import net.minecraft.network.packet.s2c.query.ServerStatusS2CPacket
-import net.minecraft.text.Text as MinecraftText
+import net.minecraft.network.chat.Component as MinecraftText
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.utils.v1.Multithreading
 import java.net.InetAddress
@@ -106,7 +106,7 @@ class PingHud : CachedTextHud(
 
         //? if = 1.8.9 {
         /*handlers += eventHandler<TickEvent.Start> {
-            connection?.let { if (it.isConnected) it.tick() else it.handleDisconnection() }
+            connection?.let { conn -> if (conn.isConnected) conn.tick() else conn.handleDisconnection() }
             val address = mc.currentServer?.ip?.takeIf { mc.level != null }
             if (address != statusAddress) {
                 cancelPing()

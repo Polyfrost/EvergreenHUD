@@ -51,10 +51,4 @@ public class Mixin_Gui_UkuMendBottles {
         MendBottles.drawOnUkuSlot(graphics, stack, x, y);
     }
 }
-*///?} else {
-import net.minecraft.SharedConstants;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(SharedConstants.class)
-public class Mixin_Gui_UkuMendBottles {}
-//?}
+*///?}

@@ -7,12 +7,11 @@ import androidx.compose.runtime.mutableStateOf
 //? if > 1.8.9 {
 import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.BuiltInRegistries
+//?}
 //? if < 1.21.11
 //import net.minecraft.resources.ResourceLocation
 //? if >= 1.21.11
 import net.minecraft.resources.Identifier as ResourceLocation
-//?} else
-//import net.minecraft.resource.Identifier
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -76,6 +75,7 @@ private const val ICON_SIDE_PADDING = 3f
 
 private const val EMPTY_HAND_ICON = "assets/evergreenhud/textures/empty_hand.png"
 private val EMPTY_HAND_TINT = PolyColor.WHITE.withAlpha(176)
+
 //? if > 1.8.9 {
 private val VANILLA_EMPTY_HAND_TINT = PolyColor.WHITE.withAlpha(176)
 //?} else
@@ -266,7 +266,7 @@ class ItemCounterHud : Hud(
         ) ?: return null
         return BuiltInRegistries.ITEM.getOptional(id).orElse(null)?.takeIf { it != Items.AIR }
         //?} else {
-        /*val id = Identifier(
+        /*val id = ResourceLocation(
             if (trimmed.contains(':')) trimmed.lowercase() else "minecraft:${trimmed.lowercase().replace(' ', '_')}"
         )
         return Item.REGISTRY[id]
@@ -286,6 +286,8 @@ class ItemCounterHud : Hud(
     private fun countIn(slot: ItemStack, target: Item): Int {
         //~ if = 1.8.9 'slot.isEmpty' -> 'slot == null || slot.isEmpty'
         if (slot.isEmpty) return 0
+        // only modern versions add shulker box contents
+        //~ if = 1.8.9 'var count' -> 'val count'
         var count = if (matches(slot, target)) slot.count else 0
         //? if > 1.8.9 {
         if (countShulkers && slot.isShulkerBox) {

@@ -632,6 +632,7 @@ private fun RenderContext.drawProgress(
     val filled = barWidth * fraction
     when (style.seekStyle) {
         SEEK_WAVE -> drawWave(state, barLeft, barWidth, filled, mid, known, track, colors.accent)
+
         else -> {
             val radius = if (style.seekStyle == SEEK_SQUARE) 0f else BAR_HEIGHT / 2f
             val barTop = mid - BAR_HEIGHT / 2f

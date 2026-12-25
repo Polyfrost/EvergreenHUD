@@ -68,13 +68,13 @@ class ShapeHud : Hud(
     @Slider(title = "Outline Width", min = 0.5F, max = 8F, step = 0.5F)
     var outlineWidth = 1f
 
-    private var _staticW = mutableStateOf(DEFAULT_SIDE)
+    private val _staticW = mutableStateOf(DEFAULT_SIDE)
     override var staticW: Float get() = _staticW.value; set(v) { _staticW.value = v }
 
-    private var _staticH = mutableStateOf(DEFAULT_SIDE)
+    private val _staticH = mutableStateOf(DEFAULT_SIDE)
     override var staticH: Float get() = _staticH.value; set(v) { _staticH.value = v }
 
-    private var revision = mutableIntStateOf(0)
+    private val revision = mutableIntStateOf(0)
 
     @Transient
     private var cachedPath: FloatArray? = null

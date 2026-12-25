@@ -2,6 +2,7 @@ package org.polyfrost.evergreenhud.mixins.client;
 
 //? if > 1.8.9 {
 import org.polyfrost.evergreenhud.client.utils.UkuMendBottles;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
@@ -11,23 +12,18 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(targets = "ru.berdinskiybear.armorhud.config.ArmorHudConfig", remap = false)
 public class Mixin_ArmorHudConfig_MendBottles implements UkuMendBottles {
     // also the key in that mod's config file. OneConfig's HUD editor takes the label from armorhud.option.<name> in en_us.json
+    @AllowInjector.MixinMemberPrefix(reason = "Uku's config saves fields by name, so this name is the key in its config file")
     @Unique
     private boolean xpBottlesToMend;
 
     @Override
-    public boolean getXpBottlesToMend() {
+    public boolean evergreenhud$getXpBottlesToMend() {
         return xpBottlesToMend;
     }
 
     @Override
-    public void setXpBottlesToMend(boolean value) {
+    public void evergreenhud$setXpBottlesToMend(boolean value) {
         xpBottlesToMend = value;
     }
 }
-//?} else {
-/*import net.minecraft.SharedConstants;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(SharedConstants.class)
-public class Mixin_ArmorHudConfig_MendBottles {}
-*///?}
+//?}
