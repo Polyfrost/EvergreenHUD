@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Removed the XP Bottles to Mend option from the Armor HUD and from uku's Armor HUD, it is considered a cheat on many competitive PvP servers
 
+### Fixed
+
+- Fixed wrong durability percentages on the Item Counter for items with more than about 21 million durability
+
 ## [3.10.6] - 2026-12-24
 
 ### Added

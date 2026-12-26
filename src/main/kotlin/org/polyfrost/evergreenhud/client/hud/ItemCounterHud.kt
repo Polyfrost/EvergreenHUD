@@ -337,7 +337,7 @@ class ItemCounterHud : Hud(
         if (!stack.isDamageableItem) return null
         val remaining = stack.maxDamage - stack.damageValue
         return if (durabilityDisplay == DURABILITY_PERCENT) {
-            "${(remaining * 100 + stack.maxDamage - 1) / stack.maxDamage}%"
+            "${(remaining * 100L + stack.maxDamage - 1) / stack.maxDamage}%"
         } else {
             remaining.toString()
         }
