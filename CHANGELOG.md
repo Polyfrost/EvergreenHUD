@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated to OneConfig 1.12.1 and PolyCompose 3.2.2
 - Fabric Loader 0.19.5 or newer is now required, except on Minecraft 26.4, which still needs 0.20.1
 
+### Fixed
+
+- Fixed wrong durability percentages on the Item Counter for items with more than about 21 million durability
+
 ## [3.10.6] - 2026-12-24
 
 ### Added
