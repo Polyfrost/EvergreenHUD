@@ -13,22 +13,25 @@ import net.minecraft.core.registries.BuiltInRegistries
 //import net.minecraft.resources.ResourceLocation
 //? if >= 1.21.11
 import net.minecraft.resources.Identifier as ResourceLocation
-import net.minecraft.server.packs.resources.ReloadableResourceManager
-import net.minecraft.server.packs.resources.ResourceManagerReloadListener
 import net.minecraft.world.effect.MobEffect
 import net.minecraft.world.effect.MobEffectCategory
-import net.minecraft.world.effect.MobEffectInstance
-import org.polyfrost.oneconfig.api.event.v1.events.InitializationEvent
+import org.polyfrost.compose.minecraft.mc.McSprites
+import org.polyfrost.compose.render.RenderContext
 //?} else {
-/*import net.minecraft.client.resource.language.I18n
+/*import net.minecraft.client.resources.language.I18n
 import net.minecraft.entity.living.effect.StatusEffect
-import net.minecraft.entity.living.effect.StatusEffectInstance as MobEffectInstance
 import net.ornithemc.osl.core.api.util.NamespacedIdentifiers
 import net.ornithemc.osl.resource.loader.api.client.ClientResourceLoaderEvents
 import net.ornithemc.osl.resource.loader.api.resource.manager.ResourceManager
+import org.polyfrost.compose.render.FilterQuality
+import org.polyfrost.compose.render.ImageLoader
+import org.polyfrost.compose.render.PolyBitmap
+import org.polyfrost.oneconfig.api.platform.v1.Platform
+import org.slf4j.LoggerFactory
 import java.util.function.BiConsumer
 import kotlin.math.roundToInt
 *///?}
+import net.minecraft.world.effect.MobEffectInstance
 import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.composables.NodeCanvas
 import org.polyfrost.compose.composables.NodeColumn
@@ -47,9 +50,6 @@ import org.polyfrost.compose.mc.McFontQueue
 import org.polyfrost.compose.render.FontManager
 import org.polyfrost.compose.render.PolyFont
 
-import org.polyfrost.compose.render.FilterQuality
-import org.polyfrost.compose.render.ImageLoader
-import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.runtime.PolyComposeClock
 import org.polyfrost.compose.runtime.PolyComposeRuntime
@@ -80,10 +80,9 @@ import org.polyfrost.oneconfig.api.hud.v1.Section
 import org.polyfrost.oneconfig.api.hud.v1.Weight
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 
-import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
 import org.polyfrost.oneconfig.utils.v1.MHUtils.setAccessible
-import org.slf4j.LoggerFactory
+import java.util.Locale
 import java.util.function.Predicate
 import java.util.function.Supplier
 import kotlin.math.PI
@@ -91,6 +90,12 @@ import kotlin.math.cos
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val ICON = 18f
+
+//? if > 1.8.9 {
+private typealias EffectIconImage = String
+
+//?} else
+//private typealias EffectIconImage = PolyBitmap
 private const val LINE_GAP = 1f
 private const val FONT_SIZE = 8f
 private const val OUTLINE_INSET = 1f
@@ -137,7 +142,6 @@ private const val MODE_SINGLE_LINE = 2
 private const val MODE_STACKED = 3
 
 private const val DIRECTION_AUTO = 0
-private const val DIRECTION_VERTICAL = 1
 private const val DIRECTION_HORIZONTAL = 2
 
 private const val SECTION_SWITCH_DISTANCE = 4f
@@ -157,8 +161,6 @@ class PotionEffectsHud : Hud(
     category = Category.PLAYER,
 ) {
     companion object {
-        private val LOGGER = LoggerFactory.getLogger("EvergreenHUD/Potion Effects")
-
         private val ROMAN_VALUES = intArrayOf(1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1)
         private val ROMAN_NUMERALS =
             arrayOf("M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I")
@@ -193,42 +195,24 @@ class PotionEffectsHud : Hud(
         private val PROPERTY_CALLBACKS = Property::class.java.getDeclaredField("callbacks").apply { setAccessible() }
 
         private val measureClock = PolyComposeClock()
-        //~ if = 1.8.9 'ResourceLocation' -> 'Int'
-        private val iconCache = HashMap<ResourceLocation, PolyBitmap?>()
+
+        //? if > 1.8.9 {
+        private fun iconFor(id: ResourceLocation): String? = id.toString().takeIf { McSprites.mobEffectSprite(it) != null || McSprites.mobEffect(it) != null }
+        //?} else {
+        /*private val LOGGER = LoggerFactory.getLogger("EvergreenHUD/Potion Effects")
+
+        private val iconCache = HashMap<Int, PolyBitmap?>()
 
         init {
-            //? if > 1.8.9 {
-            eventHandler { _: InitializationEvent ->
-                val manager = mc.resourceManager as? ReloadableResourceManager
-                if (manager != null) manager.registerReloadListener(ResourceManagerReloadListener { clearIcons() })
-                else LOGGER.warn("Resource manager is not reloadable, potion effect icons will not follow resource pack changes")
-            }
-            //?} else
-            //ClientResourceLoaderEvents.END_RESOURCE_RELOAD.register(BiConsumer { _, _ -> clearIcons() })
+            ClientResourceLoaderEvents.END_RESOURCE_RELOAD.register(BiConsumer { _, _ -> clearIcons() })
         }
 
         private fun clearIcons() {
             iconCache.clear()
-            //? if = 1.8.9
-            //iconsLoaded = false
+            iconsLoaded = false
         }
 
-        //? if > 1.8.9 {
-        private fun iconFor(id: ResourceLocation): PolyBitmap? {
-            if (iconCache.containsKey(id)) return iconCache[id]
-            val path = ResourceLocation.fromNamespaceAndPath(id.namespace, "textures/mob_effect/${id.path}.png")
-            val icon = try {
-                mc.resourceManager.getResource(path).orElse(null)
-                    ?.open()?.use { ImageLoader.fromBytes(it.readAllBytes()) }
-            } catch (e: Exception) {
-                LOGGER.warn("Failed to load the icon for effect {}", id, e)
-                null
-            }
-            iconCache[id] = icon
-            return icon
-        }
-        //?} else {
-        /*private var iconsLoaded = false
+        private var iconsLoaded = false
 
         private fun loadIcons() {
             val path = NamespacedIdentifiers.from("minecraft", "textures/gui/container/inventory.png")
@@ -283,8 +267,8 @@ class PotionEffectsHud : Hud(
             val seconds = total % 60
             val minutes = total / 60 % 60
             val hours = total / 3600
-            return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds)
-            else "%d:%02d".format(minutes, seconds)
+            return if (hours > 0) "%d:%02d:%02d".format(Locale.getDefault(Locale.Category.FORMAT), hours, minutes, seconds)
+            else "%d:%02d".format(Locale.getDefault(Locale.Category.FORMAT), minutes, seconds)
         }
 
         @JvmStatic
@@ -300,7 +284,7 @@ class PotionEffectsHud : Hud(
     private class Example(val id: String, val ticks: Int, val amplifier: Int, val ambient: Boolean = false)
 
     private data class Row(
-        val icon: PolyBitmap?,
+        val icon: EffectIconImage?,
         val iconGap: Float,
         val name: String?,
         val duration: String?,
@@ -386,7 +370,7 @@ class PotionEffectsHud : Hud(
 
     private data class Layout(val spacing: Float, val horizontal: Boolean, val mode: Int, val align: PolyAlign)
 
-    private var layoutState = mutableStateOf(Layout(spacing, false, MODE_FULL, PolyAlign.Left))
+    private val layoutState = mutableStateOf(Layout(spacing, false, MODE_FULL, PolyAlign.Left))
 
     private var layoutSection = mutableStateOf<Section?>(null)
     private val activeSection: Section get() = layoutSection.value ?: section
@@ -404,6 +388,9 @@ class PotionEffectsHud : Hud(
     private var writtenRelativeY = Float.NaN
 
     private var fontRevision = mutableIntStateOf(FontManager.revision)
+
+    //? if > 1.8.9
+    private var spriteRevision = McSprites.revision
 
     private var tickHandler: EventHandler<*>? = null
 
@@ -478,8 +465,10 @@ class PotionEffectsHud : Hud(
     }
 
     private fun claim(prop: Property<*>): Property<Any?> {
+        // OneConfig keeps conditions and callbacks in raw lists that reflection returns untyped
         @Suppress("UNCHECKED_CAST")
         (PROPERTY_CONDITIONS.get(prop) as MutableList<Any>?)?.removeIf { it is OwnedCondition && it.owner !== this }
+        // same for the callbacks
         @Suppress("UNCHECKED_CAST")
         (PROPERTY_CALLBACKS.get(prop) as MutableList<Any>?)?.removeIf { it is OwnedCallback<*> && it.owner !== this }
         return Property.recast(prop)
@@ -637,11 +626,16 @@ class PotionEffectsHud : Hud(
         layoutState.value = Layout(spacing, direction(), layoutMode(), autoTextAlign())
         val fontsChanged = fontRevision.intValue != FontManager.revision
         if (fontsChanged) fontRevision.intValue = FontManager.revision
+        //? if > 1.8.9 {
+        val spritesChanged = spriteRevision != McSprites.revision
+        if (spritesChanged) spriteRevision = McSprites.revision
+        //?} else
+        //val spritesChanged = false
         val next = buildRows()
         val rowsChanged = next != rows.value
         if (rowsChanged) rows.value = next
         val sectionChanged = settleLayoutSection()
-        return rowsChanged || sectionChanged || fontsChanged
+        return rowsChanged || sectionChanged || fontsChanged || spritesChanged
     }
 
     override fun onEditorDragStart() {
@@ -844,13 +838,20 @@ class PotionEffectsHud : Hud(
             NAME -> effects.map { it to displayNameOf(it) }
                 .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.second })
                 .map { it.first }
+
             DURATION -> effects.sortedBy { if (it.isInfiniteDuration) Int.MAX_VALUE else it.duration }
+
             AMPLIFIER -> effects.sortedByDescending { amplifierOf(it) }
+
             AMBIENT_EFFECTS -> effects.sortedBy { it.isAmbient }
+
             //? if > 1.8.9 {
             BENEFICIAL_EFFECTS -> effects.sortedByDescending { it.effect.value().category == MobEffectCategory.BENEFICIAL }
+
             NEUTRAL_EFFECTS -> effects.sortedByDescending { it.effect.value().category == MobEffectCategory.NEUTRAL }
+
             HARMFUL_EFFECTS -> effects.sortedByDescending { it.effect.value().category == MobEffectCategory.HARMFUL }
+
             //?} else {
             //BENEFICIAL_EFFECTS -> effects.sortedByDescending { !StatusEffect.BY_ID[it.id].isHarmful }
             //NEUTRAL_EFFECTS -> effects
@@ -877,7 +878,7 @@ class PotionEffectsHud : Hud(
         //? if > 1.8.9 {
         return effect.effect.value().displayName.string
         //?} else
-        //return I18n.translate(StatusEffect.BY_ID[effect.id].translationKey)
+        //return I18n.get(StatusEffect.BY_ID[effect.id].translationKey)
     }
 
     private fun displayNameOf(effect: MobEffectInstance): String =
@@ -1107,11 +1108,13 @@ class PotionEffectsHud : Hud(
                 val iconGap = if (row.icon != null && hasText) row.iconGap else 0f
                 when (mode) {
                     MODE_STACKED -> maxOf(if (row.icon != null) iconWidth else 0f, nameWidth, durationWidth)
+
                     MODE_SINGLE_LINE -> {
                         val gapWidth = if (row.name != null && row.duration != null) charWidth(scale) else 0f
                         val textWidth = nameWidth + gapWidth + durationWidth
                         (if (hasAnyIcon) iconWidth else 0f) + iconGap + textWidth
                     }
+
                     else -> (if (hasAnyIcon) iconWidth else 0f) + iconGap + maxOf(nameWidth, durationWidth)
                 }
             }
@@ -1174,10 +1177,10 @@ class PotionEffectsHud : Hud(
     }
 
     /**
-    * a full shadow outlines the text past its bounds on every side, so pad only the edges where the text sits closer to the HUD's edge than the outline reaches
-    * the configured padding already counts towards that distance, so only the remaining deficit is added
-    * only the rows on the outer edge of the list matter for the edge they lie along
-    **/
+     * a full shadow outlines the text past its bounds on every side, so pad only the edges where the text sits closer to the HUD's edge than the outline reaches
+     * the configured padding already counts towards that distance, so only the remaining deficit is added
+     * only the rows on the outer edge of the list matter for the edge they lie along
+     **/
     private fun outlineInsets(list: List<Row>, scale: Float, rowWidth: Float, layout: Layout): PolyInsets {
         if (!showShadow || !fullShadow) return PolyInsets()
         val poppins = if (font == Font.Minecraft) null else PolyFont(getPoppinsFontName(), FONT_SIZE * scale)
@@ -1301,15 +1304,29 @@ class PotionEffectsHud : Hud(
     }
 
     @Composable
-    private fun Icon(icon: PolyBitmap, size: Float, alpha: Float, blink: (() -> Float)?, modifier: PolyModifier = PolyModifier) {
+    private fun Icon(icon: EffectIconImage, size: Float, alpha: Float, blink: (() -> Float)?, modifier: PolyModifier = PolyModifier) {
         val sized = remember(modifier, size, blink) { modifier.size(size, size).fade(blink) }
-        NodeCanvas(sized) { x, y, w, h ->
+        //? if > 1.8.9 {
+        val revision = McSprites.revision
+        val onDraw: RenderContext.(Float, Float, Float, Float) -> Unit = remember(revision, icon, alpha) {
+            { x, y, w, h ->
+                val sprite = McSprites.mobEffectSprite(icon)
+                if (sprite == null || !McSprites.drawAtlasSprite(this, sprite, x, y, w, h, alpha)) {
+                    val tint = ((255f * alpha).toInt().coerceIn(0, 255) shl 24) or 0xFFFFFF
+                    McSprites.mobEffect(icon)?.let { McSprites.draw(this, it, x, y, w, h, tint = tint) }
+                }
+            }
+        }
+        NodeCanvas(sized, onDraw = onDraw)
+        //?} else {
+        /*NodeCanvas(sized) { x, y, w, h ->
             val tint = PolyColor.WHITE.withAlpha((255f * alpha).toInt().coerceIn(0, 255))
             val pixelsPerUnit = Platform.screen().let { if (it.guiWidth() > 0) it.viewportWidth().toFloat() / it.guiWidth() else 1f }
             val downscaled = w * pixelsPerUnit * (if (isReal) effectiveScale else 1f) < icon.width
             val sampling = if (downscaled) FilterQuality.Low else FilterQuality.None
             image(icon, x, y, w, h, 0f, 0f, 1f, 1f, tint, sampling)
         }
+        *///?}
     }
 
     private fun mcText(text: String, style: Int): String {
@@ -1491,7 +1508,7 @@ class PotionEffectsHud : Hud(
             addAll(EffectCatalog.ENTRIES.map { it.title })
         }.toTypedArray()
 
-        val sortingProp = tree.getProp("sorting") ?: throw IllegalStateException("sorting property not found on tree")
+        val sortingProp = tree.getProp("sorting") ?: error("sorting property not found on tree")
         sortingProp.addMetadata("options", liveSortOptions)
 
         for (scope in categoryScopes.scopeDefs) {
@@ -1531,7 +1548,7 @@ class PotionEffectsHud : Hud(
             addAll(EffectCatalog.ENTRIES.map { it.title })
         }.toTypedArray()
 
-        val prop = tree.getProp("overrides") ?: throw IllegalStateException("overrides property not found on tree")
+        val prop = tree.getProp("overrides") ?: error("overrides property not found on tree")
         prop.addMetadata("options", liveOptions)
     }
 
@@ -1541,8 +1558,11 @@ class PotionEffectsHud : Hud(
         val id = BuiltInRegistries.MOB_EFFECT.getKey(mobEffect)
         val categoryScope = when (mobEffect.category) {
             MobEffectCategory.BENEFICIAL -> categoryScopes.beneficial
+
             MobEffectCategory.NEUTRAL -> categoryScopes.neutral
-            MobEffectCategory.HARMFUL -> categoryScopes.harmful
+
+            // also takes the null 1.21.1's unannotated getter could return
+            else -> categoryScopes.harmful
         }
         //?} else {
         /*val statusEffect = StatusEffect.BY_ID[effect.id]
@@ -1555,14 +1575,18 @@ class PotionEffectsHud : Hud(
             when (entry) {
                 //? if > 1.8.9 {
                 BENEFICIAL_EFFECTS -> categoryScope.takeIf { mobEffect.category == MobEffectCategory.BENEFICIAL }
+
                 NEUTRAL_EFFECTS -> categoryScope.takeIf { mobEffect.category == MobEffectCategory.NEUTRAL }
+
                 HARMFUL_EFFECTS -> categoryScope.takeIf { mobEffect.category == MobEffectCategory.HARMFUL }
+
                 //?} else {
                 //BENEFICIAL_EFFECTS -> categoryScope.takeIf { !harmful }
                 //NEUTRAL_EFFECTS -> null
                 //HARMFUL_EFFECTS -> categoryScope.takeIf { harmful }
                 //?}
                 AMBIENT_EFFECTS -> categoryScopes.ambient.takeIf { effect.isAmbient }
+
                 else -> {
                     val path = EffectCatalog.titleToPath[entry]
                     //~ if = 1.8.9 'id != null && id.path == path' -> 'id == path'
@@ -1587,11 +1611,12 @@ class PotionEffectsHud : Hud(
 
     private fun describeOverrideOptions(t: Tree, stripped: Set<String>) {
         val fields = EffectComponentSettings.LEAF_FIELDS.filter { it !in stripped }
-        val prop = t.getProp(OVERRIDDEN_OPTIONS) ?: throw IllegalStateException("$OVERRIDDEN_OPTIONS property not found on ${t.id}")
+        val prop = t.getProp(OVERRIDDEN_OPTIONS) ?: error("$OVERRIDDEN_OPTIONS property not found on ${t.id}")
         prop.addMetadata("options", fields.toTypedArray())
         prop.addMetadata("labels", fields.associateWith { t.getProp(it)?.title ?: it })
     }
 
+    // Tree.theMap is a LinkedHashMap<String, Node>, read through reflection
     @Suppress("UNCHECKED_CAST")
     private fun stripProperty(t: Tree, key: String) {
         val theMapField = Tree::class.java.getDeclaredField("theMap")

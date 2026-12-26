@@ -1,6 +1,5 @@
 package org.polyfrost.evergreenhud.client.hud
 
-
 //? if > 1.8.9 {
 import net.minecraft.network.protocol.common.ClientboundPingPacket
 //?} else
@@ -62,6 +61,7 @@ class TpsHud : GenericNumberHud(
                 when (packet) {
                     //? if > 1.8.9 {
                     is ClientboundSetTimePacket -> if (!useTickPings) onTimeUpdate(packet.gameTime)
+
                     //?} else
                     //is ClientboundSetTimePacket -> if (!useTickPings) onTimeUpdate(packet.time)
                     //? if > 1.8.9 {

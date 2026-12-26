@@ -38,34 +38,46 @@ class EffectComponentSettings : EffectComponentValues {
 
     @Switch(title = "Show Icon", subcategory = "Icon")
     override var iconEnabled = true
+
     @Switch(title = "Blink Icon", subcategory = "Icon")
     override var iconBlink = true
+
     @Slider(title = "Icon Spacing", description = "Spacing between the effect icon and the text", subcategory = "Icon", min = 0F, max = 10F, step = 1F)
     override var iconSpacing = 3f
 
     @Switch(title = "Show Name", subcategory = "Name")
     override var nameEnabled = true
+
     @Text(title = "Custom Name", description = "Use #effect for the effect's name.", subcategory = "Name")
     override var customName = EFFECT_PLACEHOLDER
+
     @Switch(title = "Blink Name", subcategory = "Name")
     override var nameBlink = true
+
     @Color(title = "Name Color", subcategory = "Name")
     override var nameColor = PolyColor.rgba(255, 255, 255, 255)
+
     @Switch(title = "Amplifier", subcategory = "Name")
     override var showAmplifier = true
+
     @RadioButton(title = "Amplifier Style", options = ["Roman", "Arabic"], subcategory = "Name")
     override var amplifierStyle = ROMAN
+
     @RadioButton(title = "Case Type", options = ["Aa", "AA", "aa"], subcategory = "Name")
     override var caseType = 0
+
     @MultiSelectDropdown(title = "Name Formatting", options = ["Bold", "Italic", "Underline"], subcategory = "Name")
     override var nameFormatting = booleanArrayOf(false, false, false)
 
     @Switch(title = "Show Duration", subcategory = "Duration")
     override var durationEnabled = true
+
     @Switch(title = "Blink Duration", subcategory = "Duration")
     override var durationBlink = true
+
     @Color(title = "Duration Color", subcategory = "Duration")
     override var durationColor = PolyColor.rgba(255, 255, 255, 255)
+
     @MultiSelectDropdown(title = "Duration Formatting", options = ["Bold", "Italic", "Underline"], subcategory = "Duration")
     override var durationFormatting = booleanArrayOf(false, false, false)
 

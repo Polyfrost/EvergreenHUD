@@ -3,6 +3,7 @@
 package org.polyfrost.evergreenhud.client.hud
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import com.mojang.blaze3d.platform.InputConstants
 //? if > 1.8.9
@@ -107,9 +108,13 @@ class InventoryHud : Hud(
             List(ROWS * COLS) { i ->
                 when (i) {
                     0 -> ItemStack(Items.DIAMOND, 32)
+
                     1 -> ItemStack(Items.ENCHANTED_BOOK)
+
                     9 -> ItemStack(Items.GOLDEN_APPLE, 8)
+
                     11 -> ItemStack(Items.DIAMOND_PICKAXE)
+
                     //~ if = 1.8.9 'ItemStack.EMPTY' -> 'null'
                     else -> ItemStack.EMPTY
                 }
@@ -150,7 +155,10 @@ class InventoryHud : Hud(
     var pinKey: OneConfigKeybind = KeybindHelper.builder()
         .key(InputConstants.KEY_V)
         .inScreens()
-        .action { pressed: Boolean -> if (pressed) ShulkerPreview.togglePin(); true }
+        .action { pressed: Boolean ->
+            if (pressed) ShulkerPreview.togglePin()
+            true
+        }
         .register()
     //?}
 
@@ -167,14 +175,14 @@ class InventoryHud : Hud(
     private var shulkerItems: List<ItemStack>? = null
     //?}
 
-    private var rev = mutableStateOf(0)
+    private var rev = mutableIntStateOf(0)
 
-    private var _staticW = mutableStateOf(WIDTH)
+    private val _staticW = mutableStateOf(WIDTH)
     override var staticW: Float
         get() = _staticW.value
         set(v) { _staticW.value = v.coerceAtLeast(MIN_WIDTH) }
 
-    private var _staticH = mutableStateOf(DEFAULT_HEIGHT)
+    private val _staticH = mutableStateOf(DEFAULT_HEIGHT)
     override var staticH: Float
         get() = _staticH.value
         set(v) { _staticH.value = v.coerceAtLeast(MIN_HEIGHT) }
@@ -214,7 +222,7 @@ class InventoryHud : Hud(
             updateWhenChanged("showTitle")
             updateWhenChanged("style")
             for (option in listOf("style", "slotBounds", "slotBoundsColor", "slotBoundsRadius")) {
-                addCallback(option) { rev.value++ }
+                addCallback(option) { rev.intValue++ }
             }
         }
     }
@@ -256,7 +264,9 @@ class InventoryHud : Hud(
     private fun syncContents(): Boolean = when (type) {
         //? if > 1.8.9
         HELD_SHULKER -> syncShulker()
+
         ENDER_CHEST -> sync(if (!isReal) exampleContents else EnderChestTracker.contents().orEmpty())
+
         else -> if (!isReal) {
             sync(exampleContents)
         } else {
@@ -348,7 +358,9 @@ class InventoryHud : Hud(
 
     private fun titleText(): String = when (type) {
         PLAYER -> "Inventory"
+
         ENDER_CHEST -> "Ender Chest"
+
         //? if > 1.8.9 {
         else -> shulker()?.hoverName?.string ?: "Shulker Box"
         //?} else
@@ -357,7 +369,7 @@ class InventoryHud : Hud(
 
     @Composable
     override fun Content() {
-        rev.value
+        rev.intValue
         val current = grid.value ?: return
         val top = gridTop()
         val content = contentScale
@@ -449,6 +461,6 @@ class InventoryHud : Hud(
         shulkerSource = null
         shulkerItems = null
         //?}
-        rev = mutableStateOf(0)
+        rev = mutableIntStateOf(0)
     }
 }

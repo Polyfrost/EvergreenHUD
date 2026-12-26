@@ -18,11 +18,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class Mixin_AbstractContainerScreen_ShulkerPreviewTooltip {
 
     @Inject(
-        //? if < 26
-        //method = "render",
-        //? if >= 26
-        method = "extractRenderState",
-        at = @At("TAIL")
+            //? if < 26
+            //method = "render",
+            //? if >= 26
+            method = "extractRenderState",
+            at = @At("TAIL")
     )
     private void evergreenhud$shulkerPreviewTooltip(
             //? if < 26
@@ -47,10 +47,4 @@ public class Mixin_AbstractContainerScreen_ShulkerPreviewTooltip {
     }
 
 }
-//?} else {
-/*import net.minecraft.SharedConstants;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(SharedConstants.class)
-public class Mixin_AbstractContainerScreen_ShulkerPreviewTooltip {}
-*///?}
+//?}

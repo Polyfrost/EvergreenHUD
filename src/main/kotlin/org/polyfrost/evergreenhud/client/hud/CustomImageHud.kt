@@ -22,7 +22,8 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.fromFile
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.fromFile
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import kotlin.math.min
 import java.io.File as JFile
@@ -61,13 +62,13 @@ class CustomImageHud : Hud(
     @Slider(title = "Corner Radius", min = 0F, max = 20F, step = 1F)
     var cornerRadius = 0f
 
-    private var _staticW = mutableStateOf(DEFAULT_SIDE)
+    private val _staticW = mutableStateOf(DEFAULT_SIDE)
     override var staticW: Float get() = _staticW.value; set(v) { _staticW.value = v }
 
-    private var _staticH = mutableStateOf(DEFAULT_SIDE)
+    private val _staticH = mutableStateOf(DEFAULT_SIDE)
     override var staticH: Float get() = _staticH.value; set(v) { _staticH.value = v }
 
-    private var revision = mutableIntStateOf(0)
+    private val revision = mutableIntStateOf(0)
 
     @Transient
     private var cachedImage: PolyBitmap? = null
@@ -175,6 +176,8 @@ class CustomImageHud : Hud(
         rectStroke(x, y, width, height, PLACEHOLDER_OUTLINE, 1f, cornerRadius)
     }
 
+    // design-ui marks its image loader experimental
+    @OptIn(ExperimentalDesignUiApi::class)
     private fun image(): PolyBitmap? {
         val path = imagePath.trim()
         if (path.isEmpty()) {

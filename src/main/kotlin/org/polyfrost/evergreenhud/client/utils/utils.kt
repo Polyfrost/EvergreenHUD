@@ -5,6 +5,8 @@ import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.input.MouseButtonInfo
 //?}
+import com.sun.jna.Library
+import com.sun.jna.Native
 import net.minecraft.client.KeyMapping
 //? if = 1.8.9
 //import org.polyfrost.oneconfig.internal.legacy.KeyCodes
@@ -52,7 +54,7 @@ fun calculateReachDistanceToEntity(entity: Entity): Float {
     if (hit.entity != entity) return 0f
     val hitPos = hit.location
     //?} else {
-    /*val hit = mc.crosshairTarget ?: return 0f
+    /*val hit = mc.hitResult ?: return 0f
     if (hit.entity != entity) return 0f
     val hitPos = hit.facePos
     *///?}
@@ -101,3 +103,9 @@ fun KeyMapping.isHeld(): Boolean {
     *///?} else
     return isDown
 }
+
+inline fun <reified T : Library> loadNative(name: String): T =
+    //? if = 1.8.9 {
+    /*Native.loadLibrary(name, T::class.java) as T
+    *///?} else
+    Native.load(name, T::class.java)

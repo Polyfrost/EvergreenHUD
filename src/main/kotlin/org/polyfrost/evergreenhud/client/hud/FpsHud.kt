@@ -55,7 +55,6 @@ class FpsHud : GenericNumberHud(
         }
     }
 
-
     private val data get() = if (isReal) FrameTimeHelper.latest else PREVIEW_DATA
 
     // vanilla's counter, so the value matches the debug screen

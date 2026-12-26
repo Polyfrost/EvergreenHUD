@@ -3,6 +3,7 @@
 package org.polyfrost.evergreenhud.client.hud.clock
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,25 +68,25 @@ class ClockHud : Hud(
     @Color(title = "Second Hand Color")
     var secondHandColor = PolyColor(0xFFAAAAAA.toInt())
 
-    private var rev = mutableStateOf(0)
+    private var rev = mutableIntStateOf(0)
 
-    private var _staticW = mutableStateOf(DEFAULT_SIDE)
+    private val _staticW = mutableStateOf(DEFAULT_SIDE)
     override var staticW: Float get() = _staticW.value; set(v) { _staticW.value = v }
 
-    private var _staticH = mutableStateOf(DEFAULT_SIDE)
+    private val _staticH = mutableStateOf(DEFAULT_SIDE)
     override var staticH: Float get() = _staticH.value; set(v) { _staticH.value = v }
 
     override fun defaultPosition(): Pair<Float, Float> = 0f to 0f
 
     override fun onCloned() {
-        rev = mutableStateOf(0)
+        rev = mutableIntStateOf(0)
     }
 
     override fun setup() {
         super.setup()
         if (isReal) {
             for (option in listOf("details", "handWidth", "ticking", "hourHandColor", "minuteHandColor", "secondHandColor")) {
-                addCallback(option) { rev.value++ }
+                addCallback(option) { rev.intValue++ }
             }
         }
         staticWidth = true
@@ -108,7 +109,7 @@ class ClockHud : Hud(
 
     @Composable
     override fun Content() {
-        rev.value
+        rev.intValue
         val sizeModifier = PolyModifier.size(staticW, staticH)
         val zone = remember { ZoneId.systemDefault() }
         val timeState = remember { mutableLongStateOf(if (isReal) millisOfDay(zone) else PREVIEW_MILLIS) }
@@ -128,10 +129,10 @@ class ClockHud : Hud(
         val fontName = getPoppinsFontName()
         if (showBackground) {
             NodeBox(modifier = hudBackground(sizeModifier)) {
-                Clock(timeMillis, handWidth, ticking, fiveMinuteMarks, minuteMarks, numbers, hourHandColor, minuteHandColor, secondHandColor, detailColor, fontName, bgRadius, sizeModifier)
+                Clock(timeMillis, sizeModifier, handWidth, ticking, fiveMinuteMarks, minuteMarks, numbers, hourHandColor, minuteHandColor, secondHandColor, detailColor, fontName, bgRadius)
             }
         } else {
-            Clock(timeMillis, handWidth, ticking, fiveMinuteMarks, minuteMarks, numbers, hourHandColor, minuteHandColor, secondHandColor, detailColor, fontName, null, sizeModifier)
+            Clock(timeMillis, sizeModifier, handWidth, ticking, fiveMinuteMarks, minuteMarks, numbers, hourHandColor, minuteHandColor, secondHandColor, detailColor, fontName, null)
         }
     }
 

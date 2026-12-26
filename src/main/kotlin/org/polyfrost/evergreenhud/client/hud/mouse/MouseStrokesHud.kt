@@ -179,10 +179,10 @@ class MouseStrokesHud : Hud(
     @Transient
     private var ages = FloatArray(0)
 
-    private var _staticW = mutableStateOf(DEFAULT_SIDE)
+    private val _staticW = mutableStateOf(DEFAULT_SIDE)
     override var staticW: Float get() = _staticW.value; set(v) { _staticW.value = v }
 
-    private var _staticH = mutableStateOf(DEFAULT_SIDE)
+    private val _staticH = mutableStateOf(DEFAULT_SIDE)
     override var staticH: Float get() = _staticH.value; set(v) { _staticH.value = v }
 
     override fun setup() {

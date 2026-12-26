@@ -7,8 +7,13 @@
     "authors": [
         "Polyfrost"
     ],
-    "environment": "*",
-    "accessWidener": "evergreenhud.classtweaker",
+    "contact": {
+        "sources": "https://github.com/Polyfrost/EvergreenHUD",
+        "issues": "https://github.com/Polyfrost/EvergreenHUD/issues"
+    },
+    "license": "LicenseRef-GPL-3.0-with-Minecraft-Linking-Exception",
+    "environment": "client",
+    "accessWidener": "evergreenhud.ct",
     "entrypoints": {
         "client": [
             {
@@ -25,5 +30,12 @@
         "fabricloader": ">=${loader_version}",
         "oneconfigv1": ">=${oneconfig_version}",
         "polycompose": ">=${polycompose_version}"
+    },
+    "custom": {
+        "modmenu": {
+            "links": {
+                "modmenu.discord": "https://discord.gg/polyfrost"
+            }
+        }
     }
 }

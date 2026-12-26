@@ -11,13 +11,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import net.kyori.adventure.text.Component
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.MultiSelect
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Visualizer
 import org.polyfrost.oneconfig.api.config.v1.annotations.Option
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.MultiSelect
-import org.polyfrost.oneconfig.api.ui.v1.components.currentOptionWidth
+import org.polyfrost.oneconfig.api.ui.v1.components.currentOptionWidthOrNull
 
 @Option(display = OverrideOptionsVisualizer::class)
 @Target(AnnotationTarget.FIELD)
@@ -38,7 +39,8 @@ private fun labelOf(label: Any): String = when (label) {
 }
 
 class OverrideOptionsVisualizer : Visualizer {
-    @Suppress("UNCHECKED_CAST")
+    // design-ui marks MultiSelect experimental
+    @OptIn(ExperimentalDesignUiApi::class)
     @Composable
     override fun visualize(prop: Property<*>) {
         val options = prop.getMetadata<Array<String>>("options").orEmpty().toList()
@@ -54,9 +56,9 @@ class OverrideOptionsVisualizer : Visualizer {
             onChange = { next ->
                 val ordered = options.filter { it in next }
                 selected = ordered.toSet()
-                (prop as Property<Any>).set(ordered.toTypedArray())
+                Property.recast<Any>(prop).set(ordered.toTypedArray())
             },
-            modifier = Modifier.width(currentOptionWidth),
+            modifier = currentOptionWidthOrNull?.let { Modifier.width(it) } ?: Modifier,
             label = { labelOf(labels[it] ?: it) },
         )
     }

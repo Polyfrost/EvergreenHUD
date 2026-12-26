@@ -3,6 +3,7 @@
 package org.polyfrost.evergreenhud.client.hud.media
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.composables.NodeCanvas
@@ -109,13 +110,15 @@ private const val HIGHLIGHT_ALBUM_ART = 2
 private const val HIGHLIGHT_ALBUM_AVERAGE = 3
 
 private const val EXAMPLE_LOOP_MS = 14_000L
-private val EXAMPLE: Lyrics = parseLrc(
-    """
-    [00:00.40]Lyrics follow along
-    [00:03.00]word by word as you listen
-    [00:09.30]synced to your music
-    """.trimIndent(),
-)!!
+private val EXAMPLE: Lyrics = checkNotNull(
+    parseLrc(
+        """
+        [00:00.40]Lyrics follow along
+        [00:03.00]word by word as you listen
+        [00:09.30]synced to your music
+        """.trimIndent(),
+    ),
+)
 
 private val PLAIN_WORD = Regex("""\S+\s*""")
 
@@ -154,7 +157,6 @@ private data class GlyphMark(
     val progress: Float,
     val glow: Float,
 )
-
 
 private data class LyricsFrame(
     val width: Float,
@@ -266,17 +268,17 @@ class LyricsHud : Hud(
     @Slider(title = "Album Art Opacity", min = 0f, max = 100f, step = 5f, subcategory = "Background")
     var artBackgroundOpacity = 100f
 
-    @Switch(title = "Only Show in GUIs", description = "Only shows while a screen like chat is open.", subcategory = "Visibility")
+    @Switch(title = "Only Show in GUIs", description = "Only shows while a screen like chat, or the tab list, is open.", subcategory = "Visibility")
     var onlyInGuis = false
 
     @Switch(title = "Pop In Animation", description = "Fades the lyrics in when a screen opens.", subcategory = "Visibility")
     var popIn = true
 
-    private var _staticW = mutableStateOf(0f)
-    override var staticW: Float get() = _staticW.value; set(v) { _staticW.value = v }
+    private val _staticW = mutableFloatStateOf(0f)
+    override var staticW: Float get() = _staticW.floatValue; set(v) { _staticW.floatValue = v }
 
-    private var _staticH = mutableStateOf(0f)
-    override var staticH: Float get() = _staticH.value; set(v) { _staticH.value = v }
+    private val _staticH = mutableFloatStateOf(0f)
+    override var staticH: Float get() = _staticH.floatValue; set(v) { _staticH.floatValue = v }
 
     private var frame = mutableStateOf<LyricsFrame?>(null)
 
@@ -475,6 +477,8 @@ class LyricsHud : Hud(
         return changed
     }
 
+    // one per-frame pass over the visible lines, words and letters; splitting it would pass a dozen locals around
+    @Suppress("CyclomaticComplexMethod")
     private fun buildFrame(now: Long): LyricsFrame? {
         val info = if (isReal) HudMedia.current else null
         val found = if (isReal) HudMedia.lyrics.lyricsFor(info) else null
@@ -771,7 +775,7 @@ class LyricsHud : Hud(
 
     private fun cardFont(): String? = if (font == Font.Minecraft) null else getPoppinsFontName()
 
-    private fun screenOpen(): Boolean = Platform.screen().current<Any?>() != null
+    private fun screenOpen(): Boolean = Platform.screen().current<Any?>() != null || HudManager.isTabListVisible
 
     @Composable
     override fun Content() {

@@ -82,7 +82,10 @@ class ResourcePackHud : Hud(
         private var defaultIcon: PolyBitmap? = null
         private var defaultIconLoaded = false
 
-        private object FoundTexture : RuntimeException(null, null, false, false)
+        // stackless and shared, so ending a resource scan early costs no allocation
+        private class FoundTexture : RuntimeException(null, null, false, false)
+
+        private val foundTexture = FoundTexture()
 
         fun syncCaches(ids: List<String>) {
             if (ids == cachedIds) return
@@ -128,7 +131,7 @@ class ResourcePackHud : Hud(
                 for (layer in openResources(pack)) layer.use { resources ->
                     for (namespace in resources.getNamespaces(PackType.CLIENT_RESOURCES)) {
                         try {
-                            resources.listResources(PackType.CLIENT_RESOURCES, namespace, "textures") { _, _ -> throw FoundTexture }
+                            resources.listResources(PackType.CLIENT_RESOURCES, namespace, "textures") { _, _ -> throw foundTexture }
                         } catch (_: FoundTexture) {
                             return@getOrPut true
                         }
@@ -139,7 +142,7 @@ class ResourcePackHud : Hud(
                 for (namespace in resources.getNamespaces(ResourceType.CLIENT_ASSETS)) {
                     try {
                         resources.findResources(ResourceType.CLIENT_ASSETS, namespace, "textures") { _, _ ->
-                            throw FoundTexture
+                            throw foundTexture
                         }
                     } catch (_: FoundTexture) {
                         return@getOrPut true
