@@ -19,7 +19,7 @@ import net.minecraft.world.item.alchemy.PotionContents
 
 const val ANY_POTION = "any"
 
-const val ANY_POTION_LABEL = "Any"
+const val ANY_POTION_LABEL = "evergreenhud.item_counter.potion.option.any"
 
 private val ROMAN = arrayOf("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X")
 
