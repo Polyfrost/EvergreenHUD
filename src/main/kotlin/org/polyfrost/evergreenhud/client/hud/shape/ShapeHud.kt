@@ -29,43 +29,43 @@ class ShapeHud : Hud(
     title = "Shape",
     category = Category.INFO,
 ) {
-    @Dropdown(title = "Shape", options = ["Rectangle", "Ellipse", "Triangle", "Polygon", "Star", "Ring"])
+    @Dropdown(title = "evergreenhud.shape.shape", options = ["evergreenhud.shape.shape.option.rectangle", "evergreenhud.shape.shape.option.ellipse", "evergreenhud.shape.shape.option.triangle", "evergreenhud.shape.shape.option.polygon", "evergreenhud.shape.shape.option.star", "evergreenhud.shape.shape.option.ring"])
     var shape = RECTANGLE
 
-    @Color(title = "Color")
+    @Color(title = "evergreenhud.shape.color")
     var color = PolyColor(0xFFFFFFFF.toInt())
 
-    @Slider(title = "Corner Radius", min = 0F, max = 32F, step = 1F)
+    @Slider(title = "evergreenhud.shape.corner_radius", min = 0F, max = 32F, step = 1F)
     var cornerRadius = 0f
 
-    @Slider(title = "Sides", min = 3F, max = 12F, step = 1F)
+    @Slider(title = "evergreenhud.shape.sides", min = 3F, max = 12F, step = 1F)
     var sides = 6
 
-    @Slider(title = "Points", min = 3F, max = 12F, step = 1F)
+    @Slider(title = "evergreenhud.shape.points", min = 3F, max = 12F, step = 1F)
     var points = 5
 
-    @Slider(title = "Inner Radius", description = "Size of the star's inner points, as a percentage of its outer points.", min = 5F, max = 95F, step = 5F)
+    @Slider(title = "evergreenhud.shape.inner_radius", description = "evergreenhud.shape.inner_radius.description", min = 5F, max = 95F, step = 5F)
     var innerRadius = 45f
 
-    @Slider(title = "Ring Thickness", description = "Thickness of the ring, as a percentage of its radius.", min = 5F, max = 100F, step = 5F)
+    @Slider(title = "evergreenhud.shape.ring_thickness", description = "evergreenhud.shape.ring_thickness.description", min = 5F, max = 100F, step = 5F)
     var ringThickness = 20f
 
-    @Slider(title = "Ring Start", description = "Where the ring begins, in degrees clockwise from the top.", min = 0F, max = 359F, step = 1F)
+    @Slider(title = "evergreenhud.shape.ring_start", description = "evergreenhud.shape.ring_start.description", min = 0F, max = 359F, step = 1F)
     var ringStart = 0f
 
-    @Slider(title = "Ring Sweep", description = "How far the ring travels, in degrees. Use 360 for a full ring.", min = 1F, max = 360F, step = 1F)
+    @Slider(title = "evergreenhud.shape.ring_sweep", description = "evergreenhud.shape.ring_sweep.description", min = 1F, max = 360F, step = 1F)
     var ringSweep = 360f
 
-    @Slider(title = "Rotation", min = 0F, max = 359F, step = 1F)
+    @Slider(title = "evergreenhud.shape.rotation", min = 0F, max = 359F, step = 1F)
     var rotation = 0f
 
-    @Switch(title = "Outline")
+    @Switch(title = "evergreenhud.shape.outline")
     var outline = false
 
-    @Color(title = "Outline Color")
+    @Color(title = "evergreenhud.shape.outline_color")
     var outlineColor = PolyColor(0xFF000000.toInt())
 
-    @Slider(title = "Outline Width", min = 0.5F, max = 8F, step = 0.5F)
+    @Slider(title = "evergreenhud.shape.outline_width", min = 0.5F, max = 8F, step = 0.5F)
     var outlineWidth = 1f
 
     private val _staticW = mutableStateOf(DEFAULT_SIDE)
