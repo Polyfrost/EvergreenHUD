@@ -18,13 +18,13 @@ class ComboHud : CachedTextHud(
     suffix = " hits",
     defaultText = "0",
 ) {
-    @Slider(title = "Discard Time", min = 1F, max = 10F, step = 1F)
+    @Slider(title = "evergreenhud.combo.discard_time", min = 1F, max = 10F, step = 1F)
     var discardTime = 2F
 
-    @Text(title = "No Hit Message")
+    @Text(title = "evergreenhud.combo.no_hit_message")
     var noHitMessage = "0"
 
-    @Number(title = "Minimum Combo to Show", description = "Only show the HUD once your combo reaches this many hits. 0 always shows.", min = 0F, max = 100F, subcategory = "Visibility")
+    @Number(title = "evergreenhud.combo.min_combo", description = "evergreenhud.combo.min_combo.description", min = 0F, max = 100F, subcategory = "evergreenhud.category.visibility")
     var minCombo = 0F
 
     private var lastHitTime = 0L

@@ -43,23 +43,23 @@ class CustomImageHud : Hud(
     category = Category.INFO,
 ) {
     @File(
-        title = "Image",
-        description = "Image file to display.",
+        title = "evergreenhud.custom_image.image_path",
+        description = "evergreenhud.custom_image.image_path.description",
         types = ["png", "jpg", "jpeg", "bmp", "webp"],
-        filterName = "Images",
+        filterName = "evergreenhud.custom_image.image_path.filter_name",
     )
     var imagePath = ""
 
-    @Switch(title = "Keep Aspect Ratio", description = "Fit the image inside the HUD without stretching it.")
+    @Switch(title = "evergreenhud.custom_image.keep_aspect", description = "evergreenhud.custom_image.keep_aspect.description")
     var keepAspect = true
 
-    @Switch(title = "Smooth Scaling", description = "Turn off for sharp pixels on pixel art.")
+    @Switch(title = "evergreenhud.custom_image.smooth", description = "evergreenhud.custom_image.smooth.description")
     var smooth = true
 
-    @Slider(title = "Opacity", min = 0F, max = 100F, step = 1F)
+    @Slider(title = "evergreenhud.custom_image.opacity", min = 0F, max = 100F, step = 1F)
     var opacity = 100f
 
-    @Slider(title = "Corner Radius", min = 0F, max = 20F, step = 1F)
+    @Slider(title = "evergreenhud.custom_image.corner_radius", min = 0F, max = 20F, step = 1F)
     var cornerRadius = 0f
 
     private val _staticW = mutableStateOf(DEFAULT_SIDE)

@@ -16,17 +16,17 @@ class ReachHud : GenericNumberHud(
     category = Category.COMBAT,
     suffix = " blocks"
 ) {
-    @Slider(title = "Discard Time", min = 1000F, max = 10000F)
+    @Slider(title = "evergreenhud.reach.discard_time", min = 1000F, max = 10000F)
     var discardTime = 3000
 
     @Slider(
-        title = "Hide After (s)",
-        description = "Hide the HUD once you haven't hit anything for this many seconds. 0 keeps it always shown.",
+        title = "evergreenhud.reach.hide_after",
+        description = "evergreenhud.reach.hide_after.description",
         min = 0F, max = 30F, step = 1F
     )
     var hideAfter = 0f
 
-    @Text(title = "No Hit Message")
+    @Text(title = "evergreenhud.reach.no_hit_message")
     var noHitMessage = "0"
 
     private var lastTime = 0L

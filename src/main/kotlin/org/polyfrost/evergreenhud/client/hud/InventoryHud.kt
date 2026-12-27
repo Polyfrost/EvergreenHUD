@@ -123,34 +123,34 @@ class InventoryHud : Hud(
     }
 
     //? if > 1.8.9 {
-    @RadioButton(title = "Inventory", options = ["Player", "Ender Chest", "Held Shulker"])
+    @RadioButton(title = "evergreenhud.inventory.type", options = ["evergreenhud.inventory.type.option.player", "evergreenhud.inventory.type.option.ender_chest", "evergreenhud.inventory.type.option.held_shulker"])
     //?} else
     //@RadioButton(title = "Inventory", options = ["Player", "Ender Chest"])
     var type = PLAYER
 
     @RadioButton(
-        title = "Style",
-        description = "Vanilla draws the container it would be shown in, taken from your resource pack.",
-        options = ["Custom", "Vanilla"],
+        title = "evergreenhud.inventory.style",
+        description = "evergreenhud.inventory.style.description",
+        options = ["evergreenhud.inventory.style.option.custom", "evergreenhud.inventory.style.option.vanilla"],
     )
     var style = CUSTOM
 
-    @Switch(title = "Show Title")
+    @Switch(title = "evergreenhud.inventory.show_title")
     var showTitle = true
 
-    @Switch(title = "Slot Bounds", description = "Draw a background behind every slot in the grid.")
+    @Switch(title = "evergreenhud.inventory.slot_bounds", description = "evergreenhud.inventory.slot_bounds.description")
     var slotBounds = false
 
-    @Color(title = "Slot Bounds Color")
+    @Color(title = "evergreenhud.inventory.slot_bounds_color")
     var slotBoundsColor = PolyColor(0x60000000)
 
-    @Slider(title = "Slot Bounds Radius", min = 0F, max = 8F, step = 1F)
+    @Slider(title = "evergreenhud.inventory.slot_bounds_radius", min = 0F, max = 8F, step = 1F)
     var slotBoundsRadius = 0f
 
     //? if > 1.8.9 {
     @Keybind(
-        title = "Pin Shulker Preview",
-        description = "Held Shulker only. Keeps the shulker's contents on screen after you stop holding it. Press again to unpin.",
+        title = "evergreenhud.inventory.pin_key",
+        description = "evergreenhud.inventory.pin_key.description",
     )
     var pinKey: OneConfigKeybind = KeybindHelper.builder()
         .key(InputConstants.KEY_V)

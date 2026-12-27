@@ -25,18 +25,18 @@ class CpsHud : CachedTextHud(
     override val searchTags: List<String>
         get() = listOf("clicks", "clicks per second", "click counter")
 
-    @Text(title = "CPS Button Divider")
+    @Text(title = "evergreenhud.cps.divider")
     var divider = " | "
 
     @RadioButton(
-        title = "Button",
-        options = ["Left", "Right", "Both"]
+        title = "evergreenhud.cps.mode",
+        options = ["evergreenhud.cps.mode.option.left", "evergreenhud.cps.mode.option.right", "evergreenhud.cps.mode.option.both"]
     )
     var mode = 2
 
     @Slider(
-        title = "Hide After (s)",
-        description = "Hide the HUD once you haven't clicked for this many seconds. 0 keeps it always shown.",
+        title = "evergreenhud.cps.hide_after",
+        description = "evergreenhud.cps.hide_after.description",
         min = 0F, max = 30F, step = 1F
     )
     var hideAfter = 0f

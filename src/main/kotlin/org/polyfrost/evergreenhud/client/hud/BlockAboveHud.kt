@@ -29,13 +29,13 @@ class BlockAboveHud : CachedTextHud(
     private var lastDistance = Int.MAX_VALUE
     private var handlers = emptyList<EventHandler<*>>()
 
-    @Switch(title = "Notify With Sound")
+    @Switch(title = "evergreenhud.block_above.notify")
     var notify = false
 
-    @Slider(title = "Notify Height", min = 1F, max = 10F, step = 1F)
+    @Slider(title = "evergreenhud.block_above.notify_height", min = 1F, max = 10F, step = 1F)
     var notifyHeight = 3
 
-    @Slider(title = "Check Height", min = 1F, max = 30F, step = 1F)
+    @Slider(title = "evergreenhud.block_above.check_height", min = 1F, max = 30F, step = 1F)
     var checkHeight = 10
 
     override fun setup() {

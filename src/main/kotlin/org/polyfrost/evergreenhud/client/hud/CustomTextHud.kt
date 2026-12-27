@@ -19,7 +19,7 @@ class CustomTextHud : TextHud(
     category = Category.INFO,
     prefix = "",
 ) {
-    @Text(title = "Text", description = "Shown as-is. Use new lines for multiple lines.", multiline = true)
+    @Text(title = "evergreenhud.custom_text.custom_text", description = "evergreenhud.custom_text.custom_text.description", multiline = true)
     var customText = DEFAULT_TEXT
 
     private var linesText: String? = null

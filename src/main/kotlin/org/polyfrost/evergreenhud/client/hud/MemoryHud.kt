@@ -14,15 +14,15 @@ class MemoryHud : CachedTextHud(
     suffix = " GB"
 ) {
     @RadioButton(
-        title = "Display Type",
-        options = ["Absolute", "Percentage"]
+        title = "evergreenhud.memory.display_type",
+        options = ["evergreenhud.memory.display_type.option.absolute", "evergreenhud.memory.display_type.option.percentage"]
     )
     var displayType = 0
 
-    @Switch(title = "Trailing Zeros")
+    @Switch(title = "evergreenhud.memory.trailing_zeros")
     var trailingZeros = false
 
-    @Number(title = "Update Frequency (requires restart)", min = 0.5F, max = 5F)
+    @Number(title = "evergreenhud.memory.update_frequency", min = 0.5F, max = 5F)
     var updateFrequency = 0.5F
 
     private val df: DecimalFormat get() = decimalFormat(1, trailingZeros, displayType == 1)

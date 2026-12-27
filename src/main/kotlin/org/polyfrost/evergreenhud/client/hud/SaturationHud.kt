@@ -13,7 +13,7 @@ class SaturationHud : GenericNumberHud(
     category = Category.INFO,
     defaultValue = 5f,
 ) {
-    @RangeSlider(title = "Show HUD Within Saturation Range", description = "Show the Saturation HUD only within a specific range. 0-20 always shows.", min = 0F, max = 20F, step = 1F, subcategory = "Visibility")
+    @RangeSlider(title = "evergreenhud.saturation.show_range", description = "evergreenhud.saturation.show_range.description", min = 0F, max = 20F, step = 1F, subcategory = "evergreenhud.category.visibility")
     private var showRange = floatArrayOf(0f, 20f)
 
     private var handler: EventHandler<*>? = null

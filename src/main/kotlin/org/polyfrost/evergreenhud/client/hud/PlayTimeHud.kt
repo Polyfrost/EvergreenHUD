@@ -16,7 +16,7 @@ class PlayTimeHud : CachedTextHud(
 ) {
     private val start = System.nanoTime()
 
-    @Switch(title = "Show Seconds")
+    @Switch(title = "evergreenhud.play_time.seconds")
     var seconds = true
 
     override fun setup() {

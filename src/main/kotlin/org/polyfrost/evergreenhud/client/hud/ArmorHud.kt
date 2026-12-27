@@ -91,66 +91,66 @@ class ArmorHud : Hud(
     }
 
     @RadioButton(
-        title = "Style",
-        description = "Vanilla draws the items in a hotbar, taken from your resource pack.",
-        options = ["Custom", "Vanilla"],
+        title = "evergreenhud.armor.style",
+        description = "evergreenhud.armor.style.description",
+        options = ["evergreenhud.armor.style.option.custom", "evergreenhud.armor.style.option.vanilla"],
     )
     var style = CUSTOM
 
-    @Switch(title = "Helmet")
+    @Switch(title = "evergreenhud.armor.show_helmet")
     var showHelmet = true
 
-    @Switch(title = "Chestplate")
+    @Switch(title = "evergreenhud.armor.show_chestplate")
     var showChestplate = true
 
-    @Switch(title = "Leggings")
+    @Switch(title = "evergreenhud.armor.show_leggings")
     var showLeggings = true
 
-    @Switch(title = "Boots")
+    @Switch(title = "evergreenhud.armor.show_boots")
     var showBoots = true
 
-    @Switch(title = "Main Hand")
+    @Switch(title = "evergreenhud.armor.show_main_hand")
     var showMainHand = true
 
     //? if > 1.8.9 {
-    @Switch(title = "Off Hand")
+    @Switch(title = "evergreenhud.armor.show_offhand")
     var showOffhand = true
     //?}
 
-    @Slider(title = "Padding", min = 0F, max = 20F, step = 1F)
+    @Slider(title = "evergreenhud.armor.padding", min = 0F, max = 20F, step = 1F)
     var padding = 5f
 
-    @RadioButton(title = "Direction", options = ["Horizontal", "Vertical"])
+    @RadioButton(title = "evergreenhud.armor.direction", options = ["evergreenhud.armor.direction.option.horizontal", "evergreenhud.armor.direction.option.vertical"])
     var direction = HORIZONTAL
 
-    @Switch(title = "Reversed")
+    @Switch(title = "evergreenhud.armor.reversed")
     var reversed = false
 
-    @Switch(title = "Item Decorations", description = "Vanilla durability bar and stack count.")
+    @Switch(title = "evergreenhud.armor.show_decorations", description = "evergreenhud.armor.show_decorations.description")
     var showDecorations = true
 
-    @Switch(title = "Bow Arrow Count", description = "Show the number of arrows you carry on a held bow, where the stack count would be.")
+    @Switch(title = "evergreenhud.armor.show_arrow_count", description = "evergreenhud.armor.show_arrow_count.description")
     var showArrowCount = true
 
     @Switch(
-        title = "Held Item Count",
-        description = "Show how many of the held item you carry, where the stack count would be.",
+        title = "evergreenhud.armor.count_held",
+        description = "evergreenhud.armor.count_held.description",
     )
     var countHeld = false
 
-    @Dropdown(title = "Extra Info", options = ["None", "Durability", "Durability %", "Item Name", "Item Count"])
+    @Dropdown(title = "evergreenhud.armor.extra_info", options = ["evergreenhud.armor.extra_info.option.none", "evergreenhud.armor.extra_info.option.durability", "evergreenhud.armor.extra_info.option.durability_percent", "evergreenhud.armor.extra_info.option.item_name", "evergreenhud.armor.extra_info.option.item_count"])
     var extraInfo = 0
 
-    @Dropdown(title = "Text Position", options = ["Left", "Right", "Above", "Below"])
+    @Dropdown(title = "evergreenhud.armor.text_position", options = ["evergreenhud.armor.text_position.option.left", "evergreenhud.armor.text_position.option.right", "evergreenhud.armor.text_position.option.above", "evergreenhud.armor.text_position.option.below"])
     var textPosition = RIGHT
 
-    @Switch(title = "Dynamic Durability Color", description = "Fade the durability text between two colors as the item wears down.")
+    @Switch(title = "evergreenhud.armor.dynamic_color", description = "evergreenhud.armor.dynamic_color.description")
     var dynamicColor = false
 
-    @Color(title = "Full Durability Color")
+    @Color(title = "evergreenhud.armor.full_durability_color")
     var fullDurabilityColor = PolyColor(0xFFFFFFFF.toInt())
 
-    @Color(title = "Empty Durability Color")
+    @Color(title = "evergreenhud.armor.empty_durability_color")
     var emptyDurabilityColor = PolyColor(0xFFFF5555.toInt())
 
     private class Slot(val stack: ItemStack, val inHand: Boolean)

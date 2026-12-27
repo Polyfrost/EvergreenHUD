@@ -23,10 +23,10 @@ class TpsHud : GenericNumberHud(
     title = "TPS",
     category = Category.INFO,
 ) {
-    @Text(title = "Format String", description = "Use #tps for the current tps, #avg for the average, #low for the lowest. Average and lowest reset when you change server.")
+    @Text(title = "evergreenhud.tps.format_string", description = "evergreenhud.tps.format_string.description")
     private var formatString = "#tps"
 
-    @Switch(title = "Color By Value", description = "Colours the value green at the server's tick rate (usually 20), fading to red at 75% of that or lower.", subcategory = "Colors")
+    @Switch(title = "evergreenhud.tps.color_by_value", description = "evergreenhud.tps.color_by_value.description", subcategory = "evergreenhud.category.colors")
     private var colorByValue = false
 
     private var useTickPings = false

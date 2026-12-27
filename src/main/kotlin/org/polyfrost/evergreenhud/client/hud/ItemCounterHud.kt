@@ -98,55 +98,55 @@ class ItemCounterHud : Hud(
     }
 
     @ItemList(
-        title = "Item",
-        description = "The item to count.",
+        title = "evergreenhud.item_counter.item",
+        description = "evergreenhud.item_counter.item.description",
         maxEntries = 1,
         reorderable = false,
-        addText = "Select Item",
+        addText = "evergreenhud.item_counter.item.add_text",
     )
     var item = arrayOf("minecraft:diamond")
 
     @Switch(
-        title = "Count Held Item",
-        description = "Count whatever item is in your main hand, following it as you switch items.",
+        title = "evergreenhud.item_counter.count_held",
+        description = "evergreenhud.item_counter.count_held.description",
     )
     var countHeld = false
 
-    @Dropdown(title = "Potion", description = "Which potion variant to count.", options = [ANY_POTION_LABEL])
+    @Dropdown(title = "evergreenhud.item_counter.potion", description = "evergreenhud.item_counter.potion.description", options = [ANY_POTION_LABEL])
     var potion = ANY_POTION
 
-    @Switch(title = "Show Icon")
+    @Switch(title = "evergreenhud.item_counter.show_icon")
     var showIcon = true
 
-    @Switch(title = "Show Item Name")
+    @Switch(title = "evergreenhud.item_counter.show_name")
     var showName = false
 
-    @Dropdown(title = "Count Format", options = ["Total", "Stacks + Remainder"])
+    @Dropdown(title = "evergreenhud.item_counter.format", options = ["evergreenhud.item_counter.format.option.total", "evergreenhud.item_counter.format.option.stacks_plus_remainder"])
     var format = TOTAL
 
     @Dropdown(
-        title = "Durability Display",
-        description = "For items that take damage, show the remaining durability instead of the count.",
-        options = ["Off", "Number", "Percent"],
+        title = "evergreenhud.item_counter.durability_display",
+        description = "evergreenhud.item_counter.durability_display.description",
+        options = ["evergreenhud.item_counter.durability_display.option.off", "evergreenhud.item_counter.durability_display.option.number", "evergreenhud.item_counter.durability_display.option.percent"],
     )
     var durabilityDisplay = DURABILITY_OFF
 
-    @Switch(title = "Count Shulker Contents", description = "Also count matching items inside shulker boxes.")
+    @Switch(title = "evergreenhud.item_counter.count_shulkers", description = "evergreenhud.item_counter.count_shulkers.description")
     var countShulkers = false
 
     @Switch(
-        title = "Count Ender Chest",
-        description = "Also count matching items in your ender chest, as of the last time you opened it.",
+        title = "evergreenhud.item_counter.count_ender_chest",
+        description = "evergreenhud.item_counter.count_ender_chest.description",
     )
     var countEnderChest = false
 
-    @Switch(title = "Hide When Empty", description = "Hide the HUD while you carry none of the item.")
+    @Switch(title = "evergreenhud.item_counter.hide_when_empty", description = "evergreenhud.item_counter.hide_when_empty.description")
     var hideWhenEmpty = false
 
     @Dropdown(
-        title = "Empty Hand Icon",
-        description = "Icon shown while Count Held Item is on and your hand is empty.",
-        options = ["Smooth", "Vanilla"],
+        title = "evergreenhud.item_counter.empty_hand_icon",
+        description = "evergreenhud.item_counter.empty_hand_icon.description",
+        options = ["evergreenhud.item_counter.empty_hand_icon.option.smooth", "evergreenhud.item_counter.empty_hand_icon.option.vanilla"],
     )
     var emptyHandIcon = 0
 
@@ -172,7 +172,7 @@ class ItemCounterHud : Hud(
 
     override fun canMergeBackground(): Boolean = true
 
-    @Button(title = "Use Held Item", description = "Count whatever you are currently holding.")
+    @Button(title = "evergreenhud.item_counter.use_held_item", description = "evergreenhud.item_counter.use_held_item.description")
     fun useHeldItem() {
         val held = mc.player?.mainHandItem?.takeIf { !it.isEmpty } ?: return
         //~ if = 1.8.9 'BuiltInRegistries.ITEM' -> 'Item.REGISTRY'

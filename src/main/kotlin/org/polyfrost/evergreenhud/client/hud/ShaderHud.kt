@@ -16,16 +16,16 @@ class ShaderHud : CachedTextHud(
     category = Category.INFO,
     prefix = "Shaders: ",
 ) {
-    @Text(title = "No Shaders Text", description = "Shown while shaders are turned off.")
+    @Text(title = "evergreenhud.shader.no_shaders_text", description = "evergreenhud.shader.no_shaders_text.description")
     var noShadersText = "None"
 
-    @Switch(title = "Hide When Disabled", description = "Hide the HUD entirely while shaders are turned off.")
+    @Switch(title = "evergreenhud.shader.hide_when_disabled", description = "evergreenhud.shader.hide_when_disabled.description")
     var hideWhenDisabled = false
 
-    @Switch(title = "Hide File Extension", description = "Trim the .zip from packs which are still zipped up.")
+    @Switch(title = "evergreenhud.shader.hide_extension", description = "evergreenhud.shader.hide_extension.description")
     var hideExtension = true
 
-    @Switch(title = "Show Shader Mod", description = "Show which mod the pack is loaded by, such as Iris.")
+    @Switch(title = "evergreenhud.shader.show_shader_mod", description = "evergreenhud.shader.show_shader_mod.description")
     var showShaderMod = false
 
     override val defaultText: String by ::noShadersText

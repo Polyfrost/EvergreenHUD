@@ -23,13 +23,13 @@ class PopComboHud : CachedTextHud(
     suffix = " pops",
     defaultText = "0",
 ) {
-    @Slider(title = "Discard Time", description = "Reset the combo when you have not hit or popped your target for this many seconds.", min = 1F, max = 30F, step = 1F)
+    @Slider(title = "evergreenhud.pop_combo.discard_time", description = "evergreenhud.pop_combo.discard_time.description", min = 1F, max = 30F, step = 1F)
     var discardTime = 10F
 
-    @Text(title = "No Pop Message")
+    @Text(title = "evergreenhud.pop_combo.no_pop_message")
     var noPopMessage = "0"
 
-    @Number(title = "Minimum Pops to Show", description = "Only show the HUD once your pop combo reaches this many pops. 0 always shows.", min = 0F, max = 100F, subcategory = "Visibility")
+    @Number(title = "evergreenhud.pop_combo.min_pops", description = "evergreenhud.pop_combo.min_pops.description", min = 0F, max = 100F, subcategory = "evergreenhud.category.visibility")
     var minPops = 0F
 
     private var handlers = emptyList<EventHandler<*>>()
