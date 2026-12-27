@@ -62,28 +62,28 @@ class DirectionHud : Hud(
     category = Category.PLAYER,
 ) {
     @Slider(
-        title = "Field of View",
-        description = "How many degrees of the compass are visible at once. Lower values scroll faster.",
+        title = "evergreenhud.direction.span",
+        description = "evergreenhud.direction.span.description",
         min = 45F, max = 270F, step = 5F
     )
     var span = 120f
 
-    @Switch(title = "Show Intercardinals", description = "Show NE, SE, SW and NW alongside N, E, S and W.")
+    @Switch(title = "evergreenhud.direction.show_intercardinals", description = "evergreenhud.direction.show_intercardinals.description")
     var showIntercardinals = true
 
-    @Switch(title = "Show Ticks")
+    @Switch(title = "evergreenhud.direction.show_ticks")
     var showTicks = true
 
-    @Switch(title = "Show Heading", description = "Show the exact bearing in degrees above the compass.")
+    @Switch(title = "evergreenhud.direction.show_heading", description = "evergreenhud.direction.show_heading.description")
     var showHeading = false
 
-    @Switch(title = "Fade Edges", description = "Fade labels out as they reach the edge of the compass.")
+    @Switch(title = "evergreenhud.direction.fade_edges", description = "evergreenhud.direction.fade_edges.description")
     var fadeEdges = true
 
-    @Color(title = "Marker Color")
+    @Color(title = "evergreenhud.direction.marker_color")
     var markerColor = PolyColor(0xFFFF5555.toInt())
 
-    @Color(title = "Tick Color")
+    @Color(title = "evergreenhud.direction.tick_color")
     var tickColor = PolyColor(0xFFAAAAAA.toInt())
 
     private data class View(
