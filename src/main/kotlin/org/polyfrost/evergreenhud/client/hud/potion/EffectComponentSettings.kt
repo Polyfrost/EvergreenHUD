@@ -30,92 +30,92 @@ class EffectComponentSettings : EffectComponentValues {
     var overriddenOptions = emptyArray<String>()
 
     @Switch(
-        title = "Separate Name/Duration Formatting",
-        description = "Format the name and duration separately instead of following the HUD's Bold, Italic and Underline text options.",
-        subcategory = "Formatting",
+        title = "evergreenhud.effect_settings.separate_formatting",
+        description = "evergreenhud.effect_settings.separate_formatting.description",
+        subcategory = "evergreenhud.category.formatting",
     )
     var separateFormatting = false
 
-    @Switch(title = "Show Icon", subcategory = "Icon")
+    @Switch(title = "evergreenhud.effect_settings.icon_enabled", subcategory = "evergreenhud.category.icon")
     override var iconEnabled = true
 
-    @Switch(title = "Blink Icon", subcategory = "Icon")
+    @Switch(title = "evergreenhud.effect_settings.icon_blink", subcategory = "evergreenhud.category.icon")
     override var iconBlink = true
 
-    @Slider(title = "Icon Spacing", description = "Spacing between the effect icon and the text", subcategory = "Icon", min = 0F, max = 10F, step = 1F)
+    @Slider(title = "evergreenhud.effect_settings.icon_spacing", description = "evergreenhud.effect_settings.icon_spacing.description", subcategory = "evergreenhud.category.icon", min = 0F, max = 10F, step = 1F)
     override var iconSpacing = 3f
 
-    @Switch(title = "Show Name", subcategory = "Name")
+    @Switch(title = "evergreenhud.effect_settings.name_enabled", subcategory = "evergreenhud.category.name")
     override var nameEnabled = true
 
-    @Text(title = "Custom Name", description = "Use #effect for the effect's name.", subcategory = "Name")
+    @Text(title = "evergreenhud.effect_settings.custom_name", description = "evergreenhud.effect_settings.custom_name.description", subcategory = "evergreenhud.category.name")
     override var customName = EFFECT_PLACEHOLDER
 
-    @Switch(title = "Blink Name", subcategory = "Name")
+    @Switch(title = "evergreenhud.effect_settings.name_blink", subcategory = "evergreenhud.category.name")
     override var nameBlink = true
 
-    @Color(title = "Name Color", subcategory = "Name")
+    @Color(title = "evergreenhud.effect_settings.name_color", subcategory = "evergreenhud.category.name")
     override var nameColor = PolyColor.rgba(255, 255, 255, 255)
 
-    @Switch(title = "Amplifier", subcategory = "Name")
+    @Switch(title = "evergreenhud.effect_settings.show_amplifier", subcategory = "evergreenhud.category.name")
     override var showAmplifier = true
 
-    @RadioButton(title = "Amplifier Style", options = ["Roman", "Arabic"], subcategory = "Name")
+    @RadioButton(title = "evergreenhud.effect_settings.amplifier_style", options = ["evergreenhud.effect_settings.amplifier_style.option.roman", "evergreenhud.effect_settings.amplifier_style.option.arabic"], subcategory = "evergreenhud.category.name")
     override var amplifierStyle = ROMAN
 
-    @RadioButton(title = "Case Type", options = ["Aa", "AA", "aa"], subcategory = "Name")
+    @RadioButton(title = "evergreenhud.effect_settings.case_type", options = ["evergreenhud.effect_settings.case_type.option.aa", "evergreenhud.effect_settings.case_type.option.aa_2", "evergreenhud.effect_settings.case_type.option.aa_3"], subcategory = "evergreenhud.category.name")
     override var caseType = 0
 
-    @MultiSelectDropdown(title = "Name Formatting", options = ["Bold", "Italic", "Underline"], subcategory = "Name")
+    @MultiSelectDropdown(title = "evergreenhud.effect_settings.name_formatting", options = ["evergreenhud.effect_settings.name_formatting.option.bold", "evergreenhud.effect_settings.name_formatting.option.italic", "evergreenhud.effect_settings.name_formatting.option.underline"], subcategory = "evergreenhud.category.name")
     override var nameFormatting = booleanArrayOf(false, false, false)
 
-    @Switch(title = "Show Duration", subcategory = "Duration")
+    @Switch(title = "evergreenhud.effect_settings.duration_enabled", subcategory = "evergreenhud.category.duration")
     override var durationEnabled = true
 
-    @Switch(title = "Blink Duration", subcategory = "Duration")
+    @Switch(title = "evergreenhud.effect_settings.duration_blink", subcategory = "evergreenhud.category.duration")
     override var durationBlink = true
 
-    @Color(title = "Duration Color", subcategory = "Duration")
+    @Color(title = "evergreenhud.effect_settings.duration_color", subcategory = "evergreenhud.category.duration")
     override var durationColor = PolyColor.rgba(255, 255, 255, 255)
 
-    @MultiSelectDropdown(title = "Duration Formatting", options = ["Bold", "Italic", "Underline"], subcategory = "Duration")
+    @MultiSelectDropdown(title = "evergreenhud.effect_settings.duration_formatting", options = ["evergreenhud.effect_settings.duration_formatting.option.bold", "evergreenhud.effect_settings.duration_formatting.option.italic", "evergreenhud.effect_settings.duration_formatting.option.underline"], subcategory = "evergreenhud.category.duration")
     override var durationFormatting = booleanArrayOf(false, false, false)
 
-    @Switch(title = "Show Effect(s)", subcategory = "Filtering")
+    @Switch(title = "evergreenhud.effect_settings.show_effects", subcategory = "evergreenhud.category.filtering")
     override var showEffects = true
 
-    @MultiSelectDropdown(title = "Ambient Effects", subcategory = "Filtering", options = ["Show all ambient", "Show all nonambient"])
+    @MultiSelectDropdown(title = "evergreenhud.effect_settings.ambient_filter", subcategory = "evergreenhud.category.filtering", options = ["evergreenhud.effect_settings.ambient_filter.option.show_all_ambient", "evergreenhud.effect_settings.ambient_filter.option.show_all_nonambient"])
     override var ambientFilter = booleanArrayOf(true, true)
 
-    @MultiSelectDropdown(title = "Effect Categories", subcategory = "Filtering", options = ["Show all beneficial", "Show all neutral", "Show all harmful"])
+    @MultiSelectDropdown(title = "evergreenhud.effect_settings.category_filter", subcategory = "evergreenhud.category.filtering", options = ["evergreenhud.effect_settings.category_filter.option.show_all_beneficial", "evergreenhud.effect_settings.category_filter.option.show_all_neutral", "evergreenhud.effect_settings.category_filter.option.show_all_harmful"])
     override var categoryFilter = booleanArrayOf(true, true, true)
 
-    @MultiSelectDropdown(title = "Permanent Effects", subcategory = "Filtering", options = ["Show all permanent", "Show all finite"])
+    @MultiSelectDropdown(title = "evergreenhud.effect_settings.permanent_effects", subcategory = "evergreenhud.category.filtering", options = ["evergreenhud.effect_settings.permanent_effects.option.show_all_permanent", "evergreenhud.effect_settings.permanent_effects.option.show_all_finite"])
     override var permanentEffects = booleanArrayOf(true, true)
 
     @RangeNumberList(
-        title = "Duration Ranges",
-        description = "Only show effects with this many seconds left, in any of these ranges. Only applies to finite effects, permanent effects are controlled by Permanent Effects. Leave empty to show every duration.",
-        subcategory = "Filtering",
+        title = "evergreenhud.effect_settings.duration_range",
+        description = "evergreenhud.effect_settings.duration_range.description",
+        subcategory = "evergreenhud.category.filtering",
         min = 0F,
         max = MAX_DURATION_SECONDS,
         reorderable = false,
-        addText = "Add duration range",
+        addText = "evergreenhud.effect_settings.duration_range.add_text",
     )
     override var durationRange = floatArrayOf()
 
     @RangeNumberList(
-        title = "Amplifier Ranges",
-        description = "Only show effects with an amplifier in any of these ranges, where 0 is level I. Leave empty to show every amplifier.",
-        subcategory = "Filtering",
+        title = "evergreenhud.effect_settings.amplifier_range",
+        description = "evergreenhud.effect_settings.amplifier_range.description",
+        subcategory = "evergreenhud.category.filtering",
         min = 0F,
         max = MAX_AMPLIFIER,
         reorderable = false,
-        addText = "Add amplifier range",
+        addText = "evergreenhud.effect_settings.amplifier_range.add_text",
     )
     override var amplifierRange = floatArrayOf()
 
-    @Slider(title = "Blink Threshold (s)", subcategory = "Blinking", min = 0F, max = 60F, step = 1F)
+    @Slider(title = "evergreenhud.effect_settings.blink_threshold", subcategory = "evergreenhud.category.blinking", min = 0F, max = 60F, step = 1F)
     override var blinkThreshold = 10f
 
     fun copyFrom(other: EffectComponentSettings) {
