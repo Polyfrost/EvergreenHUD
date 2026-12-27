@@ -175,103 +175,103 @@ class LyricsHud : Hud(
     title = "Lyrics",
     category = Category.INFO,
 ) {
-    @Number(title = "Lines Before", min = 0f, max = 5f)
+    @Number(title = "evergreenhud.lyrics.lines_before", min = 0f, max = 5f)
     var linesBefore = 1
 
-    @Number(title = "Lines After", min = 0f, max = 5f)
+    @Number(title = "evergreenhud.lyrics.lines_after", min = 0f, max = 5f)
     var linesAfter = 1
 
-    @Switch(title = "Match Media Player Width", description = "Same width as the Media Player.")
+    @Switch(title = "evergreenhud.lyrics.match_media_width", description = "evergreenhud.lyrics.match_media_width.description")
     var matchMediaWidth = true
 
-    @Switch(title = "Wrap Text", description = "Wraps long lines. Off cuts them off at the edge.")
+    @Switch(title = "evergreenhud.lyrics.wrap_text", description = "evergreenhud.lyrics.wrap_text.description")
     var wrapText = true
 
-    @Switch(title = "Word Sync", description = "Highlights word by word. Off highlights whole lines.")
+    @Switch(title = "evergreenhud.lyrics.word_sync", description = "evergreenhud.lyrics.word_sync.description")
     var wordSync = true
 
     @Switch(
-        title = "Estimate Word Timing",
-        description = "Guesses word timing for lyrics that only time whole lines.",
+        title = "evergreenhud.lyrics.estimate_words",
+        description = "evergreenhud.lyrics.estimate_words.description",
     )
     var estimateWords = true
 
-    @Switch(title = "Word Motion", description = "Animates words as they are sung.")
+    @Switch(title = "evergreenhud.lyrics.word_bounce", description = "evergreenhud.lyrics.word_bounce.description")
     var wordBounce = true
 
-    @Switch(title = "Word Glow", description = "Glows words as they are sung.")
+    @Switch(title = "evergreenhud.lyrics.word_glow", description = "evergreenhud.lyrics.word_glow.description")
     var wordGlow = true
 
-    @Slider(title = "Timing Offset", description = "In milliseconds. Raise if lyrics are late.", min = -2000f, max = 2000f, step = 50f)
+    @Slider(title = "evergreenhud.lyrics.offset_ms", description = "evergreenhud.lyrics.offset_ms.description", min = -2000f, max = 2000f, step = 50f)
     var offsetMs = 0f
 
-    @Switch(title = "Show Plain Lyrics", description = "Shows lyrics without timing when there are no synced ones. They scroll at a steady speed.")
+    @Switch(title = "evergreenhud.lyrics.show_plain", description = "evergreenhud.lyrics.show_plain.description")
     var showPlain = false
 
     @Dropdown(
-        title = "Text Color Source",
-        description = "Color of the lyrics.",
-        options = ["Text Color", "Custom", "Album Art", "Album Art Average"],
-        subcategory = "Colors",
+        title = "evergreenhud.lyrics.text_source",
+        description = "evergreenhud.lyrics.text_source.description",
+        options = ["evergreenhud.lyrics.text_source.option.text_color", "evergreenhud.lyrics.text_source.option.custom", "evergreenhud.lyrics.text_source.option.album_art", "evergreenhud.lyrics.text_source.option.album_art_average"],
+        subcategory = "evergreenhud.category.colors",
     )
     var textSource = 0
 
-    @Color(title = "Upcoming Words Color", description = "Unsung words in the current line.", subcategory = "Colors")
+    @Color(title = "evergreenhud.lyrics.unsung_color", description = "evergreenhud.lyrics.unsung_color.description", subcategory = "evergreenhud.category.colors")
     var unsungColor = PolyColor(0x80FFFFFF.toInt())
 
-    @Color(title = "Other Lines Color", subcategory = "Colors")
+    @Color(title = "evergreenhud.lyrics.other_color", subcategory = "evergreenhud.category.colors")
     var otherColor = PolyColor(0x59FFFFFF)
 
-    @Slider(title = "Album Text Saturation", description = "In percent.", min = 0f, max = 200f, step = 5f, subcategory = "Colors")
+    @Slider(title = "evergreenhud.lyrics.album_text_saturation", description = "evergreenhud.lyrics.album_text_saturation.description", min = 0f, max = 200f, step = 5f, subcategory = "evergreenhud.category.colors")
     var albumTextSaturation = 100f
 
-    @Slider(title = "Album Text Lightness", description = "Positive is lighter, negative is darker.", min = -100f, max = 100f, step = 5f, subcategory = "Colors")
+    @Slider(title = "evergreenhud.lyrics.album_text_lightness", description = "evergreenhud.lyrics.album_text_lightness.description", min = -100f, max = 100f, step = 5f, subcategory = "evergreenhud.category.colors")
     var albumTextLightness = 0f
 
     @Dropdown(
-        title = "Highlight Source",
-        description = "Color of sung words.",
-        options = ["Same as Text", "Accent Color", "Album Art", "Album Art Average"],
-        subcategory = "Colors",
+        title = "evergreenhud.lyrics.highlight_source",
+        description = "evergreenhud.lyrics.highlight_source.description",
+        options = ["evergreenhud.lyrics.highlight_source.option.same_as_text", "evergreenhud.lyrics.highlight_source.option.accent_color", "evergreenhud.lyrics.highlight_source.option.album_art", "evergreenhud.lyrics.highlight_source.option.album_art_average"],
+        subcategory = "evergreenhud.category.colors",
     )
     var highlightSource = 0
 
-    @Color(title = "Accent Color", subcategory = "Colors")
+    @Color(title = "evergreenhud.lyrics.accent_color", subcategory = "evergreenhud.category.colors")
     var accentColor = PolyColor(0xFF7CE0A8.toInt())
 
     @DraggableList(
-        title = "Providers",
-        description = "Lyrics sites to try, in order.",
-        subcategory = "Providers",
+        title = "evergreenhud.lyrics.providers",
+        description = "evergreenhud.lyrics.providers.description",
+        subcategory = "evergreenhud.category.providers",
         checkable = true,
         options = [LyricsProviders.LRC_RED, LyricsProviders.LRCLIB, LyricsProviders.KUGOU, LyricsProviders.NETEASE],
     )
     var providers = LyricsProviders.DEFAULT.toTypedArray()
 
     @Dropdown(
-        title = "Script",
-        description = "For languages like Japanese. Original keeps the song's own writing. Romanized uses Latin letters.",
-        options = ["Any", "Original", "Romanized"],
-        subcategory = "Providers",
+        title = "evergreenhud.lyrics.script",
+        description = "evergreenhud.lyrics.script.description",
+        options = ["evergreenhud.lyrics.script.option.any", "evergreenhud.lyrics.script.option.original", "evergreenhud.lyrics.script.option.romanized"],
+        subcategory = "evergreenhud.category.providers",
     )
     var script = 0
 
-    @Switch(title = "Show Provider", description = "Shows where the lyrics came from.", subcategory = "Providers")
+    @Switch(title = "evergreenhud.lyrics.show_provider", description = "evergreenhud.lyrics.show_provider.description", subcategory = "evergreenhud.category.providers")
     var showProvider = false
 
-    @Switch(title = "Album Art Background", description = "Blurred album art behind the lyrics.", subcategory = "Background")
+    @Switch(title = "evergreenhud.lyrics.art_background", description = "evergreenhud.lyrics.art_background.description", subcategory = "evergreenhud.category.background")
     var artBackground = false
 
-    @Slider(title = "Album Art Blur", min = 0f, max = 20f, step = 1f, subcategory = "Background")
+    @Slider(title = "evergreenhud.lyrics.art_background_blur", min = 0f, max = 20f, step = 1f, subcategory = "evergreenhud.category.background")
     var artBackgroundBlur = 8f
 
-    @Slider(title = "Album Art Opacity", min = 0f, max = 100f, step = 5f, subcategory = "Background")
+    @Slider(title = "evergreenhud.lyrics.art_background_opacity", min = 0f, max = 100f, step = 5f, subcategory = "evergreenhud.category.background")
     var artBackgroundOpacity = 100f
 
-    @Switch(title = "Only Show in GUIs", description = "Only shows while a screen like chat, or the tab list, is open.", subcategory = "Visibility")
+    @Switch(title = "evergreenhud.lyrics.only_in_guis", description = "evergreenhud.lyrics.only_in_guis.description", subcategory = "evergreenhud.category.visibility")
     var onlyInGuis = false
 
-    @Switch(title = "Pop In Animation", description = "Fades the lyrics in when a screen opens.", subcategory = "Visibility")
+    @Switch(title = "evergreenhud.lyrics.pop_in", description = "evergreenhud.lyrics.pop_in.description", subcategory = "evergreenhud.category.visibility")
     var popIn = true
 
     private val _staticW = mutableFloatStateOf(0f)
