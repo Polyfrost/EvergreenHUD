@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- 1.8.9: the Ping HUD now measures the connection you are playing on, instead of opening a new connection to the server each time
+
 ## [3.10.7] - 2026-12-26
 
 ### Changed
