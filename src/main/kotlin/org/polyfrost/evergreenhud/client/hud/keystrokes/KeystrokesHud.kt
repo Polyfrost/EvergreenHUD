@@ -301,8 +301,14 @@ class KeystrokesHud : Hud(
         if (!showClicks || cpsMode == CPS_NONE) return
         val o = mc.options ?: return
         val now = System.nanoTime()
-        if (matches(o.keyAttack)) keys.attackClicks.add(now)
-        if (matches(o.keyUse)) keys.useClicks.add(now)
+        if (matches(o.keyAttack)) addClick(keys.attackClicks, now)
+        if (matches(o.keyUse)) addClick(keys.useClicks, now)
+    }
+
+    // update does not run while the HUD is hidden, so old clicks are dropped here too
+    private fun addClick(clicks: ArrayList<Long>, now: Long) {
+        clicks.fastRemoveIfReversed { now - it > 1_000_000_000 }
+        clicks.add(now)
     }
 
     override fun update(): Boolean {
