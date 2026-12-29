@@ -205,7 +205,7 @@ class ItemCounterHud : Hud(
         hideIf("item") { countHeld }
         hideIf("useHeldItem") { countHeld }
         hideIf("potion") { countHeld || currentItem()?.hasPotionContents != true }
-        tickHandler = eventHandler { _: TickEvent.End -> if (!effectivelyHidden || HudManager.isEditing) updateAndRecalculate() }
+        tickHandler = eventHandler { _: TickEvent.End -> if (!effectivelyHidden || keepBgWhenHidden || HudManager.isEditing) updateAndRecalculate() }
     }
 
     override fun updateFrequency(): Long = if (isReal) Long.MAX_VALUE else -1L

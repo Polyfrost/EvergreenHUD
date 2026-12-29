@@ -139,7 +139,7 @@ class ItemTrackerHud : Hud(
         if (!isReal) return
         tickHandler = eventHandler { _: TickEvent.End ->
             track()
-            if (!effectivelyHidden || HudManager.isEditing) updateAndRecalculate()
+            if (!effectivelyHidden || keepBgWhenHidden || HudManager.isEditing) updateAndRecalculate()
         }
         for (option in listOf("spacing", "textPosition", "showIcon")) {
             addCallback(option) { rev.intValue++ }
