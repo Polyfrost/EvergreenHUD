@@ -496,6 +496,7 @@ class MediaHud : Hud(
         livePosition = info !== EXAMPLE
         val positionKnown = !info.positionEstimated || info.lengthMs > 0L
         val position = when {
+            seekPosition == SEEK_HIDDEN -> 0L
             info === EXAMPLE -> info.positionMs
             positionKnown -> steppedPosition(smoothPosition(info), info)
             else -> 0L
