@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Updated to OneConfig 1.13.0 and PolyCompose 3.3.0
 - The Position HUD no longer updates while it is hidden
+- The Resource Pack HUD now only opens the packs it needs to, which avoids a stutter with many packs
 
 ### Fixed
 
