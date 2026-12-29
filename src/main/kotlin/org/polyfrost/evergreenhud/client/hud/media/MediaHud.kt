@@ -496,6 +496,7 @@ class MediaHud : Hud(
         livePosition = info !== EXAMPLE
         val positionKnown = !info.positionEstimated || info.lengthMs > 0L
         val position = when {
+            seekPosition == SEEK_HIDDEN -> 0L
             info === EXAMPLE -> info.positionMs
             positionKnown -> steppedPosition(smoothPosition(info), info)
             else -> 0L
@@ -760,7 +761,8 @@ class MediaHud : Hud(
                 fontName = cardFont(),
                 shadow = showShadow,
                 hovered = hoveredButton(),
-                scrollOffset = scrollOffset.floatValue,
+                // read while drawing so that a scrolling title does not recompose the card
+                scrollOffset = { scrollOffset.floatValue },
                 scale = scale,
                 textWidth = textWidth,
                 backdrop = backdrop,

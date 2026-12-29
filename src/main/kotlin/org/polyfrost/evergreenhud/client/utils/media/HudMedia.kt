@@ -95,6 +95,7 @@ object HudMedia {
         KeyframeSync.register(ART_CHANNEL) { liveArt()?.base64 }
         drawnHandler = eventHandler { _: TickEvent.End ->
             watcher.fastUpdates = System.nanoTime() - lastDrawn < DRAWN_GRACE_NS
+            if (watcher.art == null) loaded = null
         }
         watcher.acquire()
     }

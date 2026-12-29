@@ -27,6 +27,7 @@ import java.awt.geom.Area
 import java.awt.geom.Ellipse2D
 import java.awt.geom.Path2D
 import java.awt.geom.RoundRectangle2D
+import java.util.WeakHashMap
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -186,9 +187,12 @@ private const val ICON_TIP_INSET = 0.8f
 val PLAY_GLYPH = PolyColor(0xFF101014.toInt())
 private const val BLUR_CACHE_SIZE = 4
 
-private val blurCache = object : LinkedHashMap<Pair<PolyBitmap, Int>, PolyBitmap>(BLUR_CACHE_SIZE * 2, 0.75f, true) {
-    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<PolyBitmap, Int>, PolyBitmap>?): Boolean = size > BLUR_CACHE_SIZE
+private class Blurs : LinkedHashMap<Int, PolyBitmap>(BLUR_CACHE_SIZE * 2, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, PolyBitmap>?): Boolean = size > BLUR_CACHE_SIZE
 }
+
+// weak, so a cover's blurs go away with the cover
+private val blurCache = WeakHashMap<PolyBitmap, Blurs>()
 
 @Composable
 fun MediaCard(
@@ -197,7 +201,7 @@ fun MediaCard(
     fontName: String?,
     shadow: Boolean,
     hovered: Int,
-    scrollOffset: Float,
+    scrollOffset: () -> Float,
     scale: Float,
     textWidth: Float = textWidth(state, fontName),
     backdrop: MediaCardBackdrop? = null,
@@ -328,7 +332,7 @@ internal fun Hud.mediaMergePiece(originX: Float, originY: Float, scale: Float): 
 
 private fun blurred(art: PolyBitmap, sigma: Float): PolyBitmap {
     val halfSteps = (sigma / blurFactor(art) * 2f).roundToInt()
-    return blurCache.getOrPut(art to halfSteps) {
+    return blurCache.getOrPut(art, ::Blurs).getOrPut(halfSteps) {
         val source = HudMedia.artBlurSource?.takeIf { it.art === art } ?: blurSource(art)
         blur(source, halfSteps / 2f)
     }
@@ -490,7 +494,7 @@ private fun RenderContext.drawLabels(
     colors: MediaCardColors,
     fontName: String?,
     shadow: Boolean,
-    scrollOffset: Float,
+    scrollOffset: () -> Float,
     bounce: Boolean,
 ) {
     val text = colors.title
@@ -499,10 +503,11 @@ private fun RenderContext.drawLabels(
     if (titleWidth <= textWidth) {
         with(title) { draw(state.title, left, TITLE_BASELINE, text) }
     } else {
+        val scrolled = left - scrollOffset()
         save()
         clipRect(left, -MediaCardLayout.INSET, textWidth, ARTIST_BASELINE + MediaCardLayout.INSET)
-        with(title) { draw(state.title, left - scrollOffset, TITLE_BASELINE, text) }
-        if (!bounce) with(title) { draw(state.title, left - scrollOffset + (titleWidth + SCROLL_GAP), TITLE_BASELINE, text) }
+        with(title) { draw(state.title, scrolled, TITLE_BASELINE, text) }
+        if (!bounce) with(title) { draw(state.title, scrolled + (titleWidth + SCROLL_GAP), TITLE_BASELINE, text) }
         restore()
     }
     if (state.artist.isEmpty()) return

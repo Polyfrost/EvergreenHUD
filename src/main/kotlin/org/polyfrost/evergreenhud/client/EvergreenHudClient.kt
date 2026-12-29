@@ -77,6 +77,7 @@ import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.TextHud
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
+import java.lang.ref.WeakReference
 
 object EvergreenHudClient : ClientModInitializer {
     override fun onInitializeClient() {
@@ -140,7 +141,7 @@ object EvergreenHudClient : ClientModInitializer {
     private const val DUPLICATE_HURT_WINDOW_MS = 50L
 
     @Volatile
-    private var lastAttacker: Entity? = null
+    private var lastAttacker: WeakReference<Entity>? = null
 
     @Volatile
     private var lastTargetId = -1
@@ -152,7 +153,7 @@ object EvergreenHudClient : ClientModInitializer {
         settledAttackHandler { event: AttackEntityEvent ->
             if (event.cancelled || mc.player?.isSpectator == true) return@settledAttackHandler
             val target = event.getTarget<Any>() as? Entity ?: return@settledAttackHandler
-            lastAttacker = event.getPlayer<Any>() as? Entity
+            lastAttacker = (event.getPlayer<Any>() as? Entity)?.let(::WeakReference)
             lastTargetId = target.uniqueEntityId
             lastAttackTime = System.currentTimeMillis()
         }
@@ -184,7 +185,7 @@ object EvergreenHudClient : ClientModInitializer {
         val now = System.currentTimeMillis()
 
         val attacker = world.getEntity(causeId)
-            ?: lastAttacker?.takeIf {
+            ?: lastAttacker?.get()?.takeIf {
                 lastTargetId == targetId && now - lastAttackTime <= ATTACK_CORRELATION_WINDOW_MS
             }
 
