@@ -10,7 +10,7 @@ EvergreenHUD adds around 40 HUD elements to the OneConfig HUD editor. Place, sca
 ### Elements
 
 - Combat: CPS, Keystrokes, Mouse Strokes, Combo, Reach, Block Place Count
-- Player: Armor Status, Potion Effects, Inventory, Item Counter, Item Tracker, Item Lore, Saturation, Player Preview, Player Head
+- Player: Armor Status, Potion Effects, Inventory, Item Counter, Item Tracker, Item Lore, Health, Saturation, Player Preview, Player Head
 - World: Position, Facing, Direction, Speed, Biome, Block Above, Day, In Game Time, Entity Counter
 - Performance: FPS, Ping, TPS, Memory, Server Address, Play Time, Resource Pack
 - Clocks: Clock, Digital Clock
