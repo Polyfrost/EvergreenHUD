@@ -124,7 +124,7 @@ class PositionHud : GenericNumberHud(
             updateWhenChanged("displayMode")
             updateWhenChanged("dimensionMode")
             updateWhenChanged("perAxisColors")
-            tickHandler = eventHandler { _: TickEvent.End -> updateAndRecalculate() }
+            tickHandler = eventHandler { _: TickEvent.End -> if (!effectivelyHidden || HudManager.isEditing) updateAndRecalculate() }
 
             hideIf("alignDirection") { !showDirection || displayMode != 0 }
             hideIf("perAxisColors") { !showAxis }

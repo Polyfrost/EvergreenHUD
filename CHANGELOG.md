@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Updated to OneConfig 1.13.0 and PolyCompose 3.3.0
+- The Position HUD no longer updates while it is hidden
 
 ### Fixed
 
