@@ -329,6 +329,7 @@ internal fun Hud.mediaMergePiece(originX: Float, originY: Float, scale: Float): 
 private fun blurred(art: PolyBitmap, sigma: Float): PolyBitmap {
     val halfSteps = (sigma / blurFactor(art) * 2f).roundToInt()
     return blurCache.getOrPut(art to halfSteps) {
+        blurCache.keys.removeIf { it.first !== art }
         val source = HudMedia.artBlurSource?.takeIf { it.art === art } ?: blurSource(art)
         blur(source, halfSteps / 2f)
     }
