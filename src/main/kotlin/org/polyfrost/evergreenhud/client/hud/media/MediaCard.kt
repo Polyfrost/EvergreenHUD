@@ -197,7 +197,7 @@ fun MediaCard(
     fontName: String?,
     shadow: Boolean,
     hovered: Int,
-    scrollOffset: Float,
+    scrollOffset: () -> Float,
     scale: Float,
     textWidth: Float = textWidth(state, fontName),
     backdrop: MediaCardBackdrop? = null,
@@ -491,7 +491,7 @@ private fun RenderContext.drawLabels(
     colors: MediaCardColors,
     fontName: String?,
     shadow: Boolean,
-    scrollOffset: Float,
+    scrollOffset: () -> Float,
     bounce: Boolean,
 ) {
     val text = colors.title
@@ -500,10 +500,11 @@ private fun RenderContext.drawLabels(
     if (titleWidth <= textWidth) {
         with(title) { draw(state.title, left, TITLE_BASELINE, text) }
     } else {
+        val scrolled = left - scrollOffset()
         save()
         clipRect(left, -MediaCardLayout.INSET, textWidth, ARTIST_BASELINE + MediaCardLayout.INSET)
-        with(title) { draw(state.title, left - scrollOffset, TITLE_BASELINE, text) }
-        if (!bounce) with(title) { draw(state.title, left - scrollOffset + (titleWidth + SCROLL_GAP), TITLE_BASELINE, text) }
+        with(title) { draw(state.title, scrolled, TITLE_BASELINE, text) }
+        if (!bounce) with(title) { draw(state.title, scrolled + (titleWidth + SCROLL_GAP), TITLE_BASELINE, text) }
         restore()
     }
     if (state.artist.isEmpty()) return

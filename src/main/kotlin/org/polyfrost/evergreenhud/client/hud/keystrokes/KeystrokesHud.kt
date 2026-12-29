@@ -509,14 +509,15 @@ class KeystrokesHud : Hud(
     }
 
     @Composable
-    private fun KeyBackground(progress: Float, w: Float, h: Float) {
+    private fun KeyBackground(progress: KeyFade, w: Float, h: Float) {
         keys.rev.intValue
-        val color = keyBg(progress)
         val radius = bgRadius.coerceAtLeast(0f)
         val stroke = if (showBackground && borderEnabled) borderSize else 0f
         val strokeColor = borderPolyColor
-        if (color.alpha == 0 && (stroke <= 0f || strokeColor.alpha == 0)) return
         NodeCanvas(PolyModifier.size(w, h)) { x, y, cw, ch ->
+            // read here so that a fade only redraws the key instead of recomposing it every frame
+            val color = keyBg(progress.bg.floatValue)
+            if (color.alpha == 0 && (stroke <= 0f || strokeColor.alpha == 0)) return@NodeCanvas
             deviceTransform()?.get(0)?.let { if (it > 0f && abs(it - keys.px.floatValue) > 1e-3f) keys.px.floatValue = it }
             val r = snappedRect(x, y, cw, ch)
             rect(r[0], r[1], r[2], r[3], color, radius)
@@ -543,7 +544,7 @@ class KeystrokesHud : Hud(
         keys.rev.intValue
         val fg = keyFg(progress.text.floatValue)
         NodeBox(modifier = keyModifier(w, h, align).clip(bgRadius.coerceAtLeast(0f))) {
-            KeyBackground(progress.bg.floatValue, w, h)
+            KeyBackground(progress, w, h)
             val subScale = textScale * CPS_SCALE
             if (font == Font.Minecraft) {
                 val lineH = McFontQueue.measureTextHeight(textScale)
@@ -600,7 +601,7 @@ class KeystrokesHud : Hud(
         val shadow = if (!showShadow) null else if (mcFont) fg.darken(0.75f) else textShadow(fg)
         val shadowOffset = if (mcFont) 1f else shadowOffsetX
         NodeBox(modifier = keyModifier(w, h)) {
-            KeyBackground(progress.bg.floatValue, w, h)
+            KeyBackground(progress, w, h)
             NodeCanvas(PolyModifier.size(w, h)) { x, y, cw, ch ->
                 val half = spaceLineW / 2f
                 val key = snappedRect(x, y, cw, ch)

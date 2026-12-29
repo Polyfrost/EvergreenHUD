@@ -760,7 +760,8 @@ class MediaHud : Hud(
                 fontName = cardFont(),
                 shadow = showShadow,
                 hovered = hoveredButton(),
-                scrollOffset = scrollOffset.floatValue,
+                // read while drawing so that a scrolling title does not recompose the card
+                scrollOffset = { scrollOffset.floatValue },
                 scale = scale,
                 textWidth = textWidth,
                 backdrop = backdrop,
