@@ -275,7 +275,7 @@ class PotionEffectsHud : Hud(
         fun shouldHideVanillaEffects(): Boolean {
             if (HudManager.isEditing) return false
             for (hud in HudManager.activeInstances) {
-                if (hud is PotionEffectsHud && hud.hideVanillaEffects && !hud.hidden && hud.shouldShow()) return true
+                if (hud is PotionEffectsHud && hud.hideVanillaEffects && !hud.effectivelyHidden && hud.shouldShow()) return true
             }
             return false
         }
@@ -422,7 +422,7 @@ class PotionEffectsHud : Hud(
             //? if = 1.8.9
             //hideIf("hideVanillaEffects") { true }
             tickHandler = eventHandler { _: TickEvent.End ->
-                if (!hidden || HudManager.isEditing) updateAndRecalculate()
+                if (!effectivelyHidden || HudManager.isEditing) updateAndRecalculate()
             }
 
             val scopes = buildList {

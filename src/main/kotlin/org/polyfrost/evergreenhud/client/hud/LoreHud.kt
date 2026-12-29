@@ -68,7 +68,7 @@ class LoreHud : SpacedTextHud(
             updateWhenChanged("maxLines")
             for (option in listOf("prefix", "suffix", "brackets")) hideIf(option) { true }
             tickHandler = eventHandler { _: TickEvent.End ->
-                if (!hidden || HudManager.isEditing) theItem = Minecraft.getInstance().player?.mainHandItem
+                if (!effectivelyHidden || HudManager.isEditing) theItem = Minecraft.getInstance().player?.mainHandItem
             }
         }
     }

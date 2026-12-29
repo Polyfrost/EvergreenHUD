@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed the Item Counter, Item Tracker, Item Lore, Potion Effects, and Ping HUDs showing outdated information while their visibility key reveals them
+- Fixed the Media Player buttons not working and the Lyrics HUD not matching its width while a visibility key reveals the Media Player
+- Fixed the Block Above sound and the hiding of vanilla status effects ignoring the visibility key
+
 ## [3.10.7] - 2026-12-26
 
 ### Changed
