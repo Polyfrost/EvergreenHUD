@@ -47,7 +47,7 @@ class InGameTimeHud : CachedTextHud(
         appendNumber(minutes)
 
         if (twelveHour) {
-            sb.append(if (realHours < 12L) " AM" else " PM")
+            sb.append(if (hours < 12L) " AM" else " PM")
         }
 
         return sb.toString()

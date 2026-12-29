@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed the In Game Time HUD showing AM in the afternoon and PM at midnight with Twelve Hour Time on
+
 ## [3.10.7] - 2026-12-26
 
 ### Changed
