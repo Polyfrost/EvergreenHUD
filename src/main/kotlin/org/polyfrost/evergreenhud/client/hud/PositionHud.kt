@@ -110,6 +110,8 @@ class PositionHud : GenericNumberHud(
 
     private var tickHandler: EventHandler<*>? = null
 
+    private var tickPending = false
+
     override fun setup() {
         super.setup()
         if (isReal) {
@@ -124,7 +126,7 @@ class PositionHud : GenericNumberHud(
             updateWhenChanged("displayMode")
             updateWhenChanged("dimensionMode")
             updateWhenChanged("perAxisColors")
-            tickHandler = eventHandler { _: TickEvent.End -> if (!effectivelyHidden || HudManager.isEditing) updateAndRecalculate() }
+            tickHandler = eventHandler { _: TickEvent.End -> tickPending = true }
 
             hideIf("alignDirection") { !showDirection || displayMode != 0 }
             hideIf("perAxisColors") { !showAxis }
@@ -136,7 +138,8 @@ class PositionHud : GenericNumberHud(
         }
     }
 
-    override fun updateFrequency(): Long = if (isReal) Long.MAX_VALUE else -1L
+    // once per tick, and only while OneConfig needs this HUD or its background
+    override fun updateFrequency(): Long = if (isReal && !tickPending) Long.MAX_VALUE else -1L
 
     override fun remove() {
         tickHandler?.unregister()
@@ -147,6 +150,7 @@ class PositionHud : GenericNumberHud(
     override fun Content() = HudCellText(linesState.value, alignColumns = alignState.value)
 
     override fun update(): Boolean {
+        tickPending = false
         val player = if (isReal) mc.player else null
         if (showsPreview) {
             px = PREVIEW_X
