@@ -26,6 +26,7 @@ import org.polyfrost.evergreenhud.client.hud.DayHud
 import org.polyfrost.evergreenhud.client.hud.EntityCounterHud
 import org.polyfrost.evergreenhud.client.hud.FacingHud
 import org.polyfrost.evergreenhud.client.hud.FpsHud
+import org.polyfrost.evergreenhud.client.hud.HealthHud
 import org.polyfrost.evergreenhud.client.hud.InGameTimeHud
 import org.polyfrost.evergreenhud.client.hud.InventoryHud
 import org.polyfrost.evergreenhud.client.hud.ItemCounterHud
@@ -94,7 +95,7 @@ object EvergreenHudClient : ClientModInitializer {
             ::BiomeHud, ::BlockAboveHud, ::CCounterHud,
             ::ClockHud, ::DigitalClockHud, ::ComboHud, ::CpsHud,
             ::CustomImageHud, ::CustomTextHud,
-            ::DayHud, ::DirectionHud, ::EntityCounterHud, ::FacingHud, ::FpsHud,
+            ::DayHud, ::DirectionHud, ::EntityCounterHud, ::FacingHud, ::FpsHud, ::HealthHud,
             ::InGameTimeHud, ::InventoryHud, ::ItemCounterHud, ::ItemTrackerHud,
             ::KeystrokesHud,
             ::LoreHud, ::MemoryHud, ::MouseStrokesHud,

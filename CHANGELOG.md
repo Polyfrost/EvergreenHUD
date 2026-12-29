@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Added a Health HUD that shows your health as a number with decimals
+
 ## [3.10.7] - 2026-12-26
 
 ### Changed
