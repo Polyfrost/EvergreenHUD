@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Fixed the In Game Time HUD showing AM in the afternoon and PM at midnight with Twelve Hour Time on
+- Fixed the In Game Time HUD showing PolyTime's time instead of the world's time
 
 ## [3.10.7] - 2026-12-26
 

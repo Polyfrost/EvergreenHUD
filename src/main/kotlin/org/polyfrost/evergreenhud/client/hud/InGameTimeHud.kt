@@ -2,6 +2,9 @@ package org.polyfrost.evergreenhud.client.hud
 
 import org.polyfrost.evergreenhud.client.utils.CachedTextHud
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
+import org.polyfrost.oneconfig.api.event.v1.eventHandler
+import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
+import org.polyfrost.oneconfig.api.event.v1.invoke.EventHandler
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -14,18 +17,30 @@ class InGameTimeHud : CachedTextHud(
     @Switch(title = "Twelve Hour Time")
     var twelveHour = false
 
+    private var dayTime = 0L
+    private var tickHandler: EventHandler<*>? = null
+
     override fun setup() {
         super.setup()
         if (isReal) {
             updateWhenChanged("twelveHour")
+            // PolyTime changes the time while a frame renders, so it is read on the tick instead
+            tickHandler = eventHandler { _: TickEvent.End ->
+                //? if < 26
+                //dayTime = mc.level?.dayTime ?: 0L
+                //? if >= 26
+                dayTime = mc.level?.overworldClockTime ?: 0L
+            }
         }
     }
 
+    override fun remove() {
+        super.remove()
+        tickHandler?.unregister()
+        tickHandler = null
+    }
+
     override fun getText(): String {
-        //? if < 26
-        //val dayTime = mc.level?.dayTime ?: 0L
-        //? if >= 26
-        val dayTime = mc.level?.overworldClockTime ?: 0L
         val time = ((if (isReal) dayTime else PREVIEW_DAY_TIME) + 6000L) % 24000L
         val seconds = (time * 3.6).toLong()
         val minutes = (seconds % 3600L) / 60L
