@@ -311,7 +311,7 @@ class KeystrokesHud : Hud(
         val frameNow = KeyframeSync.nanoTime()
         val dtMs = (frameNow - keys.lastNanos).coerceAtLeast(0L) / 1_000_000f
         keys.lastNanos = frameNow
-        val replayed = KeyframeSync.replayed(KeyframeSync.channel(this, "keys"))?.split(',')
+        val replayed = KeyframeSync.replayed(this, "keys")?.split(',')
         val replayedMask = replayed?.getOrNull(0)?.toIntOrNull()
         var liveMask = 0
         fun pressed(bit: Int, live: Boolean): Float {

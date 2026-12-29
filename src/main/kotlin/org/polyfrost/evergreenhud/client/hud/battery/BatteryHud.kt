@@ -130,7 +130,7 @@ class BatteryHud : Hud(
     override fun shouldShow(): Boolean = display.value != null
 
     private fun read(): Display? {
-        val replayed = KeyframeSync.replayed(KeyframeSync.channel(this, "battery"))
+        val replayed = KeyframeSync.replayed(this, "battery")
         val live = when {
             !isReal -> EXAMPLE
             replayed != null -> decodeBattery(replayed)
