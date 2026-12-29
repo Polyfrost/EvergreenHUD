@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Updated to OneConfig 1.13.0 and PolyCompose 3.3.0
 
+### Fixed
+
+- Fixed the previous world staying in memory after leaving it if you had attacked something there
+
 ## [3.10.7] - 2026-12-26
 
 ### Changed
