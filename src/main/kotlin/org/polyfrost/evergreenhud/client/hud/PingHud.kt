@@ -50,7 +50,7 @@ class PingHud : CachedTextHud(
         fun sampleIntervalTicks(): Int {
             var interval = -1
             for (hud in HudManager.activeInstances) {
-                if (hud !is PingHud || hud.effectivelyHidden || !hud.shouldShow()) continue
+                if (hud !is PingHud || (hud.effectivelyHidden && !hud.keepBgWhenHidden) || !hud.shouldShow()) continue
                 if (interval == -1 || hud.sampleIntervalTicks < interval) interval = hud.sampleIntervalTicks
             }
             return interval
@@ -114,7 +114,7 @@ class PingHud : CachedTextHud(
             }
             val now = now()
             if (requestStarted != 0L && now - requestStarted >= TIMEOUT_MS) finish(generation, null)
-            if (isReal && !effectivelyHidden && shouldShow() && requestStarted == 0L && now >= nextRequest) address?.let(::requestPing)
+            if (isReal && (!effectivelyHidden || keepBgWhenHidden) && shouldShow() && requestStarted == 0L && now >= nextRequest) address?.let(::requestPing)
         }
         *///?}
 
