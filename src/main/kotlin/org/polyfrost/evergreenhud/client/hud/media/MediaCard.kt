@@ -27,6 +27,7 @@ import java.awt.geom.Area
 import java.awt.geom.Ellipse2D
 import java.awt.geom.Path2D
 import java.awt.geom.RoundRectangle2D
+import java.util.WeakHashMap
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -186,9 +187,12 @@ private const val ICON_TIP_INSET = 0.8f
 val PLAY_GLYPH = PolyColor(0xFF101014.toInt())
 private const val BLUR_CACHE_SIZE = 4
 
-private val blurCache = object : LinkedHashMap<Pair<PolyBitmap, Int>, PolyBitmap>(BLUR_CACHE_SIZE * 2, 0.75f, true) {
-    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<PolyBitmap, Int>, PolyBitmap>?): Boolean = size > BLUR_CACHE_SIZE
+private class Blurs : LinkedHashMap<Int, PolyBitmap>(BLUR_CACHE_SIZE * 2, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, PolyBitmap>?): Boolean = size > BLUR_CACHE_SIZE
 }
+
+// weak, so a cover's blurs go away with the cover
+private val blurCache = WeakHashMap<PolyBitmap, Blurs>()
 
 @Composable
 fun MediaCard(
@@ -328,8 +332,7 @@ internal fun Hud.mediaMergePiece(originX: Float, originY: Float, scale: Float): 
 
 private fun blurred(art: PolyBitmap, sigma: Float): PolyBitmap {
     val halfSteps = (sigma / blurFactor(art) * 2f).roundToInt()
-    return blurCache.getOrPut(art to halfSteps) {
-        blurCache.keys.removeIf { it.first !== art }
+    return blurCache.getOrPut(art, ::Blurs).getOrPut(halfSteps) {
         val source = HudMedia.artBlurSource?.takeIf { it.art === art } ?: blurSource(art)
         blur(source, halfSteps / 2f)
     }
