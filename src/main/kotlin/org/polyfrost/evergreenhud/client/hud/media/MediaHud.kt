@@ -793,8 +793,9 @@ class MediaHud : Hud(
 
     companion object {
         internal val shownWidth: Float
+            // an automatically sized card has no real width before it is first drawn
             get() = HudManager.getHudsOfType(MediaHud::class.java)
-                .firstOrNull { !it.effectivelyHidden && it.card.value != null }
+                .firstOrNull { !it.effectivelyHidden && (it.isStatic || it.card.value != null) }
                 ?.scaledWidth ?: 0f
 
         private val BUTTON_REGIONS = listOf("media_previous", "media_toggle", "media_next")
