@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed the previous world staying in memory after leaving it if you had attacked something there
 - Fixed the Block Place Count HUD still running after it was removed or the profile was switched
 - Fixed album art of earlier songs staying in memory with Album Art Background on
+- Fixed the last album art staying in memory after the music player was closed
 - Fixed Keystrokes collecting clicks without limit while hidden with the Click Counter on
 
 ## [3.10.7] - 2026-12-26
