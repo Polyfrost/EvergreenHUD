@@ -5,6 +5,7 @@ import org.polyfrost.evergreenhud.client.utils.fastRemoveIfReversed
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.PlaceBlockEvent
+import org.polyfrost.oneconfig.api.event.v1.invoke.EventHandler
 import org.polyfrost.oneconfig.api.hud.v1.TextHud
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
 import kotlin.time.Duration.Companion.milliseconds
@@ -20,17 +21,25 @@ class PlaceCountHud : CachedTextHud(
 
     private val blockCount: ArrayList<Long> = ArrayList()
 
+    private var handler: EventHandler<*>? = null
+
     override fun setup() {
         super.setup()
 
         if (isReal) {
-            eventHandler { event: PlaceBlockEvent ->
+            handler = eventHandler { event: PlaceBlockEvent ->
                 if (event.getPlayer<Any>() == mc.player) {
                     blockCount.add(System.nanoTime())
                     updateAndRecalculate()
                 }
             }
         }
+    }
+
+    override fun remove() {
+        super.remove()
+        handler?.unregister()
+        handler = null
     }
 
     override fun getText(): String {

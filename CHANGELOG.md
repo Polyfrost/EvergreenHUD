@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Fixed the previous world staying in memory after leaving it if you had attacked something there
+- Fixed the Block Place Count HUD still running after it was removed or the profile was switched
 
 ## [3.10.7] - 2026-12-26
 
