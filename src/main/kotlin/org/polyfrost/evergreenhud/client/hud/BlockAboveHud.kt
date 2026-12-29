@@ -94,7 +94,7 @@ class BlockAboveHud : CachedTextHud(
         }
 
         val distance = if (found) above else Int.MAX_VALUE
-        if (notify && !hidden && distance <= notifyHeight && distance < lastDistance) {
+        if (notify && !effectivelyHidden && distance <= notifyHeight && distance < lastDistance) {
             //? if > 1.8.9 {
             mc.player?.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.25f, 1f)
             //?} else

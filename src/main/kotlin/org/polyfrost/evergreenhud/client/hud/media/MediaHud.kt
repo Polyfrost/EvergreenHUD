@@ -412,7 +412,6 @@ class MediaHud : Hud(
         clearButtons()
         if (acquired) HudMedia.release()
         acquired = false
-        shownWidth = 0f
     }
 
     override fun update(): Boolean {
@@ -422,7 +421,6 @@ class MediaHud : Hud(
         if (offscreen || now < popStart) popStart = now else if (wasOffscreen) popStart = maxOf(popStart, now - SCROLL_STEP_MS)
         pop.floatValue = if (onlyInGuis && popIn && !HudManager.isEditing) ((now - popStart) / POP_MS).coerceIn(0f, 1f) else 1f
         val next = read()
-        if (isReal) shownWidth = if (hidden || next == null) 0f else scaledWidth
         trackTitle(next?.title, now)
         if (offscreen) {
             updateStepNs = IDLE_STEP_NS
@@ -650,7 +648,7 @@ class MediaHud : Hud(
     private fun screenOpen(): Boolean = Platform.screen().current<Any?>() != null || HudManager.isTabListVisible
 
     private fun syncButtons(state: MediaCardState?) {
-        if (!isReal || state == null || hidden) {
+        if (!isReal || state == null || effectivelyHidden) {
             clearButtons()
             return
         }
@@ -794,8 +792,11 @@ class MediaHud : Hud(
     }
 
     companion object {
-        @Volatile
-        internal var shownWidth = 0f
+        internal val shownWidth: Float
+            // an automatically sized card has no real width before it is first drawn
+            get() = HudManager.getHudsOfType(MediaHud::class.java)
+                .firstOrNull { !it.effectivelyHidden && (it.isStatic || it.renderedW > 0f) }
+                ?.scaledWidth ?: 0f
 
         private val BUTTON_REGIONS = listOf("media_previous", "media_toggle", "media_next")
 
