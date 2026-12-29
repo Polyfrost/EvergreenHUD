@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.withFrameMillis
 import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.evergreenhud.client.hooks.KeyframeSync
@@ -23,6 +24,7 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Color
 import org.polyfrost.oneconfig.api.config.v1.annotations.MultiSelectDropdown
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
+import org.polyfrost.oneconfig.api.hud.v1.Font
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import java.time.Instant
@@ -90,6 +92,9 @@ class ClockHud : Hud(
             }
         }
         staticWidth = true
+        // the numbers are always drawn in Poppins, so the editor should offer its weights
+        font = Font.Poppins
+        tree?.getProp("font")?.addMetadata("default", Font.Poppins)
         tree?.getProp("staticW")?.addMetadata("default", DEFAULT_SIDE)
         tree?.getProp("staticH")?.addMetadata("default", DEFAULT_SIDE)
     }
@@ -110,6 +115,8 @@ class ClockHud : Hud(
     @Composable
     override fun Content() {
         rev.intValue
+        // the editor can still pick the Minecraft font, which the numbers are never drawn in
+        if (font == Font.Minecraft) SideEffect { font = Font.Poppins }
         val sizeModifier = PolyModifier.size(staticW, staticH)
         val zone = remember { ZoneId.systemDefault() }
         val timeState = remember { mutableLongStateOf(if (isReal) millisOfDay(zone) else PREVIEW_MILLIS) }

@@ -30,6 +30,7 @@ import org.polyfrost.evergreenhud.client.utils.SCHEMA_CONTENT_SCALE
 import org.polyfrost.evergreenhud.client.utils.SCHEMA_STYLE_CARDS
 import org.polyfrost.evergreenhud.client.utils.addHudSchema
 import org.polyfrost.evergreenhud.client.utils.applyCase
+import org.polyfrost.evergreenhud.client.utils.mcStyled
 import org.polyfrost.evergreenhud.client.utils.migrateContentScale
 import org.polyfrost.evergreenhud.client.utils.migrateHudSchema
 import org.polyfrost.oneconfig.api.config.v1.Tree
@@ -572,7 +573,7 @@ class KeystrokesHud : Hud(
 
     @Composable
     private fun McLine(raw: String, color: PolyColor, w: Float, topPad: Float, scale: Float) {
-        val text = applyCase(raw)
+        val text = mcStyled(applyCase(raw))
         val visibleW = (McFontQueue.measureTextWidth(text, scale) - scale).coerceAtLeast(0f)
         val leftPad = ((w - visibleW) / 2f).coerceAtLeast(0f)
         NodeMcText(

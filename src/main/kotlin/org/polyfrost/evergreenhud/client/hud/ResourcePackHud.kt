@@ -40,6 +40,7 @@ import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.evergreenhud.client.utils.SCHEMA_CONTENT_SCALE
 import org.polyfrost.evergreenhud.client.utils.addHudSchema
 import org.polyfrost.evergreenhud.client.utils.applyCase
+import org.polyfrost.evergreenhud.client.utils.mcStyled
 import org.polyfrost.evergreenhud.client.utils.migrateContentScale
 import org.polyfrost.evergreenhud.client.utils.migrateHudSchema
 import org.polyfrost.oneconfig.api.config.v1.Tree
@@ -296,7 +297,7 @@ class ResourcePackHud : Hud(
         val polyFont = if (font == Font.Poppins) PolyFont(getPoppinsFontName(), FONT_SIZE * textScale) else null
         val measure: (String) -> Float =
             if (polyFont != null) polyFont::measureTextWidth
-            else { text -> McFontQueue.measureTextWidth(text, textScale) }
+            else { text -> McFontQueue.measureTextWidth(mcStyled(text), textScale) }
 
         val lines = wrap(applyCase(packDescription.value), DESCRIPTION_WIDTH * textScale, measure)
 
@@ -333,7 +334,7 @@ class ResourcePackHud : Hud(
     private fun Line(text: String) {
         val color = textPolyColor
         if (font == Font.Minecraft) {
-            NodeMcText(text, color = color, shadow = showShadow, scale = textScale)
+            NodeMcText(mcStyled(text), color = color, shadow = showShadow, scale = textScale)
         } else {
             NodeText(
                 text,

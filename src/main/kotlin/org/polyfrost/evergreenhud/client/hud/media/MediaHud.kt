@@ -17,6 +17,7 @@ import org.polyfrost.evergreenhud.client.hooks.KeyframeSync
 import org.polyfrost.evergreenhud.client.utils.SCHEMA_CONTENT_SCALE
 import org.polyfrost.evergreenhud.client.utils.addHudSchema
 import org.polyfrost.evergreenhud.client.utils.applyCase
+import org.polyfrost.evergreenhud.client.utils.mcStyleCodes
 import org.polyfrost.evergreenhud.client.utils.migrateContentScale
 import org.polyfrost.evergreenhud.client.utils.migrateHudSchema
 import org.polyfrost.oneconfig.api.config.v1.Tree
@@ -646,7 +647,7 @@ class MediaHud : Hud(
         return (bgRadius / scale - gap).coerceAtLeast(0f)
     }
 
-    private fun cardFont(): String? = if (font == Font.Minecraft) null else getPoppinsFontName()
+    private fun cardFont(): String? = if (font == Font.Minecraft) mcStyleCodes().ifEmpty { null } else getPoppinsFontName()
 
     private fun screenOpen(): Boolean = Platform.screen().current<Any?>() != null || HudManager.isTabListVisible
 

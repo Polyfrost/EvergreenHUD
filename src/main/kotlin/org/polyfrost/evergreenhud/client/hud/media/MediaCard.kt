@@ -19,6 +19,7 @@ import org.polyfrost.evergreenhud.client.utils.media.BlurSource
 import org.polyfrost.evergreenhud.client.utils.media.HudMedia
 import org.polyfrost.evergreenhud.client.utils.media.blurFactor
 import org.polyfrost.evergreenhud.client.utils.media.blurSource
+import org.polyfrost.evergreenhud.client.utils.withMcStyle
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import java.awt.BasicStroke
@@ -431,17 +432,19 @@ internal fun label(size: Float, fontName: String?, shadow: Boolean = false): Lab
     return label
 }
 
+/** Text in the font called [fontName], or in the Minecraft font when it is null or holds the § codes to style it with */
 internal class Label(val size: Float, val fontName: String?, val shadow: Boolean = false) {
-    private val poly: PolyFont? = fontName?.let { PolyFont(it, size) }
+    private val mcCodes = fontName?.takeIf { it.startsWith('§') }.orEmpty()
+    private val poly: PolyFont? = fontName?.takeIf { mcCodes.isEmpty() }?.let { PolyFont(it, size) }
     private val mcScale = size / MC_LINE_HEIGHT
 
     val capHeight: Float get() = poly?.capHeight ?: (MC_CAP_HEIGHT * mcScale)
 
-    fun width(text: String): Float = poly?.measureTextWidth(visualOrder(text)) ?: McFontQueue.measureTextWidth(mcOrder(text), mcScale)
+    fun width(text: String): Float = poly?.measureTextWidth(visualOrder(text)) ?: McFontQueue.measureTextWidth(mcLine(text), mcScale)
 
     fun RenderContext.draw(text: String, x: Float, baseline: Float, color: PolyColor) {
         if (poly != null) return text(visualOrder(text), x, baseline, color, poly)
-        mcText(mcOrder(text), x, baseline - MC_CAP_HEIGHT * mcScale, color.argb, shadow, mcScale)
+        mcText(mcLine(text), x, baseline - MC_CAP_HEIGHT * mcScale, color.argb, shadow, mcScale)
     }
 
     fun RenderContext.draw(text: String, x: Float, baseline: Float, argb: Int) {
@@ -449,8 +452,10 @@ internal class Label(val size: Float, val fontName: String?, val shadow: Boolean
             if (argb ushr 24 != 0 && text.isNotEmpty()) renderer.text(visualOrder(text), x, baseline, argb, poly)
             return
         }
-        mcText(mcOrder(text), x, baseline - MC_CAP_HEIGHT * mcScale, argb, shadow, mcScale)
+        mcText(mcLine(text), x, baseline - MC_CAP_HEIGHT * mcScale, argb, shadow, mcScale)
     }
+
+    private fun mcLine(text: String): String = withMcStyle(mcOrder(text), mcCodes)
 }
 
 private fun mcOrder(text: String): String =
