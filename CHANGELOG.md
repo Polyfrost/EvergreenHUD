@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed the Block Place Count HUD still running after it was removed or the profile was switched
 - Fixed album art of earlier songs staying in memory with Album Art Background on
 - Fixed Keystrokes collecting clicks without limit while hidden with the Click Counter on
+- Fixed the In Game Time HUD showing AM in the afternoon and PM at midnight with Twelve Hour Time on
+- Fixed the In Game Time HUD showing PolyTime's time instead of the world's time
 
 ## [3.10.7] - 2026-12-26
 
