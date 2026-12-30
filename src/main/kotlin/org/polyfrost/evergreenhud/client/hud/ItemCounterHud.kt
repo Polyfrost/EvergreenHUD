@@ -49,6 +49,7 @@ import org.polyfrost.evergreenhud.client.utils.SCHEMA_CONTENT_SCALE
 import org.polyfrost.evergreenhud.client.utils.addHudSchema
 import org.polyfrost.evergreenhud.client.utils.applyCase
 import org.polyfrost.evergreenhud.client.utils.capHeight
+import org.polyfrost.evergreenhud.client.utils.mcStyled
 import org.polyfrost.evergreenhud.client.utils.migrateContentScale
 import org.polyfrost.evergreenhud.client.utils.migrateHudSchema
 import org.polyfrost.oneconfig.api.config.v1.Tree
@@ -440,7 +441,7 @@ class ItemCounterHud : Hud(
         val color = textPolyColor
         if (font == Font.Minecraft) {
             val modifier = topAlign(inkOffset(iconSize, 0f, MC_INK_HEIGHT * textScale))
-            NodeMcText(text, color = color, shadow = showShadow, scale = textScale, modifier = modifier)
+            NodeMcText(mcStyled(text), color = color, shadow = showShadow, scale = textScale, modifier = modifier)
         } else {
             val polyFont = PolyFont(getPoppinsFontName(), FONT_SIZE * textScale)
             val inkTop = -polyFont.metrics.ascent - polyFont.capHeight

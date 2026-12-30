@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Bold, italic and underline now work with the Minecraft font on the Keystrokes, Armor, Direction, Battery, Inventory, Item Counter, Item Tracker, Resource Pack, Media Player and Lyrics HUDs
+- The Clock HUD now shows Poppins as its font, which its numbers were already drawn in
 - Fixed the previous world staying in memory after leaving it if you had attacked something there
 - Fixed the Block Place Count HUD still running after it was removed or the profile was switched
 - Fixed album art of earlier songs staying in memory with Album Art Background on
