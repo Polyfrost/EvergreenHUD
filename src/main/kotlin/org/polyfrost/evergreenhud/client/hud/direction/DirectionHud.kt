@@ -20,6 +20,7 @@ import org.polyfrost.evergreenhud.client.utils.SCHEMA_STATIC_CONTENT_SIZE
 import org.polyfrost.evergreenhud.client.utils.addHudSchema
 import org.polyfrost.evergreenhud.client.utils.applyCase
 import org.polyfrost.evergreenhud.client.utils.cameraYaw
+import org.polyfrost.evergreenhud.client.utils.mcStyled
 import org.polyfrost.evergreenhud.client.utils.migrateHudSchema
 import org.polyfrost.evergreenhud.client.utils.migrateStaticContentSize
 import org.polyfrost.oneconfig.api.config.v1.Tree
@@ -238,7 +239,7 @@ class DirectionHud : Hud(
         NodeBox(modifier = PolyModifier.size(width, height).absoluteAt(x, y)) {
             if (font == Font.Minecraft) {
                 NodeMcText(
-                    text,
+                    mcStyled(text),
                     color = color,
                     shadow = showShadow,
                     scale = textScale,

@@ -7,8 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Updated to OneConfig 1.13.0 and PolyCompose 3.3.0
+- The Keystrokes and Media Player HUDs now do less work per frame while keys fade and long titles scroll
+- The Media Player no longer follows the playback position while its seek bar is hidden
+- The Position HUD no longer updates while it is hidden
+- Album art now uses less memory after the music player is closed
+- The Resource Pack HUD now only opens the packs it needs to, which avoids a stutter with many packs
+
 ### Fixed
 
+- Bold, italic and underline now work with the Minecraft font on the Keystrokes, Armor, Direction, Battery, Inventory, Item Counter, Item Tracker, Resource Pack, Media Player and Lyrics HUDs
+- The Clock HUD now shows Poppins as its font, which its numbers were already drawn in
+- Fixed the previous world staying in memory after leaving it if you had attacked something there
+- Fixed the Block Place Count HUD still running after it was removed or the profile was switched
+- Fixed album art of earlier songs staying in memory with Album Art Background on
+- Fixed Keystrokes collecting clicks without limit while hidden with the Click Counter on
 - Fixed the In Game Time HUD showing AM in the afternoon and PM at midnight with Twelve Hour Time on
 - Fixed the In Game Time HUD showing PolyTime's time instead of the world's time
 

@@ -60,6 +60,9 @@ object KeyframeSync {
     @Suppress("UNCHECKED_CAST")
     fun replayed(id: String?): String? = id?.let { (share.get("keyframe:channel") as? Function<String, String?>)?.apply(it) }
 
+    // HUDs ask every frame, so the channel name is only built during a replay
+    fun replayed(hud: Hud, name: String = "text"): String? = if (replaying) replayed(channel(hud, name)) else null
+
     private var wallBase = Long.MIN_VALUE
 
     private var wallBaseNanos = 0L

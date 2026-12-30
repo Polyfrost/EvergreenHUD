@@ -37,6 +37,7 @@ import org.polyfrost.evergreenhud.client.hud.item.containerHeight
 import org.polyfrost.evergreenhud.client.hud.item.containerTop
 import org.polyfrost.evergreenhud.client.hud.item.whenItemsReady
 import org.polyfrost.evergreenhud.client.utils.applyCase
+import org.polyfrost.evergreenhud.client.utils.mcStyled
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color
 import org.polyfrost.oneconfig.api.config.v1.annotations.Keybind
 import org.polyfrost.oneconfig.api.config.v1.annotations.RadioButton
@@ -432,7 +433,7 @@ class InventoryHud : Hud(
         val shadowCol = shadowPolyColor
         val outline = showShadow && fullShadow
         if (font == Font.Minecraft) {
-            NodeMcText(title, if (outline) shadowCol else null, color = color, shadow = showShadow && !outline, scale = content, modifier = modifier)
+            NodeMcText(mcStyled(title), if (outline) shadowCol else null, color = color, shadow = showShadow && !outline, scale = content, modifier = modifier)
         } else if (outline) {
             val polyFont = PolyFont(getPoppinsFontName(), FONT_SIZE * content)
             val metrics = polyFont.metrics
