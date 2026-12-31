@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Other mods can now read the Media Player HUD's Sources
+
 ### Changed
 
 - Updated to OneConfig 1.13.0 and PolyCompose 3.3.0
