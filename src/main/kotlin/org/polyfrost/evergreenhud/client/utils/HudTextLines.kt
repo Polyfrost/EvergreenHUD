@@ -12,6 +12,22 @@ fun Hud.applyCase(text: String, caseType: Int = this.caseType): String = when (c
     else -> text
 }
 
+private val STYLE_RESET = Regex("§[0-9a-fA-FrR]|\\R")
+
+/** The § codes for this HUD's bold, italic and underline, which the Minecraft font has no separate faces for */
+fun Hud.mcStyleCodes(): String = buildString(6) {
+    if (textBold) append("§l")
+    if (textItalic) append("§o")
+    if (textUnderline) append("§n")
+}
+
+/** [text] in this HUD's bold, italic and underline, for drawing and measuring it in the Minecraft font */
+fun Hud.mcStyled(text: String): String = withMcStyle(text, mcStyleCodes())
+
+// a color code or a new line turns the style off, so it is repeated after each one
+internal fun withMcStyle(text: String, codes: String): String =
+    if (codes.isEmpty() || text.isEmpty()) text else codes + STYLE_RESET.replace(text) { it.value + codes }
+
 private const val FALLBACK_CAP_HEIGHT = 0.7f
 
 private val capHeightRatios = ConcurrentHashMap<String, Float>()

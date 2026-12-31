@@ -23,6 +23,7 @@ import org.polyfrost.evergreenhud.client.utils.addHudSchema
 import org.polyfrost.evergreenhud.client.utils.applyCase
 import org.polyfrost.evergreenhud.client.utils.capHeight
 import org.polyfrost.evergreenhud.client.utils.battery.Battery
+import org.polyfrost.evergreenhud.client.utils.mcStyled
 import org.polyfrost.evergreenhud.client.utils.migrateContentScale
 import org.polyfrost.evergreenhud.client.utils.migrateHudSchema
 import org.polyfrost.oneconfig.api.config.v1.Tree
@@ -208,7 +209,7 @@ class BatteryHud : Hud(
         val text = applyCase(raw)
         if (poppins == null) {
             val modifier = topAlign(inkOffset(rowHeight, 0f, MC_INK_HEIGHT * textScale))
-            NodeMcText(text, color = color, shadow = showShadow, scale = textScale, modifier = modifier)
+            NodeMcText(mcStyled(text), color = color, shadow = showShadow, scale = textScale, modifier = modifier)
         } else {
             val inkTop = -poppins.metrics.ascent - poppins.capHeight
             val modifier = topAlign(inkOffset(rowHeight, inkTop, poppins.capHeight))
