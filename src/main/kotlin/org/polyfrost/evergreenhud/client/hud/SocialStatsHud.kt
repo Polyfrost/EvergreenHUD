@@ -32,23 +32,22 @@ class SocialStatsHud : SpacedTextHud(
     category = Category.INFO,
     prefix = "",
 ) {
-    @Dropdown(title = "Platform", options = ["YouTube", "Twitch"])
+    @Dropdown(title = "evergreenhud.social_stats.platform", options = ["evergreenhud.social_stats.platform.option.youtube", "evergreenhud.social_stats.platform.option.twitch"])
     var platform = PLATFORM_YOUTUBE
 
-    @Text(title = "Channel", description = "@MrBeast on YouTube, ninja on Twitch. Ids and links work too.")
+    @Text(title = "evergreenhud.social_stats.channel", description = "evergreenhud.social_stats.channel.description")
     var channel = ""
 
     @Text(
-        title = "Format String",
-        description = "#count for subscribers or followers, #goal until the next milestone, " +
-            "#views and #videos on YouTube, #viewers on Twitch.",
+        title = "evergreenhud.social_stats.format_string",
+        description = "evergreenhud.social_stats.format_string.description",
     )
     var formatString = "Subscribers: #count"
 
-    @Switch(title = "Compact Numbers", description = "Shows 2,670,869 as 2.6M.")
+    @Switch(title = "evergreenhud.social_stats.compact", description = "evergreenhud.social_stats.compact.description")
     var compact = false
 
-    @Switch(title = "Hide When Unavailable", description = "Hides the HUD while the counts cannot be fetched.")
+    @Switch(title = "evergreenhud.social_stats.hide_when_unavailable", description = "evergreenhud.social_stats.hide_when_unavailable.description")
     var hideWhenUnavailable = false
 
     private var available = true

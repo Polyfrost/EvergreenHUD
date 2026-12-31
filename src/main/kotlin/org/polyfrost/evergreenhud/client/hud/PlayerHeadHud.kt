@@ -37,7 +37,7 @@ class PlayerHeadHud : Hud(
         get() = _staticH.value
         set(v) { _staticH.value = v.coerceAtLeast(MIN_SIDE) }
 
-    @Dropdown(title = "Style", options = ["Face", "Flat", "3D"])
+    @Dropdown(title = "evergreenhud.player_head.style", options = ["evergreenhud.player_head.style.option.face", "evergreenhud.player_head.style.option.flat", "evergreenhud.player_head.style.option.3d"])
     var style = 1
 
     private var head = mutableStateOf<McSkinLayers?>(null)

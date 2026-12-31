@@ -15,25 +15,25 @@ class SpeedHud : GenericNumberHud(
     category = Category.INFO,
     suffix = " m/s"
 ) {
-    @Switch(title = "Use X")
+    @Switch(title = "evergreenhud.speed.use_x")
     var useX = true
 
-    @Switch(title = "Use Y")
+    @Switch(title = "evergreenhud.speed.use_y")
     var useY = true
 
-    @Switch(title = "Use Z")
+    @Switch(title = "evergreenhud.speed.use_z")
     var useZ = true
 
     @Dropdown(
-        title = "Speed Unit",
-        options = ["Meters per tick", "Meters per second", "Kilometers per hour", "Miles per hour"],
+        title = "evergreenhud.speed.speed_unit",
+        options = ["evergreenhud.speed.speed_unit.option.meters_per_tick", "evergreenhud.speed.speed_unit.option.meters_per_second", "evergreenhud.speed.speed_unit.option.kilometers_per_hour", "evergreenhud.speed.speed_unit.option.miles_per_hour"],
     )
     var speedUnit = 1
 
-    @Switch(title = "Smooth Speed")
+    @Switch(title = "evergreenhud.speed.smooth")
     var smooth = true
 
-    @Slider(title = "Smoothing Factor", min = 0.01F, max = 1F, step = 0.01F)
+    @Slider(title = "evergreenhud.speed.smoothing", min = 0.01F, max = 1F, step = 0.01F)
     var smoothing = 0.2F
 
     override val legacySuffixes = mapOf(

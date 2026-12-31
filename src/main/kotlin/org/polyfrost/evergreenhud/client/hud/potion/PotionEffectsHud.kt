@@ -312,48 +312,48 @@ class PotionEffectsHud : Hud(
     private var effectScopes = PerEffectSettings()
 
     @DraggableList(
-        title = "Sorting",
-        description = "Which sorting rules to apply, by priority.",
-        subcategory = "Sorting",
+        title = "evergreenhud.potion_effects.sorting",
+        description = "evergreenhud.potion_effects.sorting.description",
+        subcategory = "evergreenhud.category.sorting",
         checkable = true,
     )
     var sorting = emptyArray<String>()
 
     @DraggableList(
-        title = "Overrides",
-        description = "Override one or more effects' appearance.",
-        subcategory = "Overrides",
+        title = "evergreenhud.potion_effects.overrides",
+        description = "evergreenhud.potion_effects.overrides.description",
+        subcategory = "evergreenhud.category.overrides",
         checkable = true
     )
     var overrides = emptyArray<String>()
 
-    @Switch(title = "Reversed", subcategory = "Sorting")
+    @Switch(title = "evergreenhud.potion_effects.reversed", subcategory = "evergreenhud.category.sorting")
     var reversed = false
 
-    @Slider(title = "Spacing", min = 0F, max = 10F, step = 1F, subcategory = "Dimensions")
+    @Slider(title = "evergreenhud.potion_effects.spacing", min = 0F, max = 10F, step = 1F, subcategory = "evergreenhud.category.dimensions")
     var spacing = 2f
 
-    @RadioButton(title = "Text Alignment", options = ["Auto", "Left", "Center", "Right"], subcategory = "Dimensions")
+    @RadioButton(title = "evergreenhud.potion_effects.text_alignment", options = ["evergreenhud.potion_effects.text_alignment.option.auto", "evergreenhud.potion_effects.text_alignment.option.left", "evergreenhud.potion_effects.text_alignment.option.center", "evergreenhud.potion_effects.text_alignment.option.right"], subcategory = "evergreenhud.category.dimensions")
     var textAlignment = 0
 
-    @RadioButton(title = "Layout Mode", options = ["Auto", "Full", "Single Line", "Stacked"], subcategory = "Dimensions")
+    @RadioButton(title = "evergreenhud.potion_effects.layout_mode", options = ["evergreenhud.potion_effects.layout_mode.option.auto", "evergreenhud.potion_effects.layout_mode.option.full", "evergreenhud.potion_effects.layout_mode.option.single_line", "evergreenhud.potion_effects.layout_mode.option.stacked"], subcategory = "evergreenhud.category.dimensions")
     var layoutMode = MODE_AUTO
 
-    @RadioButton(title = "List Direction", options = ["Auto", "Vertical", "Horizontal"], subcategory = "Dimensions")
+    @RadioButton(title = "evergreenhud.potion_effects.list_direction", options = ["evergreenhud.potion_effects.list_direction.option.auto", "evergreenhud.potion_effects.list_direction.option.vertical", "evergreenhud.potion_effects.list_direction.option.horizontal"], subcategory = "evergreenhud.category.dimensions")
     var listDirection = DIRECTION_AUTO
 
     @Switch(
-        title = "Hide Vanilla Status Effects",
-        description = "Hide Minecraft's status effect icon HUD.",
+        title = "evergreenhud.potion_effects.hide_vanilla_effects",
+        description = "evergreenhud.potion_effects.hide_vanilla_effects.description",
     )
     var hideVanillaEffects = false
 
     @Dropdown(
-        title = "Show Filtered Effects in HUD Editor",
-        description = "Show effects hidden by filters, dimmed, in the HUD editor.",
-        options = ["Never", "When Not Overflowing", "Always"],
-        category = "HUD Editor",
-        subcategory = "Filtered Effects",
+        title = "evergreenhud.potion_effects.show_filtered_effects",
+        description = "evergreenhud.potion_effects.show_filtered_effects.description",
+        options = ["evergreenhud.potion_effects.show_filtered_effects.option.never", "evergreenhud.potion_effects.show_filtered_effects.option.when_not_overflowing", "evergreenhud.potion_effects.show_filtered_effects.option.always"],
+        category = "evergreenhud.category.hud_editor",
+        subcategory = "evergreenhud.category.filtered_effects",
     )
     var showFilteredEffects = FILTERED_WHEN_NOT_OVERFLOWING
 

@@ -23,71 +23,71 @@ object GlobalConfig : Config(
     Category.HUD,
 ) {
 
-    @Dropdown(title = "Font", subcategory = "Text")
+    @Dropdown(title = "evergreenhud.global.font", subcategory = "evergreenhud.category.text")
     var font = Font.Minecraft
 
-    @Color(title = "Text Color", subcategory = "Text")
+    @Color(title = "evergreenhud.global.text_color", subcategory = "evergreenhud.category.text")
     var textColor = PolyColor(0xFFFFFFFF.toInt())
 
-    @Slider(title = "Text Scale", min = 0.5f, max = 4f, step = 0.1f, subcategory = "Text")
+    @Slider(title = "evergreenhud.global.text_scale", min = 0.5f, max = 4f, step = 0.1f, subcategory = "evergreenhud.category.text")
     var textScale = 1f
 
-    @Dropdown(title = "Weight", subcategory = "Text")
+    @Dropdown(title = "evergreenhud.global.text_weight", subcategory = "evergreenhud.category.text")
     var textWeight = Weight.Regular
 
-    @Dropdown(title = "Case", options = ["Normal", "UPPERCASE", "lowercase"], subcategory = "Text")
+    @Dropdown(title = "evergreenhud.global.case_type", options = ["evergreenhud.global.case_type.option.normal", "evergreenhud.global.case_type.option.uppercase", "evergreenhud.global.case_type.option.lowercase"], subcategory = "evergreenhud.category.text")
     var caseType = 0
 
-    @Switch(title = "Bold", subcategory = "Text")
+    @Switch(title = "evergreenhud.global.text_bold", subcategory = "evergreenhud.category.text")
     var textBold = false
 
-    @Switch(title = "Italic", subcategory = "Text")
+    @Switch(title = "evergreenhud.global.text_italic", subcategory = "evergreenhud.category.text")
     var textItalic = false
 
-    @Switch(title = "Underline", subcategory = "Text")
+    @Switch(title = "evergreenhud.global.text_underline", subcategory = "evergreenhud.category.text")
     var textUnderline = false
 
-    @Switch(title = "Show Background", subcategory = "Background")
+    @Switch(title = "evergreenhud.global.show_background", subcategory = "evergreenhud.category.background")
     var showBackground = true
 
-    @Color(title = "Background Color", subcategory = "Background")
+    @Color(title = "evergreenhud.global.bg_color", subcategory = "evergreenhud.category.background")
     var bgColor = PolyColor(0x80000000.toInt())
 
-    @Slider(title = "Corner Radius", min = 0f, max = 20f, step = 1f, subcategory = "Background")
+    @Slider(title = "evergreenhud.global.bg_radius", min = 0f, max = 20f, step = 1f, subcategory = "evergreenhud.category.background")
     var bgRadius = 4f
 
-    @Switch(title = "Show Shadow", subcategory = "Shadow")
+    @Switch(title = "evergreenhud.global.show_shadow", subcategory = "evergreenhud.category.shadow")
     var showShadow = false
 
-    @Color(title = "Shadow Color", subcategory = "Shadow")
+    @Color(title = "evergreenhud.global.shadow_color", subcategory = "evergreenhud.category.shadow")
     var shadowColor = PolyColor(0x40000000)
 
-    @Slider(title = "Shadow Offset X", min = -10f, max = 10f, step = 0.5f, subcategory = "Shadow")
+    @Slider(title = "evergreenhud.global.shadow_offset_x", min = -10f, max = 10f, step = 0.5f, subcategory = "evergreenhud.category.shadow")
     var shadowOffsetX = 2f
 
-    @Slider(title = "Shadow Offset Y", min = -10f, max = 10f, step = 0.5f, subcategory = "Shadow")
+    @Slider(title = "evergreenhud.global.shadow_offset_y", min = -10f, max = 10f, step = 0.5f, subcategory = "evergreenhud.category.shadow")
     var shadowOffsetY = 2f
 
-    @Slider(title = "Padding Top", min = 0f, max = 32f, step = 1f, subcategory = "Layout & Scale")
+    @Slider(title = "evergreenhud.global.pad_top", min = 0f, max = 32f, step = 1f, subcategory = "evergreenhud.category.layout_and_scale")
     var padTop = 4f
 
-    @Slider(title = "Padding Bottom", min = 0f, max = 32f, step = 1f, subcategory = "Layout & Scale")
+    @Slider(title = "evergreenhud.global.pad_bottom", min = 0f, max = 32f, step = 1f, subcategory = "evergreenhud.category.layout_and_scale")
     var padBottom = 4f
 
-    @Slider(title = "Padding Left", min = 0f, max = 32f, step = 1f, subcategory = "Layout & Scale")
+    @Slider(title = "evergreenhud.global.pad_left", min = 0f, max = 32f, step = 1f, subcategory = "evergreenhud.category.layout_and_scale")
     var padLeft = 4f
 
-    @Slider(title = "Padding Right", min = 0f, max = 32f, step = 1f, subcategory = "Layout & Scale")
+    @Slider(title = "evergreenhud.global.pad_right", min = 0f, max = 32f, step = 1f, subcategory = "evergreenhud.category.layout_and_scale")
     var padRight = 4f
 
     @Switch(
-        title = "Use GUI Scale",
-        description = "Scale HUDs with Minecraft's GUI scale. Turn this off to use a custom scale.",
-        subcategory = "Layout & Scale",
+        title = "evergreenhud.global.use_gui_scale",
+        description = "evergreenhud.global.use_gui_scale.description",
+        subcategory = "evergreenhud.category.layout_and_scale",
     )
     var useGuiScale = true
 
-    @Slider(title = "Custom Scale", min = 0.5f, max = 4f, step = 0.05f, subcategory = "Layout & Scale")
+    @Slider(title = "evergreenhud.global.custom_scale", min = 0.5f, max = 4f, step = 0.05f, subcategory = "evergreenhud.category.layout_and_scale")
     var customScale = 1f
 
     private val appliers: Map<String, (Hud) -> Unit> = linkedMapOf(
@@ -133,7 +133,7 @@ object GlobalConfig : Config(
         addDependency("shadowColor", "showShadow")
         addDependency("shadowOffsetX", "showShadow")
         addDependency("shadowOffsetY", "showShadow")
-        addDependency("customScale", "Use GUI Scale") {
+        addDependency("customScale", "useGuiScale") {
             if (useGuiScale) Property.Display.DISABLED else Property.Display.SHOWN
         }
 

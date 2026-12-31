@@ -15,10 +15,10 @@ class DigitalClockHud : SpacedTextHud(
     category = Category.INFO,
     prefix = "Clock: ",
 ) {
-    @Switch(title = "24-Hour Format")
+    @Switch(title = "evergreenhud.digital_clock.twenty_four_hour")
     var twentyFourHour = true
 
-    @Switch(title = "Show Seconds")
+    @Switch(title = "evergreenhud.digital_clock.show_seconds")
     var showSeconds = true
 
     override fun defaultPosition(): Pair<Float, Float> = 0f to 0f

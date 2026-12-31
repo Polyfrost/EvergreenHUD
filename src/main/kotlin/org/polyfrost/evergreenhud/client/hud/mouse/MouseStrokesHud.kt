@@ -70,74 +70,74 @@ class MouseStrokesHud : Hud(
     title = "Mouse Strokes",
     category = Category.INFO,
 ) {
-    @Switch(title = "Draw Middle Dot", description = "Draws a dot in the center (duh).")
+    @Switch(title = "evergreenhud.mouse_strokes.draw_middle_dot", description = "evergreenhud.mouse_strokes.draw_middle_dot.description")
     var drawMiddleDot = true
 
     @Dropdown(
-        title = "Dot Type",
-        description = "Dot draws a dot where the mouse is, Snake draws the path of the mouse.",
-        options = ["Dot", "Snake"],
+        title = "evergreenhud.mouse_strokes.dot_type",
+        description = "evergreenhud.mouse_strokes.dot_type.description",
+        options = ["evergreenhud.mouse_strokes.dot_type.option.dot", "evergreenhud.mouse_strokes.dot_type.option.snake"],
     )
     var dotType = DOT
 
     @Switch(
-        title = "Raw Mouse Input",
-        description = "Follow mouse movement instead of head rotation, so freelook works and respawning doesn't move the dot.",
+        title = "evergreenhud.mouse_strokes.raw_input",
+        description = "evergreenhud.mouse_strokes.raw_input.description",
     )
     var rawInput = false
 
-    @Slider(title = "Sensitivity", description = "How sensitive the \"dot\" is.", min = 0.1F, max = 5F, step = 0.1F)
+    @Slider(title = "evergreenhud.mouse_strokes.sensitivity", description = "evergreenhud.mouse_strokes.sensitivity.description", min = 0.1F, max = 5F, step = 0.1F)
     var sensitivity = 1f
 
     @Slider(
-        title = "Scale",
-        description = "How much room there is for the dot (doesn't scale the hud element).",
+        title = "evergreenhud.mouse_strokes.scale",
+        description = "evergreenhud.mouse_strokes.scale.description",
         min = 10F, max = 200F, step = 5F,
     )
     var scale = 60f
 
     @Slider(
-        title = "Snake Length",
-        description = "How long the snake's tail lasts, in milliseconds.",
+        title = "evergreenhud.mouse_strokes.snake_ms",
+        description = "evergreenhud.mouse_strokes.snake_ms.description",
         min = 100F, max = 3000F, step = 50F,
     )
     var snakeMs = 750f
 
     @Slider(
-        title = "Dot Radius",
-        description = "Radius of the moving dot, as a percentage of the hud's smallest side.",
+        title = "evergreenhud.mouse_strokes.dot_radius",
+        description = "evergreenhud.mouse_strokes.dot_radius.description",
         min = 1F, max = 30F, step = 0.5F,
     )
     var dotRadius = 9f
 
     @Slider(
-        title = "Middle Dot Radius",
-        description = "Radius of the centre dot, as a percentage of the hud's smallest side.",
+        title = "evergreenhud.mouse_strokes.middle_dot_radius",
+        description = "evergreenhud.mouse_strokes.middle_dot_radius.description",
         min = 1F, max = 30F, step = 0.5F,
     )
     var middleDotRadius = 5f
 
     @Slider(
-        title = "Snake Thickness",
-        description = "Thickness of the snake, as a percentage of the hud's smallest side.",
+        title = "evergreenhud.mouse_strokes.snake_thickness",
+        description = "evergreenhud.mouse_strokes.snake_thickness.description",
         min = 1F, max = 30F, step = 0.5F,
     )
     var snakeThickness = 5f
 
-    @Switch(title = "Draw Snake Head", description = "Draws a dot at the head of the snake so it's easier to follow.")
+    @Switch(title = "evergreenhud.mouse_strokes.draw_snake_head", description = "evergreenhud.mouse_strokes.draw_snake_head.description")
     var drawSnakeHead = true
 
     @Slider(
-        title = "Snake Head Radius",
-        description = "Radius of the snake's head, as a percentage of the hud's smallest side.",
+        title = "evergreenhud.mouse_strokes.snake_head_radius",
+        description = "evergreenhud.mouse_strokes.snake_head_radius.description",
         min = 1F, max = 30F, step = 0.5F,
     )
     var snakeHeadRadius = 4.5f
 
-    @Color(title = "Dot Color", description = "Center dot color.")
+    @Color(title = "evergreenhud.mouse_strokes.dot_color", description = "evergreenhud.mouse_strokes.dot_color.description")
     var dotColor = PolyColor(0xFFFF5555.toInt())
 
-    @Color(title = "Snake Head Color", description = "Colour of the dot at the head of the snake.")
+    @Color(title = "evergreenhud.mouse_strokes.snake_head_color", description = "evergreenhud.mouse_strokes.snake_head_color.description")
     var snakeHeadColor = PolyColor(0xFF55FFFF.toInt())
 
     @Transient

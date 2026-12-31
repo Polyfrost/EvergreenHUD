@@ -56,25 +56,25 @@ class BatteryHud : Hud(
     title = "Battery",
     category = Category.INFO,
 ) {
-    @Switch(title = "Show Percentage")
+    @Switch(title = "evergreenhud.battery.show_percentage")
     var showPercentage = true
 
-    @Switch(title = "Show Time Remaining", description = "Estimated time left while running on battery.")
+    @Switch(title = "evergreenhud.battery.show_time_remaining", description = "evergreenhud.battery.show_time_remaining.description")
     var showTimeRemaining = false
 
-    @Switch(title = "Hide While Charging")
+    @Switch(title = "evergreenhud.battery.hide_while_charging")
     var hideWhileCharging = false
 
-    @Slider(title = "Low Battery Threshold", min = 5f, max = 50f, step = 5f)
+    @Slider(title = "evergreenhud.battery.low_threshold", min = 5f, max = 50f, step = 5f)
     var lowThreshold = 20
 
-    @Color(title = "Charging Color")
+    @Color(title = "evergreenhud.battery.charging_color")
     var chargingColor = PolyColor(0xFF34C759.toInt())
 
-    @Color(title = "Battery Saver Color")
+    @Color(title = "evergreenhud.battery.saver_color")
     var saverColor = PolyColor(0xFFFFCC00.toInt())
 
-    @Color(title = "Low Battery Color")
+    @Color(title = "evergreenhud.battery.low_color")
     var lowColor = PolyColor(0xFFFF453A.toInt())
 
     private data class Display(

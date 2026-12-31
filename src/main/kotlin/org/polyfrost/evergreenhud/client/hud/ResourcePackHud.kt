@@ -219,7 +219,7 @@ class ResourcePackHud : Hud(
         }
     }
 
-    @Switch(title = "Ignore Overlay", description = "Show the pack underneath rather than the one layered on top of it.")
+    @Switch(title = "evergreenhud.resource_pack.ignore_overlay", description = "evergreenhud.resource_pack.ignore_overlay.description")
     var ignoreOverlay = true
 
     private var lastPackId: String? = null

@@ -62,20 +62,20 @@ class PingHud : CachedTextHud(
     }
 
     //? if > 1.8.9 {
-    @Slider(title = "Update Rate (ms)", min = 250F, max = 5000F, step = 250F)
+    @Slider(title = "evergreenhud.ping.update_rate", min = 250F, max = 5000F, step = 250F)
     var updateRate = 500
     //?} else {
     /*@Slider(title = "Update Rate (ms)", min = 1000F, max = 5000F, step = 250F)
     var updateRate = 1000
     *///?}
 
-    @Text(title = "Format String", description = "Use #ping for the current ping, #avg for the average, #high for the highest. Average and highest reset when you change server.")
+    @Text(title = "evergreenhud.ping.format_string", description = "evergreenhud.ping.format_string.description")
     private var formatString = "#pingms"
 
-    @Switch(title = "Show in Single Player")
+    @Switch(title = "evergreenhud.ping.show_in_single_player")
     var showInSinglePlayer = true
 
-    @Switch(title = "Color By Value", description = "Colours the value green at 30ms or less, fading to red at 200ms and above.", subcategory = "Colors")
+    @Switch(title = "evergreenhud.ping.color_by_value", description = "evergreenhud.ping.color_by_value.description", subcategory = "evergreenhud.category.colors")
     private var colorByValue = false
 
     private var sampleCount = 0L

@@ -16,7 +16,7 @@ class PlaceCountHud : CachedTextHud(
     prefix = "Blocks: ",
 ) {
 
-    @Slider(title = "Interval (ms)", min = 500F, max = 3000F)
+    @Slider(title = "evergreenhud.place_count.interval", min = 500F, max = 3000F)
     var interval = 1000
 
     private val blockCount: ArrayList<Long> = ArrayList()

@@ -14,10 +14,10 @@ class ServerAddressHud : CachedTextHud(
     category = Category.INFO,
     prefix = "IP: ",
 ) {
-    @Switch(title = "Show in Single Player")
+    @Switch(title = "evergreenhud.server_address.show_in_single_player")
     var showInSinglePlayer = true
 
-    @Text(title = "No Server Text")
+    @Text(title = "evergreenhud.server_address.no_server_text")
     var noServerText = "127.0.0.1"
 
     override val defaultText: String by ::noServerText

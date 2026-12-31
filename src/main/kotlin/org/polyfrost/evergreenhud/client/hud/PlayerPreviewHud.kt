@@ -37,22 +37,22 @@ class PlayerPreviewHud : Hud(
     private val _staticH = mutableStateOf(HEIGHT)
     override var staticH: Float get() = _staticH.value; set(v) { _staticH.value = v }
 
-    @Switch(title = "Paper Doll", description = "Mirror the player's own head rotation.")
+    @Switch(title = "evergreenhud.player_preview.paper_doll", description = "evergreenhud.player_preview.paper_doll.description")
     var paperDoll = false
 
-    @Switch(title = "Nametag", description = "Show the player's name above the model.")
+    @Switch(title = "evergreenhud.player_preview.nametag", description = "evergreenhud.player_preview.nametag.description")
     var nametag = false
 
-    @Slider(title = "Rotation", min = 0F, max = 360F, step = 1F)
+    @Slider(title = "evergreenhud.player_preview.rotation", min = 0F, max = 360F, step = 1F)
     var rotation = 180f
 
-    @Slider(title = "Pitch", min = -90F, max = 90F, step = 1F)
+    @Slider(title = "evergreenhud.player_preview.pitch", min = -90F, max = 90F, step = 1F)
     var pitch = 0f
 
-    @Slider(title = "Model Scale", description = "Size of the player inside the HUD.", min = 10F, max = 80F, step = 1F)
+    @Slider(title = "evergreenhud.player_preview.model_scale", description = "evergreenhud.player_preview.model_scale.description", min = 10F, max = 80F, step = 1F)
     var modelScale = DEFAULT_ENTITY_SCALE
 
-    @Slider(title = "Vertical Anchor", description = "Where the player sits inside the HUD, top to bottom.", min = 0F, max = 1F, step = 0.05F)
+    @Slider(title = "evergreenhud.player_preview.vertical_anchor", description = "evergreenhud.player_preview.vertical_anchor.description", min = 0F, max = 1F, step = 0.05F)
     var verticalAnchor = 0.5f
 
     @Transient

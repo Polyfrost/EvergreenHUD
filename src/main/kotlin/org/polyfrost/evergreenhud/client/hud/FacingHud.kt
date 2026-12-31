@@ -17,19 +17,19 @@ class FacingHud : CachedTextHud(
     category = Category.INFO,
     defaultText = "North"
 ) {
-    @Switch(title = "Show Direction", description = "Show the cardinal direction you are facing, such as North.")
+    @Switch(title = "evergreenhud.facing.show_direction", description = "evergreenhud.facing.show_direction.description")
     var showDirection = true
 
-    @Dropdown(title = "Style", options = ["Full", "Abbreviated"])
+    @Dropdown(title = "evergreenhud.facing.style", options = ["evergreenhud.facing.style.option.full", "evergreenhud.facing.style.option.abbreviated"])
     var style = 0
 
-    @Switch(title = "Show Intercardinals", description = "Show North East, South East, South West and North West.")
+    @Switch(title = "evergreenhud.facing.show_intercardinals", description = "evergreenhud.facing.show_intercardinals.description")
     var showIntercardinals = true
 
-    @Switch(title = "Show Bearing", description = "Append the exact bearing in degrees.")
+    @Switch(title = "evergreenhud.facing.show_bearing", description = "evergreenhud.facing.show_bearing.description")
     var showBearing = false
 
-    @Switch(title = "Show Axis", description = "Append the axis you are travelling towards, such as +X.")
+    @Switch(title = "evergreenhud.facing.show_axis", description = "evergreenhud.facing.show_axis.description")
     var showAxis = false
 
     override fun setup() {

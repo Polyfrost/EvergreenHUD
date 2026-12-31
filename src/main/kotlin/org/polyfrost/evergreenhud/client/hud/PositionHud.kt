@@ -43,57 +43,57 @@ class PositionHud : GenericNumberHud(
         get() = listOf("coords", "coordinates", "xyz", "location")
 
     @RadioButton(
-        title = "Mode",
-        options = ["Vertical", "Horizontal"]
+        title = "evergreenhud.position.display_mode",
+        options = ["evergreenhud.position.display_mode.option.vertical", "evergreenhud.position.display_mode.option.horizontal"]
     )
     var displayMode = 0
 
     @RadioButton(
-        title = "Dimension",
-        options = ["Overworld", "Nether", "Current"]
+        title = "evergreenhud.position.dimension_mode",
+        options = ["evergreenhud.position.dimension_mode.option.overworld", "evergreenhud.position.dimension_mode.option.nether", "evergreenhud.position.dimension_mode.option.current"]
     )
     var dimensionMode = 2
 
-    @Switch(title = "Show Axis")
+    @Switch(title = "evergreenhud.position.show_axis")
     var showAxis = true
 
-    @Switch(title = "Show Direction")
+    @Switch(title = "evergreenhud.position.show_direction")
     var showDirection = false
 
-    @Switch(title = "Align Direction")
+    @Switch(title = "evergreenhud.position.align_direction")
     var alignDirection = true
 
-    @Checkbox(title = "Show X")
+    @Checkbox(title = "evergreenhud.position.show_x")
     var showX = true
 
-    @Checkbox(title = "Show Y")
+    @Checkbox(title = "evergreenhud.position.show_y")
     var showY = true
 
-    @Checkbox(title = "Show Z")
+    @Checkbox(title = "evergreenhud.position.show_z")
     var showZ = true
 
-    @Checkbox(title = "Show Yaw")
+    @Checkbox(title = "evergreenhud.position.show_yaw")
     var showYaw = false
 
-    @Checkbox(title = "Show Pitch")
+    @Checkbox(title = "evergreenhud.position.show_pitch")
     var showPitch = false
 
-    @Switch(title = "Per-Axis Label Colors", description = "Colours the X/Y/Z labels; values keep the HUD text colour.", subcategory = "Colors")
+    @Switch(title = "evergreenhud.position.per_axis_colors", description = "evergreenhud.position.per_axis_colors.description", subcategory = "evergreenhud.category.colors")
     var perAxisColors = false
 
-    @Color(title = "X Color", subcategory = "Colors")
+    @Color(title = "evergreenhud.position.x_color", subcategory = "evergreenhud.category.colors")
     var xColor = PolyColor(0xFFFF5555.toInt())
 
-    @Color(title = "Y Color", subcategory = "Colors")
+    @Color(title = "evergreenhud.position.y_color", subcategory = "evergreenhud.category.colors")
     var yColor = PolyColor(0xFF55FF55.toInt())
 
-    @Color(title = "Z Color", subcategory = "Colors")
+    @Color(title = "evergreenhud.position.z_color", subcategory = "evergreenhud.category.colors")
     var zColor = PolyColor(0xFF5555FF.toInt())
 
-    @Color(title = "Yaw Color", subcategory = "Colors")
+    @Color(title = "evergreenhud.position.yaw_color", subcategory = "evergreenhud.category.colors")
     var yawColor = PolyColor(0xFFFFFFFF.toInt())
 
-    @Color(title = "Pitch Color", subcategory = "Colors")
+    @Color(title = "evergreenhud.position.pitch_color", subcategory = "evergreenhud.category.colors")
     var pitchColor = PolyColor(0xFFFFFFFF.toInt())
 
     // previews show behind the config menu, so real coordinates there would leak on stream

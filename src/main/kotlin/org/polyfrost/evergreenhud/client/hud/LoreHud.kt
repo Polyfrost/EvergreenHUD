@@ -39,13 +39,13 @@ class LoreHud : SpacedTextHud(
     category = Category.INFO,
     prefix = "",
 ) {
-    @Switch(title = "Show Item Name")
+    @Switch(title = "evergreenhud.lore.show_name")
     var showName = true
 
-    @Checkbox(title = "Remove Empty Lines")
+    @Checkbox(title = "evergreenhud.lore.remove_empty_lines")
     var removeEmptyLines = true
 
-    @Number(title = "Max Lines", min = 0f, max = 50f)
+    @Number(title = "evergreenhud.lore.max_lines", min = 0f, max = 50f)
     var maxLines = 0
 
     private val ItemStack.isNameShown: Boolean

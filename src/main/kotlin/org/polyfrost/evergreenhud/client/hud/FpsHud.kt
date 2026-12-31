@@ -22,19 +22,19 @@ class FpsHud : GenericNumberHud(
     title = "FPS",
     category = Category.INFO,
 ) {
-    @Text(title = "Format String", description = "Use #fps for FPS, #cur for current (last 50 ms), #avg for average, #med or #p50 for median, #p95 and #p99 for 95th and 99th percentile, #low1 and #low01 for 1% and 0.1% lows, #cst for consistency")
+    @Text(title = "evergreenhud.fps.format_string", description = "evergreenhud.fps.format_string.description")
     private var formatString = "#fps"
 
-    @Slider(title = "Update Rate", description = "Seconds between display updates. 0 updates as fast as possible.", min = 0F, max = 5F, step = 0.05F)
+    @Slider(title = "evergreenhud.fps.update_rate", description = "evergreenhud.fps.update_rate.description", min = 0F, max = 5F, step = 0.05F)
     private var updateRate = 1F
 
-    @Switch(title = "Color By Value", description = "Colours the value green when FPS is near your usual, fading to red at half of it.", subcategory = "Colors")
+    @Switch(title = "evergreenhud.fps.color_by_value", description = "evergreenhud.fps.color_by_value.description", subcategory = "evergreenhud.category.colors")
     private var colorByValue = false
 
-    @RangeSlider(title = "Show HUD Within Quality Range", description = "Show the FPS HUD only in a specific quality range, in %. 0-100% always shows.", min = 0F, max = 100F, step = 1F, subcategory = "Visibility")
+    @RangeSlider(title = "evergreenhud.fps.show_range", description = "evergreenhud.fps.show_range.description", min = 0F, max = 100F, step = 1F, subcategory = "evergreenhud.category.visibility")
     private var showRange = floatArrayOf(0f, 100f)
 
-    @Number(title = "Hide Above FPS Number", description = "Hide the FPS HUD when above a specific number. 0 will always show.", min = 0F, max = 100000F, subcategory = "Visibility")
+    @Number(title = "evergreenhud.fps.hide_above_number", description = "evergreenhud.fps.hide_above_number.description", min = 0F, max = 100000F, subcategory = "evergreenhud.category.visibility")
     private var hideAboveNumber = 0
 
     private var inRange = true

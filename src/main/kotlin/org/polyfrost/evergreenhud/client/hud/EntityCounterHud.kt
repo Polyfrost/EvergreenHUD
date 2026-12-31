@@ -12,7 +12,7 @@ class EntityCounterHud : CachedTextHud(
     prefix = "Entities: ",
     defaultText = "0"
 ) {
-    @Switch(title = "Show total entities")
+    @Switch(title = "evergreenhud.entity_counter.show_total")
     var showTotal = true
 
     private var handler: EventHandler<*>? = null

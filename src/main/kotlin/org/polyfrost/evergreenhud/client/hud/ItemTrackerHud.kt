@@ -63,43 +63,43 @@ class ItemTrackerHud : Hud(
         private val EXAMPLE = listOf(Items.DIAMOND to 3, Items.COBBLESTONE to 64, Items.ARROW to -1)
     }
 
-    @Slider(title = "Display Time", description = "Seconds an entry stays on screen.", min = 1F, max = 30F, step = 1F)
+    @Slider(title = "evergreenhud.item_tracker.display_time", description = "evergreenhud.item_tracker.display_time.description", min = 1F, max = 30F, step = 1F)
     var displayTime = 5f
 
-    @Slider(title = "Max Entries", min = 1F, max = 10F, step = 1F)
+    @Slider(title = "evergreenhud.item_tracker.max_entries", min = 1F, max = 10F, step = 1F)
     var maxEntries = 5
 
-    @Switch(title = "Show Icon")
+    @Switch(title = "evergreenhud.item_tracker.show_icon")
     var showIcon = true
 
-    @Switch(title = "Show Item Name")
+    @Switch(title = "evergreenhud.item_tracker.show_name")
     var showName = true
 
-    @Switch(title = "Newest First", description = "Put the newest entry at the top instead of the bottom.")
+    @Switch(title = "evergreenhud.item_tracker.newest_first", description = "evergreenhud.item_tracker.newest_first.description")
     var newestFirst = true
 
     @Switch(
-        title = "Combine Entries",
-        description = "Merge repeat changes to the same item into a single entry instead of listing each one.",
+        title = "evergreenhud.item_tracker.combine",
+        description = "evergreenhud.item_tracker.combine.description",
     )
     var combine = true
 
     @Switch(
-        title = "Track Containers",
-        description = "Also count items moved to and from chests and other containers.",
+        title = "evergreenhud.item_tracker.track_containers",
+        description = "evergreenhud.item_tracker.track_containers.description",
     )
     var trackContainers = false
 
-    @Slider(title = "Line Spacing", min = 0F, max = 10F, step = 1F)
+    @Slider(title = "evergreenhud.item_tracker.spacing", min = 0F, max = 10F, step = 1F)
     var spacing = 1f
 
-    @RadioButton(title = "Text Position", options = ["Left", "Right"])
+    @RadioButton(title = "evergreenhud.item_tracker.text_position", options = ["evergreenhud.item_tracker.text_position.option.left", "evergreenhud.item_tracker.text_position.option.right"])
     var textPosition = RIGHT
 
-    @Color(title = "Gained Color")
+    @Color(title = "evergreenhud.item_tracker.gained_color")
     var gainedColor = PolyColor(0xFF55FF55.toInt())
 
-    @Color(title = "Lost Color")
+    @Color(title = "evergreenhud.item_tracker.lost_color")
     var lostColor = PolyColor(0xFFFF5555.toInt())
 
     private data class Key(val item: Item, val meta: Int = 0) {

@@ -108,120 +108,120 @@ class MediaHud : Hud(
     category = Category.INFO,
 ) {
     @Text(
-        title = "Sources",
-        description = "Player names to show, comma separated. Empty shows all.",
+        title = "evergreenhud.media.sources",
+        description = "evergreenhud.media.sources.description",
     )
     var sources = ""
 
-    @Switch(title = "Prefer Music Apps", description = "Shows Spotify and other music apps over a browser tab when both are playing.")
+    @Switch(title = "evergreenhud.media.prefer_music_apps", description = "evergreenhud.media.prefer_music_apps.description")
     var preferMusicApps = true
 
-    @Switch(title = "Clean Title", description = "Removes extras like \"(Official Video)\".")
+    @Switch(title = "evergreenhud.media.clean_titles", description = "evergreenhud.media.clean_titles.description")
     var cleanTitles = true
 
-    @Switch(title = "Show Album Art")
+    @Switch(title = "evergreenhud.media.show_album_art")
     var showAlbumArt = true
 
-    @Switch(title = "Concentric Album Art Corners", description = "Matches the art's corners to the background.")
+    @Switch(title = "evergreenhud.media.concentric_art", description = "evergreenhud.media.concentric_art.description")
     var concentricArt = true
 
-    @Slider(title = "Album Art Corner Radius", min = 0f, max = MediaCardLayout.ART_SIZE / 2f, step = 1f)
+    @Slider(title = "evergreenhud.media.art_corner_radius", min = 0f, max = MediaCardLayout.ART_SIZE / 2f, step = 1f)
     var artCornerRadius = MediaCardLayout.ART_RADIUS
 
     @Dropdown(
-        title = "Title Scroll",
-        description = "How long titles scroll.",
-        options = ["Loop", "Back and Forth"],
+        title = "evergreenhud.media.title_scroll",
+        description = "evergreenhud.media.title_scroll.description",
+        options = ["evergreenhud.media.title_scroll.option.loop", "evergreenhud.media.title_scroll.option.back_and_forth"],
     )
     var titleScroll = 0
 
     @Dropdown(
-        title = "Button Style",
-        description = "Material adds circles behind the skip buttons.",
-        options = ["Classic", "Material"],
+        title = "evergreenhud.media.button_style",
+        description = "evergreenhud.media.button_style.description",
+        options = ["evergreenhud.media.button_style.option.classic", "evergreenhud.media.button_style.option.material"],
     )
     var buttonStyle = BUTTONS_CLASSIC
 
-    @Switch(title = "Cutout Play / Pause Icon", description = "Lets the background show through the icon.")
+    @Switch(title = "evergreenhud.media.cutout_glyph", description = "evergreenhud.media.cutout_glyph.description")
     var cutoutGlyph = false
 
-    @Dropdown(title = "Seek Bar Position", options = ["Below", "Above", "Hidden"], subcategory = "Seek Bar")
+    @Dropdown(title = "evergreenhud.media.seek_position", options = ["evergreenhud.media.seek_position.option.below", "evergreenhud.media.seek_position.option.above", "evergreenhud.media.seek_position.option.hidden"], subcategory = "evergreenhud.category.seek_bar")
     var seekPosition = SEEK_BELOW
 
-    @Slider(title = "Seek Bar Width", description = "Percent of the card's width.", min = 10f, max = 100f, step = 5f, subcategory = "Seek Bar")
+    @Slider(title = "evergreenhud.media.seek_width", description = "evergreenhud.media.seek_width.description", min = 10f, max = 100f, step = 5f, subcategory = "evergreenhud.category.seek_bar")
     var seekWidth = 100f
 
-    @Dropdown(title = "Seek Bar Style", options = ["Rounded", "Square", "Wave"], subcategory = "Seek Bar")
+    @Dropdown(title = "evergreenhud.media.seek_style", options = ["evergreenhud.media.seek_style.option.rounded", "evergreenhud.media.seek_style.option.square", "evergreenhud.media.seek_style.option.wave"], subcategory = "evergreenhud.category.seek_bar")
     var seekStyle = SEEK_ROUNDED
 
-    @Switch(title = "Show Time", subcategory = "Seek Bar")
+    @Switch(title = "evergreenhud.media.show_times", subcategory = "evergreenhud.category.seek_bar")
     var showTimes = true
 
     @Dropdown(
-        title = "Accent Source",
-        description = "Color of the play button and seek bar.",
-        options = ["Accent Color", "Album Art", "Album Art Average"],
-        subcategory = "Colors",
+        title = "evergreenhud.media.accent_source",
+        description = "evergreenhud.media.accent_source.description",
+        options = ["evergreenhud.media.accent_source.option.accent_color", "evergreenhud.media.accent_source.option.album_art", "evergreenhud.media.accent_source.option.album_art_average"],
+        subcategory = "evergreenhud.category.colors",
     )
     var accentSource = ACCENT_ALBUM_ART
 
-    @Color(title = "Accent Color", description = "Play button and seek bar.", subcategory = "Colors")
+    @Color(title = "evergreenhud.media.accent_color", description = "evergreenhud.media.accent_color.description", subcategory = "evergreenhud.category.colors")
     var accentColor = PolyColor(0xFF7CE0A8.toInt())
 
     @Dropdown(
-        title = "Text Color Source",
-        description = "Color of the title, artist and time.",
-        options = ["Text Color", "Custom", "Album Art", "Album Art Average"],
-        subcategory = "Colors",
+        title = "evergreenhud.media.text_source",
+        description = "evergreenhud.media.text_source.description",
+        options = ["evergreenhud.media.text_source.option.text_color", "evergreenhud.media.text_source.option.custom", "evergreenhud.media.text_source.option.album_art", "evergreenhud.media.text_source.option.album_art_average"],
+        subcategory = "evergreenhud.category.colors",
     )
     var textSource = 0
 
-    @Color(title = "Title Color", subcategory = "Colors")
+    @Color(title = "evergreenhud.media.title_color", subcategory = "evergreenhud.category.colors")
     var titleColor = PolyColor(0xFFFFFFFF.toInt())
 
-    @Color(title = "Artist Color", subcategory = "Colors")
+    @Color(title = "evergreenhud.media.artist_color", subcategory = "evergreenhud.category.colors")
     var artistColor = PolyColor(0x99FFFFFF.toInt())
 
-    @Color(title = "Time Color", subcategory = "Colors")
+    @Color(title = "evergreenhud.media.time_color", subcategory = "evergreenhud.category.colors")
     var timeColor = PolyColor(0x99FFFFFF.toInt())
 
-    @Slider(title = "Album Text Saturation", description = "In percent.", min = 0f, max = 200f, step = 5f, subcategory = "Colors")
+    @Slider(title = "evergreenhud.media.album_text_saturation", description = "evergreenhud.media.album_text_saturation.description", min = 0f, max = 200f, step = 5f, subcategory = "evergreenhud.category.colors")
     var albumTextSaturation = 100f
 
-    @Slider(title = "Album Text Lightness", description = "Positive is lighter, negative is darker.", min = -100f, max = 100f, step = 5f, subcategory = "Colors")
+    @Slider(title = "evergreenhud.media.album_text_lightness", description = "evergreenhud.media.album_text_lightness.description", min = -100f, max = 100f, step = 5f, subcategory = "evergreenhud.category.colors")
     var albumTextLightness = 0f
 
-    @Switch(title = "Custom Control Colors", subcategory = "Colors")
+    @Switch(title = "evergreenhud.media.custom_controls", subcategory = "evergreenhud.category.colors")
     var customControls = false
 
-    @Color(title = "Skip Button Color", subcategory = "Colors")
+    @Color(title = "evergreenhud.media.control_color", subcategory = "evergreenhud.category.colors")
     var controlColor = PolyColor(0xFFFFFFFF.toInt())
 
-    @Color(title = "Play / Pause Icon Color", subcategory = "Colors")
+    @Color(title = "evergreenhud.media.glyph_color", subcategory = "evergreenhud.category.colors")
     var glyphColor = PLAY_GLYPH.copy()
 
-    @Switch(title = "Album Art Background", description = "Blurred album art behind the card.", subcategory = "Background")
+    @Switch(title = "evergreenhud.media.art_background", description = "evergreenhud.media.art_background.description", subcategory = "evergreenhud.category.background")
     var artBackground = false
 
-    @Slider(title = "Album Art Blur", min = 0f, max = 20f, step = 1f, subcategory = "Background")
+    @Slider(title = "evergreenhud.media.art_background_blur", min = 0f, max = 20f, step = 1f, subcategory = "evergreenhud.category.background")
     var artBackgroundBlur = 8f
 
-    @Slider(title = "Album Art Opacity", min = 0f, max = 100f, step = 5f, subcategory = "Background")
+    @Slider(title = "evergreenhud.media.art_background_opacity", min = 0f, max = 100f, step = 5f, subcategory = "evergreenhud.category.background")
     var artBackgroundOpacity = 100f
 
-    @Switch(title = "Only Show in GUIs", description = "Only shows while a screen like chat, or the tab list, is open.", subcategory = "Visibility")
+    @Switch(title = "evergreenhud.media.only_in_guis", description = "evergreenhud.media.only_in_guis.description", subcategory = "evergreenhud.category.visibility")
     var onlyInGuis = false
 
-    @Switch(title = "Pop In Animation", description = "Fades the card in when a screen opens.", subcategory = "Visibility")
+    @Switch(title = "evergreenhud.media.pop_in", description = "evergreenhud.media.pop_in.description", subcategory = "evergreenhud.category.visibility")
     var popIn = true
 
-    @Keybind(title = "Play / Pause Key")
+    @Keybind(title = "evergreenhud.media.play_pause_key")
     var playPauseKey = mediaBind(MediaCommand.Toggle) { it.canToggle }
 
-    @Keybind(title = "Next Track Key")
+    @Keybind(title = "evergreenhud.media.next_key")
     var nextKey = mediaBind(MediaCommand.Next) { it.canNext }
 
-    @Keybind(title = "Previous Track Key")
+    @Keybind(title = "evergreenhud.media.previous_key")
     var previousKey = mediaBind(MediaCommand.Previous) { it.canPrevious }
 
     private val _staticW = mutableFloatStateOf(0f)

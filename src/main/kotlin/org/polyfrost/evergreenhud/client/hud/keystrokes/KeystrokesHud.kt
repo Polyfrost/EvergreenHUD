@@ -113,79 +113,79 @@ class KeystrokesHud : Hud(
         get() = listOf("wasd", "keys", "inputs")
 
     @RadioButton(
-        title = "Mode",
-        description = "Normal draws the movement layout. Custom draws one key of your choice.",
-        options = ["Normal", "Custom"],
+        title = "evergreenhud.keystrokes.mode",
+        description = "evergreenhud.keystrokes.mode.description",
+        options = ["evergreenhud.keystrokes.mode.option.normal", "evergreenhud.keystrokes.mode.option.custom"],
     )
     var mode = MODE_NORMAL
 
     @DraggableList(
-        title = "Rows",
-        description = "Rows to show, and their order.",
+        title = "evergreenhud.keystrokes.rows",
+        description = "evergreenhud.keystrokes.rows.description",
         checkable = true,
         options = [ROW_MOVEMENT, ROW_SPACEBAR, ROW_MOUSE, ROW_SPRINT, ROW_SNEAK],
     )
     var rows = arrayOf(ROW_MOVEMENT, ROW_SPACEBAR, ROW_MOUSE)
 
-    @Keybind(title = "Key", description = "Key this HUD watches.")
+    @Keybind(title = "evergreenhud.keystrokes.custom_bind", description = "evergreenhud.keystrokes.custom_bind.description")
     var customBind: OneConfigKeybind = KeybindHelper.builder().key(InputConstants.KEY_G).inScreens().build()
 
-    @Text(title = "Key Label", description = "Text on the key. Empty uses the key's name.")
+    @Text(title = "evergreenhud.keystrokes.custom_label", description = "evergreenhud.keystrokes.custom_label.description")
     var customLabel = ""
 
-    @Slider(title = "Key Width", description = "Width of the key.", min = 8F, max = 96F, step = 1F)
+    @Slider(title = "evergreenhud.keystrokes.custom_width", description = "evergreenhud.keystrokes.custom_width.description", min = 8F, max = 96F, step = 1F)
     var customWidth = KEY
 
-    @Slider(title = "Key Height", description = "Height of the key.", min = 8F, max = 96F, step = 1F)
+    @Slider(title = "evergreenhud.keystrokes.custom_height", description = "evergreenhud.keystrokes.custom_height.description", min = 8F, max = 96F, step = 1F)
     var customHeight = KEY
 
-    @Switch(title = "Arrows", description = "Use arrows instead of key names.")
+    @Switch(title = "evergreenhud.keystrokes.arrows", description = "evergreenhud.keystrokes.arrows.description")
     var arrows = false
 
     @RadioButton(
-        title = "Click Counter",
-        description = "Show CPS on the mouse keys.",
-        options = ["None", "Small", "Large", "Only"],
+        title = "evergreenhud.keystrokes.cps_mode",
+        description = "evergreenhud.keystrokes.cps_mode.description",
+        options = ["evergreenhud.keystrokes.cps_mode.option.none", "evergreenhud.keystrokes.cps_mode.option.small", "evergreenhud.keystrokes.cps_mode.option.large", "evergreenhud.keystrokes.cps_mode.option.only"],
     )
     var cpsMode = CPS_NONE
 
-    @Slider(title = "Key Spacing", description = "Gap between keys.", min = 0F, max = 10F, step = 0.5F)
+    @Slider(title = "evergreenhud.keystrokes.key_gap", description = "evergreenhud.keystrokes.key_gap.description", min = 0F, max = 10F, step = 0.5F)
     var keyGap = DEFAULT_GAP
 
-    @Slider(title = "Spacebar Height", description = "Height of the spacebar.", min = 4F, max = 24F, step = 0.5F)
+    @Slider(title = "evergreenhud.keystrokes.space_h", description = "evergreenhud.keystrokes.space_h.description", min = 4F, max = 24F, step = 0.5F)
     var spaceH = DEFAULT_SPACE_H
 
-    @Slider(title = "Spacebar Line Width", description = "Length of the spacebar line.", min = 1F, max = 48F, step = 0.5F)
+    @Slider(title = "evergreenhud.keystrokes.space_line_w", description = "evergreenhud.keystrokes.space_line_w.description", min = 1F, max = 48F, step = 0.5F)
     var spaceLineW = DEFAULT_SPACE_LINE_W
 
-    @Slider(title = "Spacebar Line Thickness", description = "Thickness of the spacebar line.", min = 0.5F, max = 6F, step = 0.5F)
+    @Slider(title = "evergreenhud.keystrokes.space_line_h", description = "evergreenhud.keystrokes.space_line_h.description", min = 0.5F, max = 6F, step = 0.5F)
     var spaceLineH = DEFAULT_SPACE_LINE_H
 
-    @Switch(title = "Show Each Jump", description = "While the spacebar is held, flash it once per jump instead of keeping it lit.")
+    @Switch(title = "evergreenhud.keystrokes.jump_pulse", description = "evergreenhud.keystrokes.jump_pulse.description")
     var jumpPulse = false
 
-    @Switch(title = "Per-Tick Updates", description = "Update keys once per game tick instead of in real time.")
+    @Switch(title = "evergreenhud.keystrokes.per_tick", description = "evergreenhud.keystrokes.per_tick.description")
     var perTick = false
 
-    @Switch(title = "Show Keys In Menus", description = "Light up keys pressed while chat or a menu is open.")
+    @Switch(title = "evergreenhud.keystrokes.keys_in_menus", description = "evergreenhud.keystrokes.keys_in_menus.description")
     var keysInMenus = false
 
-    @Slider(title = "Background Fade In (ms)", description = "Background fade time when pressed.", min = 0F, max = 250F, step = 1F)
+    @Slider(title = "evergreenhud.keystrokes.bg_fade_in_ms", description = "evergreenhud.keystrokes.bg_fade_in_ms.description", min = 0F, max = 250F, step = 1F)
     var bgFadeInMs = 75f
 
-    @Slider(title = "Background Fade Out (ms)", description = "Background fade time when released.", min = 0F, max = 250F, step = 1F)
+    @Slider(title = "evergreenhud.keystrokes.bg_fade_out_ms", description = "evergreenhud.keystrokes.bg_fade_out_ms.description", min = 0F, max = 250F, step = 1F)
     var bgFadeOutMs = 75f
 
-    @Slider(title = "Text Fade In (ms)", description = "Text fade time when pressed.", min = 0F, max = 250F, step = 1F)
+    @Slider(title = "evergreenhud.keystrokes.text_fade_in_ms", description = "evergreenhud.keystrokes.text_fade_in_ms.description", min = 0F, max = 250F, step = 1F)
     var textFadeInMs = 0f
 
-    @Slider(title = "Text Fade Out (ms)", description = "Text fade time when released.", min = 0F, max = 250F, step = 1F)
+    @Slider(title = "evergreenhud.keystrokes.text_fade_out_ms", description = "evergreenhud.keystrokes.text_fade_out_ms.description", min = 0F, max = 250F, step = 1F)
     var textFadeOutMs = 0f
 
-    @Color(title = "Pressed Key Color", description = "Key fill while held.", subcategory = "Colors")
+    @Color(title = "evergreenhud.keystrokes.pressed_bg", description = "evergreenhud.keystrokes.pressed_bg.description", subcategory = "evergreenhud.category.colors")
     var pressedBg = PolyColor(0xFFFFFFFF.toInt())
 
-    @Color(title = "Pressed Text Color", subcategory = "Colors")
+    @Color(title = "evergreenhud.keystrokes.pressed_text", subcategory = "evergreenhud.category.colors")
     var pressedText = PolyColor(0xFF000000.toInt())
 
     private val isCustom: Boolean get() = mode == MODE_CUSTOM

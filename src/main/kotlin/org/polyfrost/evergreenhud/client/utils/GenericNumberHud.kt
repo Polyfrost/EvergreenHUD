@@ -23,10 +23,10 @@ open class GenericNumberHud(
     decimalFormat(DEFAULT_ACCURACY, DEFAULT_TRAILING_ZEROS).format(defaultValue),
 ) {
 
-    @Slider(title = "Accuracy", min = 0F, max = 8F, step = 1F)
+    @Slider(title = "evergreenhud.generic_number.accuracy", min = 0F, max = 8F, step = 1F)
     var accuracy = DEFAULT_ACCURACY
 
-    @Switch(title = "Trailing Zeros")
+    @Switch(title = "evergreenhud.generic_number.trailing_zeros")
     var trailingZeros = DEFAULT_TRAILING_ZEROS
 
     private val df get() = decimalFormat(accuracy, trailingZeros)

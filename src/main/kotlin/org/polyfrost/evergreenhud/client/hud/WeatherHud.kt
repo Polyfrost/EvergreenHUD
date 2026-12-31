@@ -31,31 +31,29 @@ class WeatherHud : SpacedTextHud(
     prefix = "Weather: ",
 ) {
 
-    @Dropdown(title = "Units", options = ["Metric (°C, km/h, mm)", "Imperial (°F, mph, in)"])
+    @Dropdown(title = "evergreenhud.weather.units", options = ["evergreenhud.weather.units.option.metric_c_km_h_mm", "evergreenhud.weather.units.option.imperial_f_mph_in"])
     var units = UNITS_METRIC
 
     @Text(
-        title = "Format String",
-        description = "Use #cond for the condition, #temp for the temperature, #feels for what it feels like, " +
-            "#humidity for the relative humidity, #wind for the wind speed, #precip for the precipitation " +
-            "and #daynight for day or night."
+        title = "evergreenhud.weather.format_string",
+        description = "evergreenhud.weather.format_string.description"
     )
     var formatString = "#cond, #temp"
 
     @Switch(
-        title = "Manual Location",
-        description = "Use the coordinates below instead of looking your location up from your IP address.",
-        subcategory = "Location",
+        title = "evergreenhud.weather.manual_location",
+        description = "evergreenhud.weather.manual_location.description",
+        subcategory = "evergreenhud.category.location",
     )
     var manualLocation = false
 
-    @Text(title = "Latitude", subcategory = "Location")
+    @Text(title = "evergreenhud.weather.latitude", subcategory = "evergreenhud.category.location")
     var latitude = ""
 
-    @Text(title = "Longitude", subcategory = "Location")
+    @Text(title = "evergreenhud.weather.longitude", subcategory = "evergreenhud.category.location")
     var longitude = ""
 
-    @Switch(title = "Hide When Unavailable", description = "Hides the HUD while the forecast cannot be fetched.")
+    @Switch(title = "evergreenhud.weather.hide_when_unavailable", description = "evergreenhud.weather.hide_when_unavailable.description")
     var hideWhenUnavailable = false
 
     private var available = true

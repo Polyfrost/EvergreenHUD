@@ -52,22 +52,22 @@ class ClockHud : Hud(
     category = Category.INFO,
 ) {
 
-    @Slider(title = "Hand Width", min = 1F, max = 10F, step = 1F)
+    @Slider(title = "evergreenhud.clock.hand_width", min = 1F, max = 10F, step = 1F)
     var handWidth = 2f
 
-    @Switch(title = "Ticking")
+    @Switch(title = "evergreenhud.clock.ticking")
     var ticking = false
 
-    @MultiSelectDropdown(title = "Details", options = ["5-Minute Marks", "Minute Marks", "Numbers"])
+    @MultiSelectDropdown(title = "evergreenhud.clock.details", options = ["evergreenhud.clock.details.option.5_minute_marks", "evergreenhud.clock.details.option.minute_marks", "evergreenhud.clock.details.option.numbers"])
     var details = booleanArrayOf(false, false, false)
 
-    @Color(title = "Hour Hand Color")
+    @Color(title = "evergreenhud.clock.hour_hand_color")
     var hourHandColor = PolyColor(0xFF78B4FF.toInt())
 
-    @Color(title = "Minute Hand Color")
+    @Color(title = "evergreenhud.clock.minute_hand_color")
     var minuteHandColor = PolyColor(0xFFFFFFFF.toInt())
 
-    @Color(title = "Second Hand Color")
+    @Color(title = "evergreenhud.clock.second_hand_color")
     var secondHandColor = PolyColor(0xFFAAAAAA.toInt())
 
     private var rev = mutableIntStateOf(0)

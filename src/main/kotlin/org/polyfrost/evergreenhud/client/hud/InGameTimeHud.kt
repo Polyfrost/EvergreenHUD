@@ -11,7 +11,7 @@ class InGameTimeHud : CachedTextHud(
     title = "In Game Time",
     category = Category.INFO,
 ) {
-    @Switch(title = "Twelve Hour Time")
+    @Switch(title = "evergreenhud.in_game_time.twelve_hour")
     var twelveHour = false
 
     override fun setup() {
