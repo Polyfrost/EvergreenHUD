@@ -9,7 +9,14 @@ import net.minecraft.network.protocol.game.ClientboundDamageEventPacket
 import net.minecraft.network.protocol.game.ClientboundHurtAnimationPacket
 //?} else
 //import net.minecraft.network.protocol.game.ClientboundEntityEventPacket
+//? if > 1.8.9
+import net.minecraft.world.damagesource.DamageTypes
 import net.minecraft.world.entity.Entity
+//? if > 1.8.9 {
+import net.minecraft.world.level.block.BedBlock
+import net.minecraft.world.level.block.state.properties.BedPart
+import net.minecraft.world.phys.BlockHitResult
+//?}
 import org.polyfrost.evergreenhud.client.config.GlobalConfig
 import org.polyfrost.evergreenhud.client.hooks.KeyframeSync
 import org.polyfrost.evergreenhud.client.hooks.EnderChestTracker
@@ -71,6 +78,8 @@ import org.polyfrost.oneconfig.api.event.v1.EventManager
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.AttackEntityEvent
 import org.polyfrost.oneconfig.api.event.v1.events.PacketEvent
+//? if > 1.8.9
+import org.polyfrost.oneconfig.api.event.v1.events.PlayerInteractEvent
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
@@ -78,6 +87,8 @@ import org.polyfrost.oneconfig.api.hud.v1.TextHud
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
 import java.lang.ref.WeakReference
+//? if > 1.8.9
+import java.util.concurrent.ConcurrentHashMap
 
 object EvergreenHudClient : ClientModInitializer {
     override fun onInitializeClient() {
@@ -158,10 +169,20 @@ object EvergreenHudClient : ClientModInitializer {
             lastAttackTime = System.currentTimeMillis()
         }
 
+        //? if > 1.8.9 {
+        eventHandler { event: PlayerInteractEvent ->
+            if (event.cancelled || event.action != PlayerInteractEvent.Action.RIGHT || event.type != PlayerInteractEvent.Type.BLOCK) return@eventHandler
+            val hit = mc.hitResult as? BlockHitResult ?: return@eventHandler
+            val now = System.currentTimeMillis()
+            usedBlocks.values.removeIf { now - it > ATTACK_CORRELATION_WINDOW_MS }
+            usedBlocks[explosionPos(hit.blockPos)] = now
+        }
+        //?}
+
         eventHandler { (packet): PacketEvent.Receive ->
             //? if > 1.8.9 {
             when (packet) {
-                is ClientboundDamageEventPacket -> postServerDamage(packet.entityId, packet.sourceCauseId)
+                is ClientboundDamageEventPacket -> postServerDamage(packet.entityId, causeId(packet))
                 is ClientboundHurtAnimationPacket -> postServerDamage(packet.id, causeId = -1)
             }
             //?} else {
@@ -172,6 +193,26 @@ object EvergreenHudClient : ClientModInitializer {
             *///?}
         }
     }
+
+    //? if > 1.8.9 {
+    private val usedBlocks = ConcurrentHashMap<BlockPos, Long>()
+
+    /** Beds explode at their head whichever half was used */
+    private fun explosionPos(pos: BlockPos): BlockPos {
+        val state = mc.level?.getBlockState(pos) ?: return pos
+        if (state.block !is BedBlock || state.getValue(BedBlock.PART) == BedPart.HEAD) return pos
+        return pos.relative(BedBlock.getConnectedDirection(state))
+    }
+
+    /** Respawn anchor and bed explosions name no attacker, so one at a block the player just used counts as theirs */
+    private fun causeId(packet: ClientboundDamageEventPacket): Int {
+        if (!packet.sourceType.`is`(DamageTypes.BAD_RESPAWN_POINT)) return packet.sourceCauseId
+        val source = packet.sourcePosition.orElse(null) ?: return packet.sourceCauseId
+        val usedAt = usedBlocks[BlockPos.containing(source)] ?: return packet.sourceCauseId
+        if (System.currentTimeMillis() - usedAt > ATTACK_CORRELATION_WINDOW_MS) return packet.sourceCauseId
+        return mc.player?.id ?: packet.sourceCauseId
+    }
+    //?}
 
     @Volatile
     private var lastPostedTargetId = -1

@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed the Combo and Pop Combo HUDs not counting hits from respawn anchors and beds. Not on 1.8.9
+- Fixed the Combo HUD resetting when you hurt yourself, such as with your own anchor, crystal or TNT. Not on 1.8.9
+- Fixed the Pop Combo HUD missing the next pop on your target after you popped yourself
 - Bold, italic and underline now work with the Minecraft font on the Keystrokes, Armor, Direction, Battery, Inventory, Item Counter, Item Tracker, Resource Pack, Media Player and Lyrics HUDs
 - The Clock HUD now shows Poppins as its font, which its numbers were already drawn in
 - Fixed the previous world staying in memory after leaving it if you had attacked something there

@@ -54,7 +54,7 @@ class ComboHud : CachedTextHud(
             },
             eventHandler { (attacker, target): ServerDamageEntityEvent ->
                 if (target == mc.player) {
-                    currentCombo = 0
+                    if (attacker != mc.player) currentCombo = 0
                     return@eventHandler
                 }
 

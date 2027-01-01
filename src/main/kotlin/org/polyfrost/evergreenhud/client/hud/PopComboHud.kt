@@ -100,7 +100,7 @@ class PopComboHud : CachedTextHud(
 
     private fun onPop(entity: Entity, time: Long) {
         if (entity == mc.player) {
-            reset()
+            currentPops = 0
         } else if (targetId != -1 && entity.uniqueEntityId == targetId) {
             currentPops++
             lastActivityTime = time
