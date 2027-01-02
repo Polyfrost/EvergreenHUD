@@ -348,7 +348,7 @@ class KeystrokesHud : Hud(
                 keys.downMouse.clear()
             }
             pollTo(keys.custom, pressed(CUSTOM_BIT, customBind.test(keys.downKeys, keys.downMouse, heldMods())))
-            keys.presses.live = liveMask
+            recordLive(liveMask)
             return changed
         }
 
@@ -378,7 +378,6 @@ class KeystrokesHud : Hud(
         poll(keys.use, o.keyUse)
         poll(keys.sprint, o.keySprint)
         poll(keys.sneak, o.keyShift)
-        keys.presses.live = liveMask
         if (showClicks && cpsMode != CPS_NONE) {
             fun pollCps(clicks: ArrayList<Long>, cps: MutableIntState, replayedCps: Int?): Int {
                 clicks.fastRemoveIfReversed { now - it > 1_000_000_000 }
@@ -392,7 +391,14 @@ class KeystrokesHud : Hud(
             keys.liveAttackCps = pollCps(keys.attackClicks, keys.attackCps, replayed?.getOrNull(1)?.toIntOrNull())
             keys.liveUseCps = pollCps(keys.useClicks, keys.useCps, replayed?.getOrNull(2)?.toIntOrNull())
         }
+        recordLive(liveMask)
         return changed
+    }
+
+    private fun recordLive(mask: Int) {
+        if (mask == keys.presses.live) return
+        keys.presses.live = mask
+        KeyframeSync.write(this, "keys")
     }
 
     private fun held(key: KeyMapping): Boolean {
@@ -693,7 +699,7 @@ private class KeyState {
 }
 
 /**
- * Keyframe samples once per tick. A sample is the keys held now plus keys pressed since the last sample,
+ * Keyframe samples once per tick, and older versions of it only then. A sample is the keys held now plus keys pressed since the last sample,
  * so taps shorter than a tick are kept and releases are not delayed.
  */
 internal class PressLatch {

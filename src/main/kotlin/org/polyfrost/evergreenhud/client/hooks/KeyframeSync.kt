@@ -12,6 +12,7 @@ import java.util.Collections
 import java.util.WeakHashMap
 import java.util.function.BiConsumer
 import java.util.function.BooleanSupplier
+import java.util.function.Consumer
 import java.util.function.Function
 import java.util.function.LongSupplier
 import java.util.function.Supplier
@@ -54,6 +55,14 @@ object KeyframeSync {
     fun <T : Any> register(owner: T, id: String, sampler: (T) -> String?) {
         val ref = WeakReference(owner)
         register(id) { ref.get()?.let(sampler) }
+    }
+
+    /** Writes the channel at the current frame. Without this call, Keyframe writes a change only at the end of a tick. */
+    // the object share is untyped, and Keyframe publishes this entry as Consumer<String>
+    @Suppress("UNCHECKED_CAST")
+    fun write(hud: Hud, name: String) {
+        val write = share.get("keyframe:write_channel") as? Consumer<String> ?: return
+        channel(hud, name)?.let(write::accept)
     }
 
     // the object share is untyped, and Keyframe publishes this entry as Function<String, String?>
