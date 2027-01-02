@@ -91,7 +91,10 @@ object GlobalConfig : Config(
     var customScale = 1f
 
     private val appliers: Map<String, (Hud) -> Unit> = linkedMapOf(
-        "font" to { h -> h.font = font },
+        "font" to { h ->
+            h.font = font
+            h.fontFamily = ""
+        },
         "textColor" to { h -> h.textPolyColor = textColor },
         "textScale" to { h -> h.textScale = textScale },
         "textWeight" to { h -> h.textWeight = textWeight },

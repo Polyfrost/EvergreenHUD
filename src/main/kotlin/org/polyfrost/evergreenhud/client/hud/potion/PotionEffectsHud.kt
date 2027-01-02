@@ -77,7 +77,6 @@ import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.Section
-import org.polyfrost.oneconfig.api.hud.v1.Weight
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
@@ -1096,7 +1095,10 @@ class PotionEffectsHud : Hud(
         val scale = textScale.coerceAtLeast(0.01f)
 
         val fonts = fontRevision.intValue
-        val maxRowWidth = remember(list, scale, font, textWeight, layout.mode, fonts) {
+        val maxRowWidth = remember(
+            list, scale, font, layout.mode, fonts,
+            poppinsFont(0), poppinsFont(BOLD), poppinsFont(ITALIC), poppinsFont(BOLD or ITALIC),
+        ) {
             val mode = layout.mode
             val hasAnyIcon = list.any { it.icon != null }
             val iconWidth = ICON
@@ -1339,16 +1341,7 @@ class PotionEffectsHud : Hud(
         return text.split('\n').joinToString("\n") { codes + COLOR_CODE.replace(it) { match -> match.value + codes } }
     }
 
-    private fun poppinsFont(style: Int): String {
-        val base = when {
-            (style and BOLD) != 0 || textWeight == Weight.Bold -> "poppins-bold"
-            textWeight == Weight.Thin -> "poppins-thin"
-            textWeight == Weight.Medium -> "poppins-medium"
-            textWeight == Weight.Black -> "poppins-black"
-            else -> "poppins"
-        }
-        return if ((style and ITALIC) != 0) "$base-italic" else base
-    }
+    private fun poppinsFont(style: Int): String = getPoppinsFontName((style and BOLD) != 0, (style and ITALIC) != 0)
 
     private fun mcItalicOffset(style: Int, scale: Float): Float =
         if ((style and ITALIC) != 0) MC_ITALIC_SHEAR * McFontQueue.measureTextHeight(scale) / 2f else 0f
