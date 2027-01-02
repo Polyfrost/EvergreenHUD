@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Keystrokes no longer show up to a tick late in Keyframe replays and exports. This needs the next Keyframe update and a new recording
 - Bold, italic and underline now work with the Minecraft font on the Keystrokes, Armor, Direction, Battery, Inventory, Item Counter, Item Tracker, Resource Pack, Media Player and Lyrics HUDs
 - The Clock HUD now shows Poppins as its font, which its numbers were already drawn in
 - Fixed the previous world staying in memory after leaving it if you had attacked something there
