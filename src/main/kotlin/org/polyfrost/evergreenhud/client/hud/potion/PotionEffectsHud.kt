@@ -1095,7 +1095,10 @@ class PotionEffectsHud : Hud(
         val scale = textScale.coerceAtLeast(0.01f)
 
         val fonts = fontRevision.intValue
-        val maxRowWidth = remember(list, scale, font, poppinsFont(0), layout.mode, fonts) {
+        val maxRowWidth = remember(
+            list, scale, font, layout.mode, fonts,
+            poppinsFont(0), poppinsFont(BOLD), poppinsFont(ITALIC), poppinsFont(BOLD or ITALIC),
+        ) {
             val mode = layout.mode
             val hasAnyIcon = list.any { it.icon != null }
             val iconWidth = ICON
