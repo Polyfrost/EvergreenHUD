@@ -234,7 +234,7 @@ class KeystrokesHud : Hud(
     override fun setup() {
         super.setup()
         if (isReal) {
-            KeyframeSync.channel(this, "keys")?.let { id -> KeyframeSync.register(keys, id, KeyState::playbackSample) }
+            KeyframeSync.channel(this, "keys")?.let { id -> KeyframeSync.register(this, id) { it.playbackSample() } }
             tree?.getProp("customBind")?.addMetadata(KeybindMetadata.NO_MIRROR, true)
             KeybindManager.unregister(customBind)
             addDependency("arrows", null) {
@@ -308,8 +308,12 @@ class KeystrokesHud : Hud(
 
     // update does not run while the HUD is hidden, so old clicks are dropped here too
     private fun addClick(clicks: ArrayList<Long>, now: Long) {
-        clicks.fastRemoveIfReversed { now - it > 1_000_000_000 }
+        dropOldClicks(clicks, now)
         clicks.add(now)
+    }
+
+    private fun dropOldClicks(clicks: ArrayList<Long>, now: Long) {
+        clicks.fastRemoveIfReversed { now - it > 1_000_000_000 }
     }
 
     override fun update(): Boolean {
@@ -320,11 +324,8 @@ class KeystrokesHud : Hud(
         keys.lastNanos = frameNow
         val replayed = KeyframeSync.replayed(this, "keys")?.split(',')
         val replayedMask = replayed?.getOrNull(0)?.toIntOrNull()
-        var liveMask = 0
-        fun pressed(bit: Int, live: Boolean): Float {
-            if (live) liveMask = liveMask or (1 shl bit)
-            return if (replayedMask?.let { it shr bit and 1 == 1 } ?: live) 1f else 0f
-        }
+        val liveMask = readKeys(now)
+        val shownMask = replayedMask ?: liveMask
         var changed = keys.dirty
         keys.dirty = false
         fun step(cur: Float, target: Float, inMs: Float, outMs: Float): Float = when {
@@ -332,7 +333,8 @@ class KeystrokesHud : Hud(
             cur > target -> (cur - if (outMs <= 0f) 1f else dtMs / outMs).coerceAtLeast(target)
             else -> cur
         }
-        fun pollTo(fade: KeyFade, target: Float) {
+        fun poll(fade: KeyFade, bit: Int) {
+            val target = (shownMask shr bit and 1).toFloat()
             val bg = step(fade.bg.floatValue, target, bgFadeInMs, bgFadeOutMs)
             val text = step(fade.text.floatValue, target, textFadeInMs, textFadeOutMs)
             if (bg != fade.bg.floatValue || text != fade.text.floatValue) {
@@ -343,11 +345,7 @@ class KeystrokesHud : Hud(
         }
 
         if (isCustom) {
-            if (!keysInMenus && screenOpen()) {
-                keys.downKeys.clear()
-                keys.downMouse.clear()
-            }
-            pollTo(keys.custom, pressed(CUSTOM_BIT, customBind.test(keys.downKeys, keys.downMouse, heldMods())))
+            poll(keys.custom, CUSTOM_BIT)
             recordLive(liveMask)
             return changed
         }
@@ -367,32 +365,63 @@ class KeystrokesHud : Hud(
             changed = true
         }
 
-        var bit = 0
-        fun poll(state: KeyFade, key: KeyMapping) = pollTo(state, pressed(bit++, isReal && held(key)))
-        poll(keys.forward, o.keyUp)
-        poll(keys.left, o.keyLeft)
-        poll(keys.back, o.keyDown)
-        poll(keys.right, o.keyRight)
-        if (jumpPulse) pollTo(keys.jump, pressed(bit++, isReal && jumpShown(o.keyJump, now))) else poll(keys.jump, o.keyJump)
-        poll(keys.attack, o.keyAttack)
-        poll(keys.use, o.keyUse)
-        poll(keys.sprint, o.keySprint)
-        poll(keys.sneak, o.keyShift)
+        poll(keys.forward, 0)
+        poll(keys.left, 1)
+        poll(keys.back, 2)
+        poll(keys.right, 3)
+        poll(keys.jump, 4)
+        poll(keys.attack, 5)
+        poll(keys.use, 6)
+        poll(keys.sprint, 7)
+        poll(keys.sneak, 8)
         if (showClicks && cpsMode != CPS_NONE) {
-            fun pollCps(clicks: ArrayList<Long>, cps: MutableIntState, replayedCps: Int?): Int {
-                clicks.fastRemoveIfReversed { now - it > 1_000_000_000 }
+            fun pollCps(clicks: ArrayList<Long>, cps: MutableIntState, replayedCps: Int?) {
+                dropOldClicks(clicks, now)
                 val shown = replayedCps ?: clicks.size
                 if (cps.intValue != shown) {
                     cps.intValue = shown
                     changed = true
                 }
-                return clicks.size
             }
-            keys.liveAttackCps = pollCps(keys.attackClicks, keys.attackCps, replayed?.getOrNull(1)?.toIntOrNull())
-            keys.liveUseCps = pollCps(keys.useClicks, keys.useCps, replayed?.getOrNull(2)?.toIntOrNull())
+            pollCps(keys.attackClicks, keys.attackCps, replayed?.getOrNull(1)?.toIntOrNull())
+            pollCps(keys.useClicks, keys.useCps, replayed?.getOrNull(2)?.toIntOrNull())
         }
         recordLive(liveMask)
         return changed
+    }
+
+    /** The held keys, one bit per key. Recordings store these bits, so their order can't change. */
+    private fun readKeys(now: Long): Int {
+        if (isCustom) {
+            if (!keysInMenus && screenOpen()) {
+                keys.downKeys.clear()
+                keys.downMouse.clear()
+            }
+            return if (customBind.test(keys.downKeys, keys.downMouse, heldMods())) 1 shl CUSTOM_BIT else 0
+        }
+        val o = mc.options ?: return 0
+        if (!isReal) return 0
+        var mask = 0
+        if (held(o.keyUp)) mask = mask or (1 shl 0)
+        if (held(o.keyLeft)) mask = mask or (1 shl 1)
+        if (held(o.keyDown)) mask = mask or (1 shl 2)
+        if (held(o.keyRight)) mask = mask or (1 shl 3)
+        val jumping = if (jumpPulse) jumpShown(o.keyJump, now) else held(o.keyJump)
+        if (jumping) mask = mask or (1 shl 4)
+        if (held(o.keyAttack)) mask = mask or (1 shl 5)
+        if (held(o.keyUse)) mask = mask or (1 shl 6)
+        if (held(o.keySprint)) mask = mask or (1 shl 7)
+        if (held(o.keyShift)) mask = mask or (1 shl 8)
+        return mask
+    }
+
+    // update does not run while the HUD is hidden, so the keys and clicks are read again here
+    private fun playbackSample(): String {
+        val now = System.nanoTime()
+        keys.presses.live = readKeys(now)
+        dropOldClicks(keys.attackClicks, now)
+        dropOldClicks(keys.useClicks, now)
+        return "${keys.presses.sample()},${keys.attackClicks.size},${keys.useClicks.size}"
     }
 
     private fun recordLive(mask: Int) {
@@ -690,12 +719,6 @@ private class KeyState {
     var lastNanos = KeyframeSync.nanoTime()
 
     val presses = PressLatch()
-
-    var liveAttackCps = 0
-
-    var liveUseCps = 0
-
-    fun playbackSample(): String = "${presses.sample()},$liveAttackCps,$liveUseCps"
 }
 
 /**
