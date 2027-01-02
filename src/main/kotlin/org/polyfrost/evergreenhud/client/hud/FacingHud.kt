@@ -3,6 +3,7 @@ package org.polyfrost.evergreenhud.client.hud
 import org.polyfrost.evergreenhud.client.utils.CachedTextHud
 import org.polyfrost.evergreenhud.client.utils.Facing
 import org.polyfrost.evergreenhud.client.utils.cameraYaw
+import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import kotlin.math.roundToInt
@@ -38,6 +39,9 @@ class FacingHud : CachedTextHud(
         if (isReal) {
             addDependency("style", "showDirection")
             addDependency("showBearing", "showDirection")
+            addDependency("showIntercardinals", "Direction or Axis") {
+                if (showDirection || showAxis) Property.Display.SHOWN else Property.Display.DISABLED
+            }
             updateWhenChanged("showDirection")
             updateWhenChanged("style")
             updateWhenChanged("showIntercardinals")

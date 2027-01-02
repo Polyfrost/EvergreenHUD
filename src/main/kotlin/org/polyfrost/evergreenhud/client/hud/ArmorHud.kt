@@ -66,6 +66,7 @@ private const val VANILLA = 1
 
 private val HOTBAR_WIDTH = hotbarStripLength(9)
 
+private const val NONE = 0
 private const val DURABILITY = 1
 private const val DURABILITY_PERCENT = 2
 private const val NAME = 3
@@ -216,6 +217,11 @@ class ArmorHud : Hud(
                     if (extraInfo == DURABILITY || extraInfo == DURABILITY_PERCENT) Property.Display.SHOWN else Property.Display.DISABLED
                 }
             }
+            addDependency("textPosition", "Extra Info") {
+                if (extraInfo == NONE) Property.Display.DISABLED else Property.Display.SHOWN
+            }
+            addDependency("showArrowCount", "showDecorations")
+            addDependency("countHeld", "showDecorations")
             hideIf("fullDurabilityColor") { !dynamicColor }
             hideIf("emptyDurabilityColor") { !dynamicColor }
             // the hotbar spaces its own slots

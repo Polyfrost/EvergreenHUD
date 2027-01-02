@@ -199,7 +199,7 @@ class ItemCounterHud : Hud(
         updateWhenChanged("potion")
         updateWhenChanged("showIcon")
         updateWhenChanged("emptyHandIcon")
-        hideIf("emptyHandIcon") { !countHeld }
+        hideIf("emptyHandIcon") { !countHeld || !showIcon }
         hideIf("durabilityDisplay") { !countHeld }
         updateWhenChanged("countHeld")
         updateWhenChanged("durabilityDisplay")

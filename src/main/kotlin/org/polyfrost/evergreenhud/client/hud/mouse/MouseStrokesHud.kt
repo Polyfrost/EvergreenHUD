@@ -196,6 +196,7 @@ class MouseStrokesHud : Hud(
             hideIf("snakeThickness") { dotType != SNAKE }
             hideIf("dotRadius") { dotType != DOT }
             hideIf("middleDotRadius") { !drawMiddleDot }
+            hideIf("dotColor") { !drawMiddleDot }
             hideIf("drawSnakeHead") { dotType != SNAKE }
             hideIf("snakeHeadRadius") { dotType != SNAKE || !drawSnakeHead }
             hideIf("snakeHeadColor") { dotType != SNAKE || !drawSnakeHead }

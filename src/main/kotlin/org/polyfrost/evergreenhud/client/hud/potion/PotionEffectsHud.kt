@@ -193,7 +193,6 @@ class PotionEffectsHud : Hud(
 
         private val COMPONENT_OPTIONS = mapOf(
             EffectComponentSettings::iconEnabled to listOf("iconBlink", "iconSpacing"),
-            EffectComponentSettings::nameEnabled to listOf("customName"),
             EffectComponentSettings::showAmplifier to listOf("amplifierStyle"),
             EffectComponentSettings::durationEnabled to listOf("durationBlink", "durationColor", "durationFormatting"),
         )

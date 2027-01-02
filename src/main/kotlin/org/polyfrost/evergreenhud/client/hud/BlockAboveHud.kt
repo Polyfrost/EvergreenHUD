@@ -44,6 +44,8 @@ class BlockAboveHud : CachedTextHud(
             return
         }
 
+        addDependency("notifyHeight", "notify")
+
         handlers = listOf(
             eventHandler { (pos): BlockPositionChangedEvent ->
                 update(pos)
