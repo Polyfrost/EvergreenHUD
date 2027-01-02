@@ -41,6 +41,7 @@ import org.polyfrost.evergreenhud.client.utils.applyCase
 import org.polyfrost.evergreenhud.client.utils.mcStyled
 import org.polyfrost.evergreenhud.client.utils.migrateContentScale
 import org.polyfrost.evergreenhud.client.utils.migrateHudSchema
+import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color
 import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown
@@ -210,6 +211,11 @@ class ArmorHud : Hud(
 
     override fun setup() {
         if (isReal) {
+            for (option in listOf("dynamicColor", "fullDurabilityColor", "emptyDurabilityColor")) {
+                addDependency(option, "Extra Info") {
+                    if (extraInfo == DURABILITY || extraInfo == DURABILITY_PERCENT) Property.Display.SHOWN else Property.Display.DISABLED
+                }
+            }
             hideIf("fullDurabilityColor") { !dynamicColor }
             hideIf("emptyDurabilityColor") { !dynamicColor }
             // the hotbar spaces its own slots

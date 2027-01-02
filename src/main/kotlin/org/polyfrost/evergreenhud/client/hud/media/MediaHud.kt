@@ -370,7 +370,9 @@ class MediaHud : Hud(
         super.setup()
         tree?.getProp("staticW")?.addMetadata("default", naturalWidth())
         tree?.getProp("staticH")?.addMetadata("default", naturalHeight())
-        showWhen("artCornerRadius") { !concentricArt }
+        showWhen("concentricArt") { showAlbumArt }
+        showWhen("artCornerRadius") { showAlbumArt && !concentricArt }
+        for (option in listOf("seekWidth", "seekStyle", "showTimes")) showWhen(option) { seekPosition != SEEK_HIDDEN }
         for (option in listOf("titleColor", "artistColor", "timeColor")) showWhen(option, hide = true) { textSource == TEXT_CUSTOM }
         for (option in listOf("albumTextSaturation", "albumTextLightness")) showWhen(option, hide = true) { textSource == TEXT_ALBUM_ART || textSource == TEXT_ALBUM_AVERAGE }
         for (option in listOf("controlColor", "glyphColor")) showWhen(option) { customControls && (option != "glyphColor" || !cutoutGlyph) }

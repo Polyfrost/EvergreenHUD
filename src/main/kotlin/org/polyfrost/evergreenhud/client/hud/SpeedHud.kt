@@ -47,6 +47,7 @@ class SpeedHud : GenericNumberHud(
         super.setup()
 
         if (isReal) {
+            addDependency("smoothing", "smooth")
             addCallback("speedUnit") { value: Int ->
                 suffix = when (value) {
                     1 -> " m/s"

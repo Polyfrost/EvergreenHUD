@@ -36,6 +36,8 @@ class FacingHud : CachedTextHud(
         super.setup()
 
         if (isReal) {
+            addDependency("style", "showDirection")
+            addDependency("showBearing", "showDirection")
             updateWhenChanged("showDirection")
             updateWhenChanged("style")
             updateWhenChanged("showIntercardinals")

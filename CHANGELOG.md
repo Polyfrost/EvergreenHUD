@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Position HUD no longer updates while it is hidden
 - Album art now uses less memory after the music player is closed
 - The Resource Pack HUD now only opens the packs it needs to, which avoids a stutter with many packs
+- HUD options that do nothing with your other settings are grayed out, such as Smoothing Factor while Smooth Speed is off
 
 ### Fixed
 

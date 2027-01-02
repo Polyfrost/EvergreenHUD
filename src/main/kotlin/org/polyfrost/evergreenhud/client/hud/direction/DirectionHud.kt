@@ -110,6 +110,7 @@ class DirectionHud : Hud(
         staticWidth = true
         tree?.getProp("staticW")?.addMetadata("default", DEFAULT_WIDTH)
         tree?.getProp("staticH")?.addMetadata("default", DEFAULT_HEIGHT)
+        if (isReal) addDependency("tickColor", "showTicks")
     }
 
     override fun addToSerialized(tree: Tree) {

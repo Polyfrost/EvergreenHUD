@@ -191,6 +191,13 @@ class PotionEffectsHud : Hud(
 
         private val EFFECT_STRIPPED_FIELDS = setOf("categoryFilter")
 
+        private val COMPONENT_OPTIONS = mapOf(
+            EffectComponentSettings::iconEnabled to listOf("iconBlink", "iconSpacing"),
+            EffectComponentSettings::nameEnabled to listOf("customName"),
+            EffectComponentSettings::showAmplifier to listOf("amplifierStyle"),
+            EffectComponentSettings::durationEnabled to listOf("durationBlink", "durationColor", "durationFormatting"),
+        )
+
         private val PROPERTY_CONDITIONS = Property::class.java.getDeclaredField("conditions").apply { setAccessible() }
         private val PROPERTY_CALLBACKS = Property::class.java.getDeclaredField("callbacks").apply { setAccessible() }
 
@@ -449,9 +456,10 @@ class PotionEffectsHud : Hud(
 
             val scoped = scopes.flatMap(::setupOverrideScope)
             setupGlobalFormatting()
+            val gated = setupComponentOptions(scopes)
 
             val overridesProp = claim(getProperty("overrides"))
-            overridesProp.addCallback(OwnedCallback(this) { for (prop in scoped) prop.revaluateDisplay() })
+            overridesProp.addCallback(OwnedCallback(this) { for (prop in scoped + gated) prop.revaluateDisplay() })
         }
     }
 
@@ -553,8 +561,36 @@ class PotionEffectsHud : Hud(
         return fieldProps + listProp
     }
 
-    private class OwnedCondition(val owner: PotionEffectsHud, private val hidden: () -> Boolean) : Supplier<Property.Display> {
-        override fun get(): Property.Display = if (hidden()) Property.Display.HIDDEN else Property.Display.SHOWN
+    private fun setupComponentOptions(scopes: List<OverrideScope>): List<Property<*>> {
+        val settingsByKey = scopes.associate { it.key to it.settings } + ("global" to { categoryScopes.global })
+        val gated = ArrayList<Property<*>>()
+        for ((toggle, options) in COMPONENT_OPTIONS) {
+            // an override that turns the component on can still take these options from the other scopes
+            val enabledByOverride = {
+                scopes.any { it.title in overrides && toggle.name in it.settings().overriddenOptions && toggle.get(it.settings()) }
+            }
+            for ((key, settings) in settingsByKey) for (option in options) {
+                gated += claim(getProperty("$key.$option")).addDisplayCondition(
+                    OwnedCondition(this, Property.Display.DISABLED) {
+                        val off = !toggle.get(categoryScopes.global) || toggle.name in settings().overriddenOptions && !toggle.get(settings())
+                        off && !enabledByOverride()
+                    },
+                )
+            }
+        }
+        val sources = settingsByKey.keys.flatMap { key -> COMPONENT_OPTIONS.keys.map { "$key.${it.name}" } } + scopes.map { "${it.key}.$OVERRIDDEN_OPTIONS" }
+        for (source in sources) {
+            claim(getProperty(source)).addCallback(OwnedCallback(this) { for (prop in gated) prop.revaluateDisplay() })
+        }
+        return gated
+    }
+
+    private class OwnedCondition(
+        val owner: PotionEffectsHud,
+        private val off: Property.Display = Property.Display.HIDDEN,
+        private val applies: () -> Boolean,
+    ) : Supplier<Property.Display> {
+        override fun get(): Property.Display = if (applies()) off else Property.Display.SHOWN
     }
 
     private class OwnedCallback<T>(val owner: PotionEffectsHud, private val action: (T) -> Unit) : Predicate<T> {

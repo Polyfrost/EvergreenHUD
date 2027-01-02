@@ -66,6 +66,8 @@ class WeatherHud : SpacedTextHud(
             RealWeather.ensureStarted()
             applyLocation()
 
+            addDependency("latitude", "manualLocation")
+            addDependency("longitude", "manualLocation")
             for (option in listOf("manualLocation", "latitude", "longitude")) {
                 addCallback(option) { applyLocation() }
             }

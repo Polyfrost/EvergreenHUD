@@ -6,6 +6,7 @@ import org.polyfrost.evergreenhud.client.utils.CachedTextHud
 import org.polyfrost.evergreenhud.client.utils.fastRemoveIfReversed
 import org.polyfrost.evergreenhud.client.utils.matchesKeyCode
 import org.polyfrost.evergreenhud.client.utils.matchesMouseButton
+import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.annotations.RadioButton
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Text
@@ -54,6 +55,9 @@ class CpsHud : CachedTextHud(
         super.setup()
 
         if (isReal) {
+            addDependency("divider", "Button") {
+                if (mode == 2) Property.Display.SHOWN else Property.Display.DISABLED
+            }
             updateWhenChanged("mode")
             updateWhenChanged("divider")
             addCallback("hideAfter") {
